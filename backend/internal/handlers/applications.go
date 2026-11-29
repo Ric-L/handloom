@@ -65,6 +65,37 @@ type SubmitApplicationPayload struct {
 	PhotographURL    string            `json:"photograph_url" form:"photograph_url"`
 }
 
+func validateMandatoryGovIDAndBank(req *SubmitApplicationPayload) string {
+	req.GovIDType = sanitizeInputMax(req.GovIDType, 50)
+	if !isAllowedValue(req.GovIDType, "Aadhaar", "Voter ID", "PAN", "Ration Card") {
+		return "Please select a valid Government-issued ID type (Aadhaar, Voter ID, PAN, or Ration Card)."
+	}
+	req.GovIDLast4 = strings.ToUpper(sanitizeInputMax(req.GovIDLast4, 10))
+	if !govIDLast4Regex.MatchString(req.GovIDLast4) {
+		return "Please enter the last 4 characters/digits of your Government-issued ID."
+	}
+
+	req.BankHolderName = sanitizeInputMax(req.BankHolderName, 150)
+	if len([]rune(req.BankHolderName)) < 2 {
+		return "Bank account holder name is mandatory for monthly stipend transfers."
+	}
+	req.BankNameBranch = sanitizeInputMax(req.BankNameBranch, 200)
+	if len([]rune(req.BankNameBranch)) < 2 {
+		return "Bank and branch name is mandatory for monthly stipend transfers."
+	}
+	cleanAcct := strings.ReplaceAll(strings.TrimSpace(req.AccountNumber), " ", "")
+	if !bankAccountRegex.MatchString(cleanAcct) {
+		return "Valid bank account number (6 to 20 digits) is mandatory."
+	}
+	req.AccountNumber = cleanAcct
+
+	req.IFSCCode = strings.ToUpper(strings.TrimSpace(req.IFSCCode))
+	if !ifscRegex.MatchString(req.IFSCCode) {
+		return "Valid 11-character IFSC code is mandatory (e.g., SBIN0000123)."
+	}
+	return ""
+}
+
 // Track allows applicants to check their admission progress via Mobile Number or Registration No and Date of Birth
 func (h *ApplicationHandler) Track(c *gin.Context) {
 	// Support both identifier (mobile or reg_no) and reg_no
@@ -281,12 +312,9 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 		return
 	}
 
-	if req.GovIDType == "" {
-		req.GovIDType = "Aadhaar"
-	}
-	req.GovIDType = sanitizeInputMax(req.GovIDType, 50)
-	if req.GovIDLast4 == "" {
-		req.GovIDLast4 = "0000"
+	if errMsg := validateMandatoryGovIDAndBank(&req); errMsg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
+		return
 	}
 
 	req.SocialCategory = strings.ToUpper(strings.TrimSpace(req.SocialCategory))
@@ -339,13 +367,6 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 	if !isAllowedValue(strings.ToUpper(req.TrainingMode), "CLASSROOM", "RESIDENTIAL", "APPRENTICESHIP", "HYBRID") {
 		req.TrainingMode = "CLASSROOM"
 	}
-	if req.IFSCCode != "" {
-		req.IFSCCode = strings.ToUpper(strings.TrimSpace(req.IFSCCode))
-		if !ifscRegex.MatchString(req.IFSCCode) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid IFSC code format (expected 11 characters, e.g., SBIN0000123)."})
-			return
-		}
-	}
 
 	// Prepare & validate Documents (prevent stored XSS URLs or path injection)
 	if req.Documents == nil {
@@ -392,7 +413,7 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 		Label string
 	}{
 		{"photograph", "Passport-size Photograph"},
-		{"id_proof", "Aadhaar Card"},
+		{"id_proof", "Government-issued ID"},
 		{"address_proof", "Address Proof"},
 		{"edu_cert", "Education Certificate"},
 		{"category_disability_cert", "ST / Minority Certificate"},

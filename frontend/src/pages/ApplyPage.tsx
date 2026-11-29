@@ -23,11 +23,32 @@ import {
 } from "lucide-react";
 
 const STEPS = [
-  { id: 1, title: "Personal & course details", short: "Personal details" },
-  { id: 2, title: "Education & bank details", short: "Education & bank" },
-  { id: 3, title: "Upload documents", short: "Documents" },
-  { id: 4, title: "Review & submit", short: "Review" },
+  { id: 1, title: "Personal, course & address details", short: "Personal & course" },
+  { id: 2, title: "Education, ID & stipend bank details", short: "Education, ID & bank" },
+  { id: 3, title: "Review & submit", short: "Review & submit" },
 ];
+
+const GOV_ID_LABELS: Record<string, string> = {
+  Aadhaar: "Aadhaar Card",
+  "Voter ID": "Voter ID",
+  PAN: "PAN Card",
+  "Ration Card": "Ration Card",
+};
+
+const SOCIAL_CERT_LABELS: Record<string, string> = {
+  ST: "ST Certificate",
+  OBC: "OBC Certificate",
+  SC: "SC Certificate",
+  OTHER: "Minority / Community Certificate",
+};
+
+const QUAL_LABELS: Record<string, string> = {
+  BELOW_VIII: "Below Class 8",
+  CLASS_VIII: "Class 8 Pass",
+  CLASS_X: "Class 10 Pass",
+  CLASS_XII: "Class 12 Pass",
+  GRADUATE: "Graduate or Higher",
+};
 
 export default function ApplyPage() {
   const [params] = useSearchParams();
@@ -232,33 +253,74 @@ export default function ApplyPage() {
       triggerError("Please select your Date of Birth.");
       return;
     }
+    if (!photographUrl) {
+      triggerError("Please upload your recent Passport-Size Photograph before continuing.");
+      return;
+    }
+    if (!documents.category_disability_cert) {
+      triggerError(
+        `Please upload your ${SOCIAL_CERT_LABELS[socialCategory] || "ST / Minority Certificate"} beside Social Category.`
+      );
+      return;
+    }
     if (!district) {
       triggerError("Please select your Manipur district before continuing.");
+      return;
+    }
+    if (mobileNumber.trim() && !/^\d{10}$/.test(mobileNumber.trim())) {
+      triggerError("Mobile number must be exactly 10 digits.");
       return;
     }
     if (!permanentAddress.trim()) {
       triggerError("Please enter your full home address.");
       return;
     }
+    if (!documents.address_proof) {
+      triggerError("Please upload your Address Proof document beside Full Home Address.");
+      return;
+    }
     goToStep(2);
   };
 
-  const handleNextFromStep3 = () => {
+  const handleNextFromStep2 = () => {
     setError(null);
-    const missing: string[] = [];
-    if (!photographUrl) missing.push("Passport-Size Photograph");
-    if (!documents.id_proof) missing.push("Aadhaar Card");
-    if (!documents.address_proof) missing.push("Address Proof");
-    if (!documents.edu_cert) missing.push("Education Certificate");
-    if (!documents.category_disability_cert) missing.push("ST / Minority Certificate");
-
-    if (missing.length > 0) {
+    if (!documents.edu_cert) {
       triggerError(
-        `Please upload all mandatory documents before continuing: ${missing.join(", ")}.`
+        `Please upload your Education Certificate (${QUAL_LABELS[highestQual] || "qualification proof"}) before continuing.`
       );
       return;
     }
-    goToStep(4);
+    if (!govIdType || !GOV_ID_LABELS[govIdType]) {
+      triggerError("Please select a valid Government-issued ID Type.");
+      return;
+    }
+    if (!/^[A-Za-z0-9]{4}$/.test(govIdLast4.trim())) {
+      triggerError("Please enter the exact last 4 digits/characters of your Government-issued ID.");
+      return;
+    }
+    if (!documents.id_proof) {
+      triggerError(
+        `Please upload a clear copy of your ${GOV_ID_LABELS[govIdType] || "Government-issued ID"}.`
+      );
+      return;
+    }
+    if (bankHolderName.trim().length < 2) {
+      triggerError("Account Holder Name is mandatory for monthly stipend transfers.");
+      return;
+    }
+    if (bankNameBranch.trim().length < 2) {
+      triggerError("Bank & Branch Name is mandatory for monthly stipend transfers.");
+      return;
+    }
+    if (!/^\d{6,20}$/.test(accountNumber.replace(/\s+/g, "").trim())) {
+      triggerError("Please enter a valid Bank Account Number (6 to 20 digits).");
+      return;
+    }
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode.trim().toUpperCase())) {
+      triggerError("Please enter a valid 11-character IFSC Code (e.g., SBIN0000123).");
+      return;
+    }
+    goToStep(3);
   };
 
   const handleFinalSubmit = async () => {
@@ -268,6 +330,16 @@ export default function ApplyPage() {
         `You already have a ${activeAppForSelected.status.toLowerCase()} application for this trade. A new application under the same category is only allowed if your previous application was rejected.`,
         true
       );
+      return;
+    }
+    if (
+      !photographUrl ||
+      !documents.id_proof ||
+      !documents.address_proof ||
+      !documents.edu_cert ||
+      !documents.category_disability_cert
+    ) {
+      triggerError("All 5 mandatory documents must be uploaded before submitting.");
       return;
     }
     if (!confirmedReview) {
@@ -302,12 +374,12 @@ export default function ApplyPage() {
         district,
         district_state_pin: district ? `${district}, Manipur` : permanentAddress.trim(),
         gov_id_type: govIdType,
-        gov_id_last4: govIdLast4.trim() || undefined,
+        gov_id_last4: govIdLast4.trim().toUpperCase(),
         social_category: socialCategory,
-        bank_holder_name: bankHolderName.trim() || undefined,
-        bank_name_branch: bankNameBranch.trim() || undefined,
-        account_number: accountNumber.trim() || undefined,
-        ifsc_code: ifscCode.trim() || undefined,
+        bank_holder_name: bankHolderName.trim(),
+        bank_name_branch: bankNameBranch.trim(),
+        account_number: accountNumber.replace(/\s+/g, "").trim(),
+        ifsc_code: ifscCode.trim().toUpperCase(),
         documents: mergedDocs,
       };
 
@@ -456,8 +528,8 @@ export default function ApplyPage() {
           </div>
         </div>
 
-        {/* Horizontal Circle-Number Stepper (Screenshot 7) */}
-        <div className="grid grid-cols-4 gap-2 sm:gap-4 items-center">
+        {/* Horizontal Circle-Number Stepper */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 items-center">
           {STEPS.map((s, idx) => {
             const done = step > s.id;
             const current = step === s.id;
@@ -625,146 +697,181 @@ export default function ApplyPage() {
 
             <div data-tutorial-target="apply-personal-identity" className="space-y-5 p-2 -mx-2 rounded-xl">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="full-name" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Full Name <span className="text-[#8B5E3C]">*</span>
-                </label>
-                <input
-                  id="full-name"
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="As written on Aadhaar / ID"
-                  className={fieldCls}
+                <div>
+                  <label htmlFor="full-name" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Full Name <span className="text-[#8B5E3C]">*</span>
+                  </label>
+                  <input
+                    id="full-name"
+                    type="text"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="As written on Aadhaar / ID"
+                    className={fieldCls}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="guardian-name" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Father&apos;s / Guardian&apos;s Name <span className="text-[#8B5E3C]">*</span>
+                  </label>
+                  <input
+                    id="guardian-name"
+                    type="text"
+                    value={guardianName}
+                    onChange={(e) => setGuardianName(e.target.value)}
+                    placeholder="Enter father or guardian name"
+                    className={fieldCls}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+                <div>
+                  <label htmlFor="dob" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Date of Birth <span className="text-[#8B5E3C]">*</span>
+                  </label>
+                  <DateOfBirthPicker
+                    id="dob"
+                    value={dob}
+                    onChange={setDob}
+                    inputClassName={fieldCls}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="gender" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Gender
+                  </label>
+                  <select
+                    id="gender"
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value)}
+                    className={fieldCls}
+                  >
+                    <option value="MALE">Male</option>
+                    <option value="FEMALE">Female</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+
+                <FileUploadField
+                  label="Passport-Size Photograph"
+                  value={photographUrl}
+                  onChange={setPhotographUrl}
+                  buttonText="Upload Photo"
+                  compact
+                  required
                 />
               </div>
 
-              <div>
-                <label htmlFor="guardian-name" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Father&apos;s / Guardian&apos;s Name <span className="text-[#8B5E3C]">*</span>
-                </label>
-                <input
-                  id="guardian-name"
-                  type="text"
-                  value={guardianName}
-                  onChange={(e) => setGuardianName(e.target.value)}
-                  placeholder="Enter father or guardian name"
-                  className={fieldCls}
-                />
-              </div>
-            </div>
+              {/* Social Category Dropdown + Certificate Upload Side-by-Side */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start p-4 rounded-xl bg-[#FAF6EE]/60 border border-[#E9DEC8]">
+                <div>
+                  <label htmlFor="social-cat" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Social Category <span className="text-[#8B5E3C]">*</span>
+                  </label>
+                  <select
+                    id="social-cat"
+                    value={socialCategory}
+                    onChange={(e) => setSocialCategory(e.target.value)}
+                    className={fieldCls}
+                  >
+                    <option value="ST">ST</option>
+                    <option value="OBC">OBC</option>
+                    <option value="SC">SC</option>
+                    <option value="OTHER">Minority / Other</option>
+                  </select>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label htmlFor="dob" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Date of Birth <span className="text-[#8B5E3C]">*</span>
-                </label>
-                <DateOfBirthPicker
-                  id="dob"
-                  value={dob}
-                  onChange={setDob}
-                  inputClassName={fieldCls}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="gender" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Gender
-                </label>
-                <select
-                  id="gender"
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value)}
-                  className={fieldCls}
-                >
-                  <option value="MALE">Male</option>
-                  <option value="FEMALE">Female</option>
-                  <option value="OTHER">Other</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="social-cat" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Social Category
-                </label>
-                <select
-                  id="social-cat"
-                  value={socialCategory}
-                  onChange={(e) => setSocialCategory(e.target.value)}
-                  className={fieldCls}
-                >
-                  <option value="ST">ST</option>
-                  <option value="OBC">OBC</option>
-                  <option value="SC">SC</option>
-                  <option value="OTHER">Minority / Other</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label htmlFor="apply-district" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  District (Manipur) <span className="text-[#8B5E3C]">*</span>
-                </label>
-                <select
-                  id="apply-district"
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                  className={fieldCls}
-                >
-                  <option value="">-- Select district --</option>
-                  {MANIPUR_DISTRICTS.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="alt-mobile" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Contact / Alt Mobile
-                </label>
-                <input
-                  id="alt-mobile"
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                  placeholder="10-digit mobile number"
-                  className={fieldCls}
+                <FileUploadField
+                  label={SOCIAL_CERT_LABELS[socialCategory] || "ST / Minority Certificate"}
+                  value={documents.category_disability_cert}
+                  onChange={(url) =>
+                    setDocuments((prev) => ({ ...prev, category_disability_cert: url }))
+                  }
+                  buttonText="Upload Certificate"
+                  compact
+                  required
                 />
               </div>
 
-              <div>
-                <label htmlFor="email" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Email Address
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className={fieldCls}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label htmlFor="apply-district" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    District (Manipur) <span className="text-[#8B5E3C]">*</span>
+                  </label>
+                  <select
+                    id="apply-district"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    className={fieldCls}
+                  >
+                    <option value="">-- Select district --</option>
+                    {MANIPUR_DISTRICTS.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="alt-mobile" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Contact / Alt Mobile
+                  </label>
+                  <input
+                    id="alt-mobile"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={mobileNumber}
+                    onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    placeholder="10-digit mobile number"
+                    className={fieldCls}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="email" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Email Address
+                  </label>
+                  <input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className={fieldCls}
+                  />
+                </div>
+              </div>
+
+              {/* Address + Address Proof Upload Side-by-Side */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                <div>
+                  <label htmlFor="address" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Full Home Address <span className="text-[#8B5E3C]">*</span>
+                  </label>
+                  <textarea
+                    id="address"
+                    rows={3}
+                    value={permanentAddress}
+                    onChange={(e) => setPermanentAddress(e.target.value)}
+                    placeholder="House No, Street/Village, Post Office, District, PIN Code"
+                    className={fieldCls}
+                  />
+                </div>
+
+                <FileUploadField
+                  label="Address Proof"
+                  value={documents.address_proof}
+                  onChange={(url) => setDocuments((prev) => ({ ...prev, address_proof: url }))}
+                  buttonText="Upload Proof"
+                  compact
+                  required
                 />
               </div>
-            </div>
-
-            <div>
-              <label htmlFor="address" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                Full Home Address <span className="text-[#8B5E3C]">*</span>
-              </label>
-              <textarea
-                id="address"
-                rows={3}
-                value={permanentAddress}
-                onChange={(e) => setPermanentAddress(e.target.value)}
-                placeholder="House No, Street/Village, Post Office, District, PIN Code"
-                className={fieldCls}
-              />
-            </div>
             </div>
 
             <div className="flex items-center justify-between pt-4 border-t border-[#E9DEC8]">
@@ -774,105 +881,144 @@ export default function ApplyPage() {
                 onClick={handleNextFromStep1}
                 className="inline-flex items-center gap-2 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold px-7 py-3 rounded-lg text-sm transition cursor-pointer"
               >
-                <span>Continue</span>
+                <span>Continue to Education &amp; Bank Details</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
         )}
 
-        {/* STEP 2: Education & Bank Details */}
+        {/* STEP 2: Education, Mandatory Govt ID & Stipend Bank Details */}
         {step === 2 && (
-          <div data-tutorial-target="apply-edu-bank-section" className="space-y-6 p-2 -mx-2 rounded-xl">
-            <p className="text-sm text-[#6E5D50]">
-              Bank details are used to transfer your monthly training stipend directly to your account.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="qual" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Highest Education Level
-                </label>
-                <select
-                  id="qual"
-                  value={highestQual}
-                  onChange={(e) => setHighestQual(e.target.value)}
-                  className={fieldCls}
-                >
-                  <option value="BELOW_VIII">Below Class 8</option>
-                  <option value="CLASS_VIII">Class 8 Pass</option>
-                  <option value="CLASS_X">Class 10 Pass</option>
-                  <option value="CLASS_XII">Class 12 Pass</option>
-                  <option value="GRADUATE">Graduate or Higher</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="exp" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Craft / Weaving Experience
-                </label>
-                <select
-                  id="exp"
-                  value={experience}
-                  onChange={(e) => setExperience(e.target.value)}
-                  className={fieldCls}
-                >
-                  <option value="None">None / Beginner</option>
-                  <option value="1-3 years">1 to 3 years</option>
-                  <option value="3+ years">More than 3 years</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-[#E9DEC8] space-y-4">
-              <h3 className="text-sm font-bold text-[#3B3028]">Govt-Issued ID Details (Optional)</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-6">
+            <div data-tutorial-target="apply-edu-id-section" className="space-y-6 p-2 -mx-2 rounded-xl">
+              {/* Education Dropdown + Certificate Upload Side-by-Side */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start p-4 rounded-xl bg-[#FAF6EE]/60 border border-[#E9DEC8]">
                 <div>
-                  <label htmlFor="gov-id-type" className="block text-sm font-medium text-[#3B3028] mb-1.5">
-                    ID Type
+                  <label htmlFor="qual" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Highest Education Level <span className="text-[#8B5E3C]">*</span>
                   </label>
                   <select
-                    id="gov-id-type"
-                    value={govIdType}
-                    onChange={(e) => setGovIdType(e.target.value)}
+                    id="qual"
+                    value={highestQual}
+                    onChange={(e) => setHighestQual(e.target.value)}
                     className={fieldCls}
                   >
-                    <option value="Aadhaar">Aadhaar Card</option>
-                    <option value="Voter ID">Voter ID</option>
-                    <option value="PAN">PAN Card</option>
-                    <option value="Ration Card">Ration Card</option>
+                    <option value="BELOW_VIII">Below Class 8</option>
+                    <option value="CLASS_VIII">Class 8 Pass</option>
+                    <option value="CLASS_X">Class 10 Pass</option>
+                    <option value="CLASS_XII">Class 12 Pass</option>
+                    <option value="GRADUATE">Graduate or Higher</option>
                   </select>
                 </div>
+
+                <FileUploadField
+                  label={`Education Certificate (${QUAL_LABELS[highestQual] || "Qualification"})`}
+                  value={documents.edu_cert}
+                  onChange={(url) => setDocuments((prev) => ({ ...prev, edu_cert: url }))}
+                  buttonText="Upload Certificate"
+                  compact
+                  required
+                />
+
                 <div>
-                  <label htmlFor="gov-id-last4" className="block text-sm font-medium text-[#3B3028] mb-1.5">
-                    Last 4 Digits of ID
+                  <label htmlFor="exp" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Craft / Weaving Experience
                   </label>
-                  <input
-                    id="gov-id-last4"
-                    type="text"
-                    maxLength={4}
-                    value={govIdLast4}
-                    onChange={(e) => setGovIdLast4(e.target.value)}
-                    placeholder="e.g. 4321"
+                  <select
+                    id="exp"
+                    value={experience}
+                    onChange={(e) => setExperience(e.target.value)}
                     className={fieldCls}
+                  >
+                    <option value="None">None / Beginner</option>
+                    <option value="1-3 years">1 to 3 years</option>
+                    <option value="3+ years">More than 3 years</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Mandatory Government-Issued ID + Upload Immediately Beside Dropdown */}
+              <div className="pt-4 border-t border-[#E9DEC8] space-y-4">
+                <div>
+                  <h3 className="text-sm font-bold text-[#3B3028]">
+                    Government-Issued ID Details <span className="text-[#8B5E3C]">*</span>
+                  </h3>
+                  <p className="text-xs text-[#6E5D50]">
+                    Select your ID type, enter the last 4 characters/digits, and upload a clear copy beside it.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                  <div>
+                    <label htmlFor="gov-id-type" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                      ID Type <span className="text-[#8B5E3C]">*</span>
+                    </label>
+                    <select
+                      id="gov-id-type"
+                      value={govIdType}
+                      onChange={(e) => setGovIdType(e.target.value)}
+                      required
+                      className={fieldCls}
+                    >
+                      <option value="Aadhaar">Aadhaar Card</option>
+                      <option value="Voter ID">Voter ID</option>
+                      <option value="PAN">PAN Card</option>
+                      <option value="Ration Card">Ration Card</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="gov-id-last4" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                      Last 4 Digits of ID <span className="text-[#8B5E3C]">*</span>
+                    </label>
+                    <input
+                      id="gov-id-last4"
+                      type="text"
+                      maxLength={4}
+                      value={govIdLast4}
+                      onChange={(e) =>
+                        setGovIdLast4(
+                          e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 4).toUpperCase()
+                        )
+                      }
+                      required
+                      placeholder="e.g. 4321"
+                      className={fieldCls}
+                    />
+                  </div>
+
+                  <FileUploadField
+                    label={`${GOV_ID_LABELS[govIdType] || govIdType} Upload`}
+                    value={documents.id_proof}
+                    onChange={(url) => setDocuments((prev) => ({ ...prev, id_proof: url }))}
+                    buttonText="Upload ID"
+                    compact
+                    required
                   />
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#E9DEC8] space-y-4">
+            {/* Mandatory Bank Account Details for Monthly Stipend */}
+            <div data-tutorial-target="apply-bank-section" className="pt-4 border-t border-[#E9DEC8] space-y-4 p-2 -mx-2 rounded-xl">
               <div>
-                <h3 className="text-sm font-bold text-[#3B3028]">Bank Account for Monthly Stipend (Optional)</h3>
-                <p className="text-xs text-[#6E5D50]">Enter the details from your bank passbook.</p>
+                <h3 className="text-sm font-bold text-[#3B3028]">
+                  Bank Account Details for Monthly Stipend <span className="text-[#8B5E3C]">*</span>
+                </h3>
+                <p className="text-xs text-[#6E5D50]">
+                  Required for transferring your monthly training stipend directly to your bank account. Enter details from your bank passbook.
+                </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="bank-holder" className="block text-sm font-medium text-[#3B3028] mb-1.5">
-                    Account Holder Name
+                  <label htmlFor="bank-holder" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Account Holder Name <span className="text-[#8B5E3C]">*</span>
                   </label>
                   <input
                     id="bank-holder"
                     type="text"
+                    required
                     value={bankHolderName}
                     onChange={(e) => setBankHolderName(e.target.value)}
                     placeholder="Name as on bank passbook"
@@ -880,12 +1026,13 @@ export default function ApplyPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="bank-name" className="block text-sm font-medium text-[#3B3028] mb-1.5">
-                    Bank &amp; Branch Name
+                  <label htmlFor="bank-name" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Bank &amp; Branch Name <span className="text-[#8B5E3C]">*</span>
                   </label>
                   <input
                     id="bank-name"
                     type="text"
+                    required
                     value={bankNameBranch}
                     onChange={(e) => setBankNameBranch(e.target.value)}
                     placeholder="e.g. SBI Imphal Main Branch"
@@ -893,29 +1040,61 @@ export default function ApplyPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="acc-num" className="block text-sm font-medium text-[#3B3028] mb-1.5">
-                    Account Number
+                  <label htmlFor="acc-num" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Account Number <span className="text-[#8B5E3C]">*</span>
                   </label>
                   <input
                     id="acc-num"
                     type="text"
+                    inputMode="numeric"
+                    maxLength={20}
+                    required
                     value={accountNumber}
-                    onChange={(e) => setAccountNumber(e.target.value)}
-                    placeholder="Enter bank account number"
+                    onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, "").slice(0, 20))}
+                    placeholder="6 to 20 digit bank account number"
                     className={fieldCls}
                   />
                 </div>
                 <div>
-                  <label htmlFor="ifsc" className="block text-sm font-medium text-[#3B3028] mb-1.5">
-                    IFSC Code
+                  <label htmlFor="ifsc" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    IFSC Code <span className="text-[#8B5E3C]">*</span>
                   </label>
                   <input
                     id="ifsc"
                     type="text"
+                    maxLength={11}
+                    required
                     value={ifscCode}
-                    onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
+                    onChange={(e) =>
+                      setIfscCode(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 11).toUpperCase())
+                    }
                     placeholder="e.g. SBIN0000123"
                     className={`${fieldCls} uppercase`}
+                  />
+                </div>
+              </div>
+
+              {/* Other Supporting Document (Optional) */}
+              <div className="p-4 rounded-xl border border-[#D9C5A3] bg-[#FAF6EE] space-y-3 mt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                  <div>
+                    <label htmlFor="other-doc-label" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                      Any Other Document <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
+                    </label>
+                    <input
+                      id="other-doc-label"
+                      type="text"
+                      value={otherDocLabel}
+                      onChange={(e) => setOtherDocLabel(e.target.value)}
+                      placeholder="Document name (e.g. Weaver ID Card)"
+                      className="w-full border border-[#D9C5A3] rounded-lg px-4 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#8B5E3C]/25 focus:outline-none text-[#3B3028]"
+                    />
+                  </div>
+                  <FileUploadField
+                    label="Upload Other Document"
+                    value={documents.other_doc}
+                    onChange={(url) => setDocuments((prev) => ({ ...prev, other_doc: url }))}
+                    compact
                   />
                 </div>
               </div>
@@ -932,103 +1111,7 @@ export default function ApplyPage() {
               </button>
               <button
                 type="button"
-                onClick={() => goToStep(3)}
-                className="inline-flex items-center gap-2 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold px-7 py-2.5 rounded-lg text-sm transition cursor-pointer"
-              >
-                <span>Continue</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* STEP 3: Upload Documents */}
-        {step === 3 && (
-          <div className="space-y-6">
-            <p className="text-sm text-[#6E5D50]">
-              Upload clear photos or PDFs (strictly below 5 MB each). Items marked with * are mandatory.
-            </p>
-
-            <div className="space-y-5">
-              <div data-tutorial-target="apply-docs-mandatory" className="space-y-4 p-2 -mx-2 rounded-xl">
-                <FileUploadField
-                  label="Passport-Size Photograph"
-                  value={photographUrl}
-                  onChange={setPhotographUrl}
-                  buttonText="Upload Photo"
-                  required
-                />
-                <FileUploadField
-                  label="Aadhaar Card"
-                  value={documents.id_proof}
-                  onChange={(url) => setDocuments((prev) => ({ ...prev, id_proof: url }))}
-                  required
-                />
-                <FileUploadField
-                  label="Address Proof"
-                  value={documents.address_proof}
-                  onChange={(url) => setDocuments((prev) => ({ ...prev, address_proof: url }))}
-                  required
-                />
-                <FileUploadField
-                  label="Education Certificate"
-                  value={documents.edu_cert}
-                  onChange={(url) => setDocuments((prev) => ({ ...prev, edu_cert: url }))}
-                  required
-                />
-                <FileUploadField
-                  label="ST / Minority Certificate"
-                  value={documents.category_disability_cert}
-                  onChange={(url) => setDocuments((prev) => ({ ...prev, category_disability_cert: url }))}
-                  required
-                />
-              </div>
-
-              <div data-tutorial-target="apply-docs-optional" className="space-y-4 p-2 -mx-2 rounded-xl">
-                <FileUploadField
-                  label="Bank Passbook Front Page"
-                  value={documents.bank_passbook}
-                  onChange={(url) => setDocuments((prev) => ({ ...prev, bank_passbook: url }))}
-                />
-                <FileUploadField
-                  label="Signature or Thumb Impression"
-                  value={documents.signature_thumb}
-                  onChange={(url) => setDocuments((prev) => ({ ...prev, signature_thumb: url }))}
-                />
-
-                <div className="p-4 rounded-xl border border-[#D9C5A3] bg-[#FAF6EE] space-y-3">
-                  <label htmlFor="other-doc-label" className="block text-sm font-semibold text-[#3B3028]">
-                    Any Other Document (Optional)
-                  </label>
-                  <input
-                    id="other-doc-label"
-                    type="text"
-                    value={otherDocLabel}
-                    onChange={(e) => setOtherDocLabel(e.target.value)}
-                    placeholder="Document name (e.g. Weaver ID Card)"
-                    className="w-full border border-[#D9C5A3] rounded-lg px-4 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#8B5E3C]/25 focus:outline-none text-[#3B3028]"
-                  />
-                  <FileUploadField
-                    label="Upload Other Document"
-                    value={documents.other_doc}
-                    onChange={(url) => setDocuments((prev) => ({ ...prev, other_doc: url }))}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-4 border-t border-[#E9DEC8]">
-              <button
-                type="button"
-                onClick={() => goToStep(2)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-[#3B3028] bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] transition cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Back</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleNextFromStep3}
+                onClick={handleNextFromStep2}
                 className="inline-flex items-center gap-2 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold px-7 py-2.5 rounded-lg text-sm transition cursor-pointer"
               >
                 <span>Review Application</span>
@@ -1038,8 +1121,8 @@ export default function ApplyPage() {
           </div>
         )}
 
-        {/* STEP 4: Review & Submit */}
-        {step === 4 && (
+        {/* STEP 3: Review & Submit */}
+        {step === 3 && (
           <div data-tutorial-target="apply-review-section" className="space-y-6 p-2 -mx-2 rounded-xl">
             <p className="text-sm text-[#6E5D50]">
               Please verify your information carefully before final submission.
@@ -1048,7 +1131,7 @@ export default function ApplyPage() {
             {/* Summary Section 1 */}
             <div className="rounded-xl border border-[#D9C5A3] bg-[#FAF6EE]/60 p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-[#D9C5A3] pb-2">
-                <h3 className="font-bold text-sm text-[#3B3028]">Course &amp; Personal Details</h3>
+                <h3 className="font-bold text-sm text-[#3B3028]">Course, Personal &amp; Address Details</h3>
                 <button
                   type="button"
                   onClick={() => goToStep(1)}
@@ -1071,7 +1154,7 @@ export default function ApplyPage() {
             {/* Summary Section 2 */}
             <div className="rounded-xl border border-[#D9C5A3] bg-[#FAF6EE]/60 p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-[#D9C5A3] pb-2">
-                <h3 className="font-bold text-sm text-[#3B3028]">Education &amp; Bank Details</h3>
+                <h3 className="font-bold text-sm text-[#3B3028]">Education, Government ID &amp; Bank Details</h3>
                 <button
                   type="button"
                   onClick={() => goToStep(2)}
@@ -1081,28 +1164,51 @@ export default function ApplyPage() {
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-[#3B3028]">
-                <div><span className="text-[#6E5D50]">Education:</span> <strong>{highestQual}</strong></div>
+                <div><span className="text-[#6E5D50]">Education:</span> <strong>{QUAL_LABELS[highestQual] || highestQual}</strong></div>
                 <div><span className="text-[#6E5D50]">Experience:</span> <strong>{experience}</strong></div>
-                <div><span className="text-[#6E5D50]">ID:</span> <strong>{govIdType} {govIdLast4 ? `(****${govIdLast4})` : "(Not entered)"}</strong></div>
-                <div><span className="text-[#6E5D50]">Bank Account:</span> <strong>{accountNumber || "Not entered"}</strong></div>
+                <div><span className="text-[#6E5D50]">Government ID:</span> <strong>{GOV_ID_LABELS[govIdType] || govIdType} (****{govIdLast4})</strong></div>
+                <div><span className="text-[#6E5D50]">Account Holder:</span> <strong>{bankHolderName}</strong></div>
+                <div><span className="text-[#6E5D50]">Bank &amp; Branch:</span> <strong>{bankNameBranch}</strong></div>
+                <div><span className="text-[#6E5D50]">Account Number / IFSC:</span> <strong className="font-mono">{accountNumber} / {ifscCode}</strong></div>
               </div>
             </div>
 
             {/* Summary Section 3 */}
-            <div className="rounded-xl border border-[#D9C5A3] bg-[#FAF6EE]/60 p-4 space-y-2">
+            <div className="rounded-xl border border-[#D9C5A3] bg-[#FAF6EE]/60 p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-[#D9C5A3] pb-2">
-                <h3 className="font-bold text-sm text-[#3B3028]">Uploaded Files</h3>
-                <button
-                  type="button"
-                  onClick={() => goToStep(3)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B5E3C] hover:underline cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" /> Edit
-                </button>
+                <h3 className="font-bold text-sm text-[#3B3028]">Uploaded Documents</h3>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => goToStep(1)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B5E3C] hover:underline cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Step 1 Docs
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goToStep(2)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B5E3C] hover:underline cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Step 2 Docs
+                  </button>
+                </div>
               </div>
-              <p className="text-sm text-[#3B3028]">
-                {(photographUrl ? 1 : 0) + Object.values(documents).filter(Boolean).length} file(s) attached.
-              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#3B3028]">
+                {[
+                  { label: "Passport-Size Photograph", ok: Boolean(photographUrl) },
+                  { label: SOCIAL_CERT_LABELS[socialCategory] || "ST / Minority Certificate", ok: Boolean(documents.category_disability_cert) },
+                  { label: "Address Proof", ok: Boolean(documents.address_proof) },
+                  { label: `Education Certificate (${QUAL_LABELS[highestQual] || highestQual})`, ok: Boolean(documents.edu_cert) },
+                  { label: `${GOV_ID_LABELS[govIdType] || govIdType} Copy`, ok: Boolean(documents.id_proof) },
+                  ...(documents.other_doc ? [{ label: otherDocLabel.trim() || "Other Supporting Document", ok: true }] : []),
+                ].map((d) => (
+                  <div key={d.label} className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-[#D9C5A3]">
+                    <CheckCircle2 className={`w-4 h-4 shrink-0 ${d.ok ? "text-[#5C6B45]" : "text-[#A9442A]"}`} />
+                    <span className="font-medium truncate">{d.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Declaration */}
@@ -1121,7 +1227,7 @@ export default function ApplyPage() {
             <div className="flex items-center justify-between pt-4 border-t border-[#E9DEC8]">
               <button
                 type="button"
-                onClick={() => goToStep(3)}
+                onClick={() => goToStep(2)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-[#3B3028] bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] transition cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />

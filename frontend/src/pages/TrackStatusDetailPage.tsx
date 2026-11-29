@@ -32,12 +32,10 @@ const QUAL_LABELS: Record<string, string> = {
 
 const DOC_CHECKLIST: { key: string; label: string }[] = [
   { key: "photograph", label: "Recent Passport-Size Photograph" },
-  { key: "id_proof", label: "Aadhaar / Government ID" },
+  { key: "id_proof", label: "Government-Issued ID" },
   { key: "address_proof", label: "Address Proof" },
   { key: "edu_cert", label: "Education Certificate" },
   { key: "category_disability_cert", label: "ST / Minority Certificate" },
-  { key: "bank_passbook", label: "Bank Passbook Copy (Optional)" },
-  { key: "signature_thumb", label: "Signature / Thumb Impression (Optional)" },
 ];
 
 function formatDOBReadOnly(raw?: string): string {

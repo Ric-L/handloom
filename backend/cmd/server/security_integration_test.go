@@ -224,15 +224,21 @@ func TestLiveDBSecurityPenetrationSuite(t *testing.T) {
 		t.Fatalf("expected owner A to access file, got %d", wOwnFile.Code)
 	}
 
-	// 4. Reject GENERAL social category, missing mandatory documents, and XSS javascript: URL
+	// 4. Reject GENERAL social category, missing mandatory bank/Govt ID details, and XSS javascript: URL
 	wGen := doJSON(http.MethodPost, "/api/v1/applications", map[string]any{
-		"category_id":     openCatID,
-		"full_name":       "Test Applicant",
-		"guardian_name":   "Guardian",
-		"dob":             "2000-01-01",
-		"social_category": "GENERAL",
-		"address_full":    "Imphal",
-		"highest_qual":    "CLASS_X",
+		"category_id":      openCatID,
+		"full_name":        "Test Applicant",
+		"guardian_name":    "Guardian",
+		"dob":              "2000-01-01",
+		"social_category":  "GENERAL",
+		"address_full":     "Imphal",
+		"highest_qual":     "CLASS_X",
+		"gov_id_type":      "Aadhaar",
+		"gov_id_last4":     "1234",
+		"bank_holder_name": "Test Applicant",
+		"bank_name_branch": "SBI Imphal Main",
+		"account_number":   "998877665544",
+		"ifsc_code":        "SBIN0000123",
 		"documents": map[string]string{
 			"photograph":               uploadedURL,
 			"id_proof":                 uploadedURL,
@@ -245,7 +251,7 @@ func TestLiveDBSecurityPenetrationSuite(t *testing.T) {
 		t.Fatalf("expected 400 rejecting GENERAL category, got %d", wGen.Code)
 	}
 
-	wXSSDoc := doJSON(http.MethodPost, "/api/v1/applications", map[string]any{
+	wMissingBank := doJSON(http.MethodPost, "/api/v1/applications", map[string]any{
 		"category_id":     openCatID,
 		"full_name":       "Test Applicant",
 		"guardian_name":   "Guardian",
@@ -253,6 +259,59 @@ func TestLiveDBSecurityPenetrationSuite(t *testing.T) {
 		"social_category": "ST",
 		"address_full":    "Imphal",
 		"highest_qual":    "CLASS_X",
+		"gov_id_type":     "Aadhaar",
+		"gov_id_last4":    "1234",
+		"documents": map[string]string{
+			"photograph":               uploadedURL,
+			"id_proof":                 uploadedURL,
+			"address_proof":            uploadedURL,
+			"edu_cert":                 uploadedURL,
+			"category_disability_cert": uploadedURL,
+		},
+	}, tokenA)
+	if wMissingBank.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 rejecting missing bank account details, got %d", wMissingBank.Code)
+	}
+
+	wMissingGovID := doJSON(http.MethodPost, "/api/v1/applications", map[string]any{
+		"category_id":      openCatID,
+		"full_name":        "Test Applicant",
+		"guardian_name":    "Guardian",
+		"dob":              "2000-01-01",
+		"social_category":  "ST",
+		"address_full":     "Imphal",
+		"highest_qual":     "CLASS_X",
+		"gov_id_type":      "Aadhaar",
+		"bank_holder_name": "Test Applicant",
+		"bank_name_branch": "SBI Imphal Main",
+		"account_number":   "998877665544",
+		"ifsc_code":        "SBIN0000123",
+		"documents": map[string]string{
+			"photograph":               uploadedURL,
+			"id_proof":                 uploadedURL,
+			"address_proof":            uploadedURL,
+			"edu_cert":                 uploadedURL,
+			"category_disability_cert": uploadedURL,
+		},
+	}, tokenA)
+	if wMissingGovID.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 rejecting missing govt ID last 4, got %d", wMissingGovID.Code)
+	}
+
+	wXSSDoc := doJSON(http.MethodPost, "/api/v1/applications", map[string]any{
+		"category_id":      openCatID,
+		"full_name":        "Test Applicant",
+		"guardian_name":    "Guardian",
+		"dob":              "2000-01-01",
+		"social_category":  "ST",
+		"address_full":     "Imphal",
+		"highest_qual":     "CLASS_X",
+		"gov_id_type":      "Aadhaar",
+		"gov_id_last4":     "1234",
+		"bank_holder_name": "Test Applicant",
+		"bank_name_branch": "SBI Imphal Main",
+		"account_number":   "998877665544",
+		"ifsc_code":        "SBIN0000123",
 		"documents": map[string]string{
 			"photograph":               "javascript:alert(1)",
 			"id_proof":                 uploadedURL,
@@ -267,15 +326,19 @@ func TestLiveDBSecurityPenetrationSuite(t *testing.T) {
 
 	// 5. Submit valid application with XSS + CSV-formula payload in FullName to verify sanitization & CSV protection
 	wSub := doJSON(http.MethodPost, "/api/v1/applications", map[string]any{
-		"category_id":     openCatID,
-		"full_name":       "<script>alert(1)</script>=CMD('calc') Bina Devi",
-		"guardian_name":   "Tomba Singh",
-		"dob":             "1999-05-12",
-		"social_category": "ST",
-		"address_full":    "Paona Bazar, Imphal",
-		"highest_qual":    "CLASS_X",
-		"account_number":  "998877665544",
-		"ifsc_code":       "SBIN0000123",
+		"category_id":      openCatID,
+		"full_name":        "<script>alert(1)</script>=CMD('calc') Bina Devi",
+		"guardian_name":    "Tomba Singh",
+		"dob":              "1999-05-12",
+		"social_category":  "ST",
+		"address_full":     "Paona Bazar, Imphal",
+		"highest_qual":     "CLASS_X",
+		"gov_id_type":      "Aadhaar",
+		"gov_id_last4":     "4321",
+		"bank_holder_name": "Bina Devi",
+		"bank_name_branch": "SBI Imphal Main",
+		"account_number":   "998877665544",
+		"ifsc_code":        "SBIN0000123",
 		"documents": map[string]string{
 			"photograph":               uploadedURL,
 			"id_proof":                 uploadedURL,
@@ -444,13 +507,19 @@ func TestLiveDBSecurityPenetrationSuite(t *testing.T) {
 
 	// 10b. Duplicate application for same category blocked while appID is PENDING
 	dupPayload := map[string]any{
-		"category_id":     openCatID,
-		"full_name":       "Bina Devi",
-		"guardian_name":   "Tomba Singh",
-		"dob":             "1999-05-12",
-		"social_category": "ST",
-		"address_full":    "Paona Bazar, Imphal",
-		"highest_qual":    "CLASS_X",
+		"category_id":      openCatID,
+		"full_name":        "Bina Devi",
+		"guardian_name":    "Tomba Singh",
+		"dob":              "1999-05-12",
+		"social_category":  "ST",
+		"address_full":     "Paona Bazar, Imphal",
+		"highest_qual":     "CLASS_X",
+		"gov_id_type":      "Aadhaar",
+		"gov_id_last4":     "4321",
+		"bank_holder_name": "Bina Devi",
+		"bank_name_branch": "SBI Imphal Main",
+		"account_number":   "998877665544",
+		"ifsc_code":        "SBIN0000123",
 		"documents": map[string]string{
 			"photograph":               uploadedURL,
 			"id_proof":                 uploadedURL,

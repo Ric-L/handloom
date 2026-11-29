@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getAdminApplication, approveApplication, rejectApplication, fetchAuthenticatedDocument } from "../../api";
@@ -187,12 +187,19 @@ export default function AdminApplicationDetailPage() {
 
   const documentsList = [
     { key: "photograph", label: "Passport Photograph", icon: "📷", type: "Photo ID Verification" },
-    { key: "id_proof", label: "Government ID Proof", icon: "🪪", type: "Identity Proof" },
+    { key: "id_proof", label: `${app.gov_id_type || "Government"} ID Proof`, icon: "🪪", type: "Identity Proof" },
     { key: "address_proof", label: "Address Proof", icon: "🏡", type: "Residential Proof" },
     { key: "edu_cert", label: "Education Certificate", icon: "🎓", type: "Academic Qualification" },
-    { key: "bank_passbook", label: "Bank Passbook / Cheque", icon: "🏦", type: "DBT Account Proof" },
-    { key: "category_disability_cert", label: "Social / Disability Cert", icon: "📜", type: "Category Quota Proof" },
-    { key: "signature_thumb", label: "Signature / Thumb Mark", icon: "✍️", type: "Artisan Attestation" },
+    { key: "category_disability_cert", label: "Social / Minority Cert", icon: "📜", type: "Category Quota Proof" },
+    ...(app.documents?.other_doc
+      ? [{ key: "other_doc", label: app.documents?.other_doc_label || "Other Supporting Document", icon: "📎", type: "Supporting Proof" }]
+      : []),
+    ...(app.documents?.bank_passbook
+      ? [{ key: "bank_passbook", label: "Bank Passbook / Cheque", icon: "🏦", type: "Legacy DBT Proof" }]
+      : []),
+    ...(app.documents?.signature_thumb
+      ? [{ key: "signature_thumb", label: "Signature / Thumb Mark", icon: "✍️", type: "Legacy Attestation" }]
+      : []),
   ];
 
   return (
@@ -540,7 +547,7 @@ export default function AdminApplicationDetailPage() {
                 <FileText className="w-4 h-4 text-primary-700" />
                 <span>Verification Document Suite</span>
               </div>
-              <span className="text-[11px] text-slate-400 font-mono">7 Checks</span>
+              <span className="text-[11px] text-slate-400 font-mono">{documentsList.length} Checks</span>
             </div>
 
             <p className="text-xs text-[#6E5D50] leading-relaxed">

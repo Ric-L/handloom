@@ -17,6 +17,8 @@ var (
 	safeUploadFileRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|pdf)$`)
 	safeUploadURLRegex  = regexp.MustCompile(`^/uploads/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp|pdf)$`)
 	ifscRegex           = regexp.MustCompile(`^[A-Z]{4}0[A-Z0-9]{6}$`)
+	govIDLast4Regex     = regexp.MustCompile(`^[A-Za-z0-9]{4}$`)
+	bankAccountRegex    = regexp.MustCompile(`^[0-9]{6,20}$`)
 )
 
 // sanitizeInput strips HTML tags, control characters, and trims surrounding whitespace.

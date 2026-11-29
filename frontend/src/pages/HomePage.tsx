@@ -535,8 +535,8 @@ export default function HomePage() {
               <div className="flex items-start gap-2.5 bg-white/75 p-4 rounded-xl border border-[#D9C5A3]">
                 <CheckCircle2 className="w-4 h-4 text-[#5C6B45] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block">Aadhaar Card</strong>
-                  <span className="text-xs text-[#6E5D50]">Self-attested clear copy</span>
+                  <strong className="block">Government-Issued ID</strong>
+                  <span className="text-xs text-[#6E5D50]">Aadhaar, Voter ID, PAN, or Ration Card + last 4 digits</span>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 bg-white/75 p-4 rounded-xl border border-[#D9C5A3]">
@@ -563,8 +563,8 @@ export default function HomePage() {
               <div className="flex items-start gap-2.5 sm:col-span-2 bg-white/75 p-4 rounded-xl border border-[#D9C5A3]">
                 <CheckCircle2 className="w-4 h-4 text-[#5C6B45] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block">Recent Passport-Size Photograph</strong>
-                  <span className="text-xs text-[#6E5D50]">Plus Aadhaar-linked bank passbook details for stipend transfers</span>
+                  <strong className="block">Recent Passport-Size Photograph &amp; Stipend Bank Details</strong>
+                  <span className="text-xs text-[#6E5D50]">Mandatory Aadhaar-linked bank passbook account number &amp; IFSC code for stipend transfers</span>
                 </div>
               </div>
             </div>

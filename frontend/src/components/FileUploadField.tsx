@@ -173,12 +173,14 @@ export default function FileUploadField({
           </div>
         </div>
 
-        {error && (
+        {error ? (
           <p className="text-xs text-[#A9442A] font-medium flex items-center gap-1">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             {error}
           </p>
-        )}
+        ) : !value && !readOnly ? (
+          <p className="text-[11px] text-[#6E5D50]">{helperText}</p>
+        ) : null}
       </div>
     );
   }

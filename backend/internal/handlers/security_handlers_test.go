@@ -287,3 +287,48 @@ func TestUpdateProfileValidationFieldErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateMandatoryGovIDAndBank(t *testing.T) {
+	validBase := func() SubmitApplicationPayload {
+		return SubmitApplicationPayload{
+			GovIDType:      "Aadhaar",
+			GovIDLast4:     "4321",
+			BankHolderName: "Bina Devi",
+			BankNameBranch: "SBI Imphal Main Branch",
+			AccountNumber:  "998877665544",
+			IFSCCode:       "sbin0000123",
+		}
+	}
+
+	okPayload := validBase()
+	if msg := validateMandatoryGovIDAndBank(&okPayload); msg != "" {
+		t.Fatalf("expected valid payload to pass, got %q", msg)
+	}
+	if okPayload.IFSCCode != "SBIN0000123" {
+		t.Fatalf("expected IFSC uppercased, got %q", okPayload.IFSCCode)
+	}
+
+	badCases := []struct {
+		name   string
+		mutate func(*SubmitApplicationPayload)
+	}{
+		{"missing gov_id_type", func(p *SubmitApplicationPayload) { p.GovIDType = "" }},
+		{"invalid gov_id_type", func(p *SubmitApplicationPayload) { p.GovIDType = "Passport" }},
+		{"missing gov_id_last4", func(p *SubmitApplicationPayload) { p.GovIDLast4 = "" }},
+		{"short gov_id_last4", func(p *SubmitApplicationPayload) { p.GovIDLast4 = "12" }},
+		{"missing bank_holder", func(p *SubmitApplicationPayload) { p.BankHolderName = "" }},
+		{"missing bank_branch", func(p *SubmitApplicationPayload) { p.BankNameBranch = " " }},
+		{"short account_number", func(p *SubmitApplicationPayload) { p.AccountNumber = "1234" }},
+		{"non-digit account_number", func(p *SubmitApplicationPayload) { p.AccountNumber = "1234ABCD56" }},
+		{"missing ifsc", func(p *SubmitApplicationPayload) { p.IFSCCode = "" }},
+		{"invalid ifsc", func(p *SubmitApplicationPayload) { p.IFSCCode = "BADIFSC" }},
+	}
+
+	for _, tc := range badCases {
+		p := validBase()
+		tc.mutate(&p)
+		if msg := validateMandatoryGovIDAndBank(&p); msg == "" {
+			t.Fatalf("expected error for %s, got empty message", tc.name)
+		}
+	}
+}

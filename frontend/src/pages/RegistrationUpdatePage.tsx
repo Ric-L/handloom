@@ -369,7 +369,7 @@ export default function RegistrationUpdatePage() {
                 required
               />
               <FileUploadField
-                label="Aadhaar Card"
+                label={dossier.gov_id_type ? `${dossier.gov_id_type} Copy` : "Government-Issued ID"}
                 value={docs["id_proof"]}
                 onChange={() => {}}
                 readOnly
@@ -396,12 +396,22 @@ export default function RegistrationUpdatePage() {
                 readOnly
                 required
               />
-              <FileUploadField
-                label="Bank Passbook Copy"
-                value={docs["bank_passbook"]}
-                onChange={() => {}}
-                readOnly
-              />
+              {docs["other_doc"] && (
+                <FileUploadField
+                  label={docs["other_doc_label"] || "Other Supporting Document"}
+                  value={docs["other_doc"]}
+                  onChange={() => {}}
+                  readOnly
+                />
+              )}
+              {docs["bank_passbook"] && (
+                <FileUploadField
+                  label="Bank Passbook Copy"
+                  value={docs["bank_passbook"]}
+                  onChange={() => {}}
+                  readOnly
+                />
+              )}
             </div>
           </div>
         </fieldset>
