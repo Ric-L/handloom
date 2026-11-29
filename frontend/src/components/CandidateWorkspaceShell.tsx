@@ -90,8 +90,8 @@ export default function CandidateWorkspaceShell({
       </div>
 
       {/* Left Sidebar + Right Main Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <aside className="lg:col-span-3 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6 items-start">
+        <aside className="lg:sticky lg:top-24 space-y-4">
           <div className="bg-white border border-[#D9C5A3] rounded-2xl p-4 space-y-4 shadow-2xs">
             <div className="px-2 pt-1">
               <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6E5D50]">
@@ -156,7 +156,7 @@ export default function CandidateWorkspaceShell({
           </div>
         </aside>
 
-        <div className="lg:col-span-9 min-w-0">{children}</div>
+        <div className="min-w-0 w-full">{children}</div>
       </div>
     </div>
   );

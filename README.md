@@ -175,6 +175,16 @@ go run -e 'package main; import ("fmt";"golang.org/x/crypto/bcrypt"); func main(
 
 ## Production Deployment
 
+### Option 1: Automated One-Command Server Deployment (Ubuntu/Debian + Nginx + systemd)
+Run a single command to pull latest code, create separate backend (`/opt/handloom/backend`) and frontend (`/opt/handloom/frontend`) directories, build both apps, configure PostgreSQL + `.env`, enable systemd + Nginx, verify health checks, and launch the live **Deployment Status Dashboard**:
+
+```bash
+sudo bash scripts/deploy.sh
+```
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) and [scripts/deploy.env.example](scripts/deploy.env.example) for CLI flags, HTTPS (`--enable-ssl`), external DB overrides, and accessing the Deployment Status Dashboard (`http://127.0.0.1:8088/`).
+
+### Option 2: Manual Deployment Checklist
 1. Set strong `JWT_SECRET` (32+ random characters)
 2. Use a proper `DATABASE_URL` with SSL (`sslmode=require`)
 3. Enable Nginx HTTPS block with TLS 1.3 cert

@@ -6,6 +6,8 @@ import { MANIPUR_DISTRICTS } from "../lib/constants";
 import FileUploadField from "../components/FileUploadField";
 import CandidateWorkspaceShell from "../components/CandidateWorkspaceShell";
 import DateOfBirthPicker from "../components/DateOfBirthPicker";
+import GuidedTutorial from "../components/GuidedTutorial";
+import { APPLY_TUTORIAL_STEPS, APPLY_TUTORIAL_STORAGE_KEY } from "../data/tutorials";
 import type { User, Application } from "../types";
 import {
   CheckCircle2,
@@ -17,6 +19,7 @@ import {
   Edit3,
   PhoneCall,
   RotateCcw,
+  HelpCircle,
 } from "lucide-react";
 
 const STEPS = [
@@ -63,6 +66,14 @@ export default function ApplyPage() {
   }, [myApplications, activeAppByCategory]);
 
   const [step, setStep] = useState(1);
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem(APPLY_TUTORIAL_STORAGE_KEY);
+    } catch {
+      return true;
+    }
+  });
+  const [tutorialMinimized, setTutorialMinimized] = useState(false);
 
   // Step 1: Course & Personal
   const [selectedRoleId, setSelectedRoleId] = useState<number | string>(initialCatParam);
@@ -404,13 +415,20 @@ export default function ApplyPage() {
     );
   }
 
+  const showDockedTutorial = tutorialOpen && !tutorialMinimized && !submittedData;
+
   return (
     <CandidateWorkspaceShell
       title="Application form"
       subtitle="Complete each section carefully to apply for training under MHHDC's PM VIKAS Scheme quota."
       eyebrow={`NEW APPLICATION • STEP ${step} OF ${STEPS.length}`}
     >
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-8 shadow-2xs space-y-6">
+      <div
+        className={`grid grid-cols-1 ${
+          showDockedTutorial ? "xl:grid-cols-[minmax(0,1fr)_390px] gap-6 items-start" : ""
+        }`}
+      >
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-8 shadow-2xs space-y-6 min-w-0">
         {/* Top Row & Helpdesk */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#E9DEC8]">
           <div>
@@ -419,13 +437,23 @@ export default function ApplyPage() {
             </span>
             <h2 className="font-serif text-2xl text-[#3B3028]">{STEPS[step - 1].title}</h2>
           </div>
-          <a
-            href="tel:03852451495"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C6B45] hover:underline"
-          >
-            <PhoneCall className="w-3.5 h-3.5" />
-            Helpdesk: 0385-245 1495
-          </a>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setTutorialOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EEF2E7] hover:bg-[#E1EAD4] text-[#3E492D] border border-[#5C6B45]/35 text-xs font-semibold transition cursor-pointer"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-[#5C6B45]" />
+              <span>{tutorialOpen ? "Hide Guide" : "Step-by-Step Guide"}</span>
+            </button>
+            <a
+              href="tel:03852451495"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C6B45] hover:underline"
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              Helpdesk: 0385-245 1495
+            </a>
+          </div>
         </div>
 
         {/* Horizontal Circle-Number Stepper (Screenshot 7) */}
@@ -435,7 +463,10 @@ export default function ApplyPage() {
             const current = step === s.id;
             return (
               <div key={s.id} className="flex items-center gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+                <div
+                  data-tutorial-target={`apply-stepper-${s.id}`}
+                  className="flex items-center gap-2 min-w-0 px-1 py-0.5 rounded-lg"
+                >
                   <span
                     className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 transition ${
                       done
@@ -535,7 +566,7 @@ export default function ApplyPage() {
         {/* STEP 1: Course & Personal Details */}
         {step === 1 && (
           <div className="space-y-5">
-            <div>
+            <div data-tutorial-target="apply-trade-select" className="p-2 -mx-2 rounded-xl">
               <label htmlFor="course-select" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
                 Select Training Trade <span className="text-[#8B5E3C]">*</span>
               </label>
@@ -592,7 +623,8 @@ export default function ApplyPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div data-tutorial-target="apply-personal-identity" className="space-y-5 p-2 -mx-2 rounded-xl">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="full-name" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
                   Full Name <span className="text-[#8B5E3C]">*</span>
@@ -733,6 +765,7 @@ export default function ApplyPage() {
                 className={fieldCls}
               />
             </div>
+            </div>
 
             <div className="flex items-center justify-between pt-4 border-t border-[#E9DEC8]">
               <span className="text-xs text-[#6E5D50]">* Required fields</span>
@@ -750,7 +783,7 @@ export default function ApplyPage() {
 
         {/* STEP 2: Education & Bank Details */}
         {step === 2 && (
-          <div className="space-y-6">
+          <div data-tutorial-target="apply-edu-bank-section" className="space-y-6 p-2 -mx-2 rounded-xl">
             <p className="text-sm text-[#6E5D50]">
               Bank details are used to transfer your monthly training stipend directly to your account.
             </p>
@@ -916,66 +949,71 @@ export default function ApplyPage() {
               Upload clear photos or PDFs (strictly below 5 MB each). Items marked with * are mandatory.
             </p>
 
-            <div className="space-y-4">
-              <FileUploadField
-                label="Passport-Size Photograph"
-                value={photographUrl}
-                onChange={setPhotographUrl}
-                buttonText="Upload Photo"
-                required
-              />
-              <FileUploadField
-                label="Aadhaar Card"
-                value={documents.id_proof}
-                onChange={(url) => setDocuments((prev) => ({ ...prev, id_proof: url }))}
-                required
-              />
-              <FileUploadField
-                label="Address Proof"
-                value={documents.address_proof}
-                onChange={(url) => setDocuments((prev) => ({ ...prev, address_proof: url }))}
-                required
-              />
-              <FileUploadField
-                label="Bank Passbook Front Page"
-                value={documents.bank_passbook}
-                onChange={(url) => setDocuments((prev) => ({ ...prev, bank_passbook: url }))}
-              />
-              <FileUploadField
-                label="Education Certificate"
-                value={documents.edu_cert}
-                onChange={(url) => setDocuments((prev) => ({ ...prev, edu_cert: url }))}
-                required
-              />
-              <FileUploadField
-                label="ST / Minority Certificate"
-                value={documents.category_disability_cert}
-                onChange={(url) => setDocuments((prev) => ({ ...prev, category_disability_cert: url }))}
-                required
-              />
-              <FileUploadField
-                label="Signature or Thumb Impression"
-                value={documents.signature_thumb}
-                onChange={(url) => setDocuments((prev) => ({ ...prev, signature_thumb: url }))}
-              />
-
-              <div className="p-4 rounded-xl border border-[#D9C5A3] bg-[#FAF6EE] space-y-3">
-                <label htmlFor="other-doc-label" className="block text-sm font-semibold text-[#3B3028]">
-                  Any Other Document (Optional)
-                </label>
-                <input
-                  id="other-doc-label"
-                  type="text"
-                  value={otherDocLabel}
-                  onChange={(e) => setOtherDocLabel(e.target.value)}
-                  placeholder="Document name (e.g. Weaver ID Card)"
-                  className="w-full border border-[#D9C5A3] rounded-lg px-4 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#8B5E3C]/25 focus:outline-none text-[#3B3028]"
+            <div className="space-y-5">
+              <div data-tutorial-target="apply-docs-mandatory" className="space-y-4 p-2 -mx-2 rounded-xl">
+                <FileUploadField
+                  label="Passport-Size Photograph"
+                  value={photographUrl}
+                  onChange={setPhotographUrl}
+                  buttonText="Upload Photo"
+                  required
                 />
                 <FileUploadField
-                  label="Upload Other Document"
-                  value={documents.other_doc}
-                  onChange={(url) => setDocuments((prev) => ({ ...prev, other_doc: url }))}
+                  label="Aadhaar Card"
+                  value={documents.id_proof}
+                  onChange={(url) => setDocuments((prev) => ({ ...prev, id_proof: url }))}
+                  required
                 />
+                <FileUploadField
+                  label="Address Proof"
+                  value={documents.address_proof}
+                  onChange={(url) => setDocuments((prev) => ({ ...prev, address_proof: url }))}
+                  required
+                />
+                <FileUploadField
+                  label="Education Certificate"
+                  value={documents.edu_cert}
+                  onChange={(url) => setDocuments((prev) => ({ ...prev, edu_cert: url }))}
+                  required
+                />
+                <FileUploadField
+                  label="ST / Minority Certificate"
+                  value={documents.category_disability_cert}
+                  onChange={(url) => setDocuments((prev) => ({ ...prev, category_disability_cert: url }))}
+                  required
+                />
+              </div>
+
+              <div data-tutorial-target="apply-docs-optional" className="space-y-4 p-2 -mx-2 rounded-xl">
+                <FileUploadField
+                  label="Bank Passbook Front Page"
+                  value={documents.bank_passbook}
+                  onChange={(url) => setDocuments((prev) => ({ ...prev, bank_passbook: url }))}
+                />
+                <FileUploadField
+                  label="Signature or Thumb Impression"
+                  value={documents.signature_thumb}
+                  onChange={(url) => setDocuments((prev) => ({ ...prev, signature_thumb: url }))}
+                />
+
+                <div className="p-4 rounded-xl border border-[#D9C5A3] bg-[#FAF6EE] space-y-3">
+                  <label htmlFor="other-doc-label" className="block text-sm font-semibold text-[#3B3028]">
+                    Any Other Document (Optional)
+                  </label>
+                  <input
+                    id="other-doc-label"
+                    type="text"
+                    value={otherDocLabel}
+                    onChange={(e) => setOtherDocLabel(e.target.value)}
+                    placeholder="Document name (e.g. Weaver ID Card)"
+                    className="w-full border border-[#D9C5A3] rounded-lg px-4 py-2.5 text-sm bg-white focus:ring-2 focus:ring-[#8B5E3C]/25 focus:outline-none text-[#3B3028]"
+                  />
+                  <FileUploadField
+                    label="Upload Other Document"
+                    value={documents.other_doc}
+                    onChange={(url) => setDocuments((prev) => ({ ...prev, other_doc: url }))}
+                  />
+                </div>
               </div>
             </div>
 
@@ -1002,7 +1040,7 @@ export default function ApplyPage() {
 
         {/* STEP 4: Review & Submit */}
         {step === 4 && (
-          <div className="space-y-6">
+          <div data-tutorial-target="apply-review-section" className="space-y-6 p-2 -mx-2 rounded-xl">
             <p className="text-sm text-[#6E5D50]">
               Please verify your information carefully before final submission.
             </p>
@@ -1101,6 +1139,21 @@ export default function ApplyPage() {
             </div>
           </div>
         )}
+      </div>
+
+      <GuidedTutorial
+        title="Application Guide"
+        storageKey={APPLY_TUTORIAL_STORAGE_KEY}
+        steps={APPLY_TUTORIAL_STEPS}
+        activeFormStep={step}
+        isOpen={tutorialOpen && !submittedData}
+        onOpenChange={(open) => {
+          setTutorialOpen(open);
+          if (open) setTutorialMinimized(false);
+        }}
+        minimized={tutorialMinimized}
+        onMinimizedChange={setTutorialMinimized}
+      />
       </div>
     </CandidateWorkspaceShell>
   );

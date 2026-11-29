@@ -44,3 +44,22 @@
 .animate-pulse-glow {
   animation: pulseGlow 3s ease-in-out infinite;
 }
+
+@keyframes tutorialSpotlight {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(139, 94, 60, 0.92), 0 0 0 8px rgba(217, 197, 163, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(139, 94, 60, 1), 0 0 0 11px rgba(92, 107, 69, 0.28);
+  }
+}
+
+.tutorial-target-highlight {
+  position: relative;
+  z-index: 20;
+  border-radius: 12px;
+  scroll-margin-top: 100px;
+  animation: tutorialSpotlight 2.2s ease-in-out infinite;
+  transition: box-shadow 0.25s ease;
+}

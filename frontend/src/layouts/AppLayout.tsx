@@ -106,11 +106,16 @@ export default function AppLayout() {
     }
   };
 
+  const isHomePage = location.pathname === "/";
+  const shellWidthCls = isHomePage
+    ? "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+    : "w-full px-4 sm:px-6 lg:px-8 xl:px-10";
+
   return (
     <div className="min-h-screen bg-[#F5EFE3] flex flex-col font-sans text-[#3B3028]">
       {/* Slim Deep Earth Top Strip */}
-      <div className="bg-[#2A211B] text-[#D9C5A3] text-[11px] px-4 sm:px-6 lg:px-8 py-1.5 border-b border-[#3B3028]">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-[#2A211B] text-[#D9C5A3] text-[11px] py-1.5 border-b border-[#3B3028]">
+        <div className={`${shellWidthCls} flex flex-wrap items-center justify-between gap-2`}>
           <div className="flex items-center gap-2">
             <span className="font-semibold text-[#F5EFE3]">
               Manipur Handloom &amp; Handicrafts Development Corporation Ltd.
@@ -163,7 +168,7 @@ export default function AppLayout() {
         className={`sticky top-0 z-40 bg-[#FAF6EE]/95 backdrop-blur-md transition-shadow duration-200 border-b border-[#D9C5A3] ${scrolled ? "shadow-sm" : ""
           }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
+        <div className={`${shellWidthCls} h-16 sm:h-18 flex items-center justify-between gap-4`}>
           {/* Left: MHHDCL Brand Lockup */}
           <Link to="/" className="flex items-center gap-3 shrink-0">
             <img
@@ -369,8 +374,7 @@ export default function AppLayout() {
 
       {/* Main Content */}
       <main
-        className={`flex-1 w-full bg-[#F5EFE3] ${location.pathname === "/" ? "" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
-          }`}
+        className={`flex-1 w-full bg-[#F5EFE3] ${isHomePage ? "" : `${shellWidthCls} py-6 sm:py-8`}`}
       >
         <Outlet context={{ openTrackModal: () => setTrackModalOpen(true) } satisfies AppOutletContext} />
       </main>
@@ -382,7 +386,7 @@ export default function AppLayout() {
 
       {/* Deep Earth Footer */}
       <footer className="bg-[#2A211B] text-[#D9C5A3] text-sm border-t border-[#3B3028]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className={`${shellWidthCls} py-12`}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-[#F5EFE3] font-bold text-base leading-snug">

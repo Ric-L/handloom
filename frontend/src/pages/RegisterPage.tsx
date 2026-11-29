@@ -3,6 +3,8 @@ import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { register } from "../api";
 import { DEFAULT_COUNTRY, DEFAULT_STATE, MANIPUR_DISTRICTS } from "../lib/constants";
 import DateOfBirthPicker from "../components/DateOfBirthPicker";
+import GuidedTutorial from "../components/GuidedTutorial";
+import { SIGNUP_TUTORIAL_STEPS, SIGNUP_TUTORIAL_STORAGE_KEY } from "../data/tutorials";
 import {
   User,
   Users,
@@ -16,6 +18,7 @@ import {
   EyeOff,
   CheckCircle2,
   PhoneCall,
+  HelpCircle,
 } from "lucide-react";
 
 type RegisterField =
@@ -61,6 +64,14 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem(SIGNUP_TUTORIAL_STORAGE_KEY);
+    } catch {
+      return true;
+    }
+  });
+  const [tutorialMinimized, setTutorialMinimized] = useState(false);
 
   const updateField = (key: RegisterField, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -179,12 +190,21 @@ export default function RegisterPage() {
     }`;
 
   const redirectQuery = searchParams.get("redirect");
+  const showDockedTutorial = tutorialOpen && !tutorialMinimized;
 
   return (
-    <div className="max-w-5xl mx-auto my-6 sm:my-10">
-      <div className="bg-white border border-[#D9C5A3] rounded-2xl overflow-hidden shadow-sm">
+    <div className="w-full my-2 sm:my-4">
+      <div
+        className={`grid grid-cols-1 ${
+          showDockedTutorial ? "xl:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start" : ""
+        }`}
+      >
+        <div className="bg-white border border-[#D9C5A3] rounded-2xl overflow-hidden shadow-sm min-w-0">
         {/* Top Editorial Banner */}
-        <div className="bg-[#3B3028] text-[#F5EFE3] px-6 sm:px-10 py-7 border-b border-[#D9C5A3]/30 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div
+          data-tutorial-target="signup-banner"
+          className="bg-[#3B3028] text-[#F5EFE3] px-6 sm:px-10 py-7 border-b border-[#D9C5A3]/30 flex flex-col md:flex-row md:items-center justify-between gap-6"
+        >
           <div className="flex items-center gap-4">
             <div className="bg-[#FAF6EE] px-2.5 py-1.5 rounded-xl border border-[#D9C5A3] shrink-0">
               <img
@@ -206,11 +226,22 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div className="text-xs text-[#D9C5A3] flex items-center gap-2 shrink-0 bg-[#2A211B] px-3.5 py-2.5 rounded-lg border border-[#D9C5A3]/20">
-            <PhoneCall className="w-4 h-4 text-[#D9C5A3] shrink-0" />
-            <div>
-              <div className="text-[10px] uppercase tracking-wider">Helpdesk</div>
-              <div className="font-bold text-[#F5EFE3]">0385-245 1495</div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTutorialOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] text-xs font-semibold border border-[#D9C5A3]/30 transition cursor-pointer shadow-2xs"
+            >
+              <HelpCircle className="w-4 h-4 shrink-0" />
+              <span>{tutorialOpen ? "Hide Guide" : "Step-by-Step Guide"}</span>
+            </button>
+
+            <div className="text-xs text-[#D9C5A3] flex items-center gap-2 bg-[#2A211B] px-3.5 py-2.5 rounded-lg border border-[#D9C5A3]/20">
+              <PhoneCall className="w-4 h-4 text-[#D9C5A3] shrink-0" />
+              <div>
+                <div className="text-[10px] uppercase tracking-wider">Helpdesk</div>
+                <div className="font-bold text-[#F5EFE3]">0385-245 1495</div>
+              </div>
             </div>
           </div>
         </div>
@@ -228,7 +259,10 @@ export default function RegisterPage() {
           )}
 
           {/* Section 1: Applicant & Family Identity */}
-          <div className="space-y-4">
+          <div
+            data-tutorial-target="signup-section-identity"
+            className="space-y-4 p-2 -mx-2 rounded-xl"
+          >
             <div className="flex items-center justify-between border-b border-[#E9DEC8] pb-2">
               <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[#5C6B45] flex items-center gap-2">
                 <Users className="w-4 h-4" />
@@ -327,7 +361,10 @@ export default function RegisterPage() {
           </div>
 
           {/* Section 2: Contact & Credentials */}
-          <div className="space-y-4">
+          <div
+            data-tutorial-target="signup-section-contact"
+            className="space-y-4 p-2 -mx-2 rounded-xl"
+          >
             <div className="border-b border-[#E9DEC8] pb-2">
               <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[#5C6B45] flex items-center gap-2">
                 <Smartphone className="w-4 h-4" />
@@ -433,7 +470,10 @@ export default function RegisterPage() {
           </div>
 
           {/* Section 3: Permanent Address */}
-          <div className="space-y-4">
+          <div
+            data-tutorial-target="signup-section-address"
+            className="space-y-4 p-2 -mx-2 rounded-xl"
+          >
             <div className="border-b border-[#E9DEC8] pb-2">
               <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[#5C6B45] flex items-center gap-2">
                 <MapPin className="w-4 h-4" />
@@ -553,7 +593,10 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#E9DEC8] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div
+            data-tutorial-target="signup-submit-area"
+            className="pt-4 border-t border-[#E9DEC8] flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-2 -mx-2 rounded-xl"
+          >
             <p className="text-sm text-[#6E5D50]">
               Already have an account?{" "}
               <Link
@@ -574,6 +617,20 @@ export default function RegisterPage() {
             </button>
           </div>
         </form>
+      </div>
+
+      <GuidedTutorial
+        title="Signup Guide"
+        storageKey={SIGNUP_TUTORIAL_STORAGE_KEY}
+        steps={SIGNUP_TUTORIAL_STEPS}
+        isOpen={tutorialOpen}
+        onOpenChange={(open) => {
+          setTutorialOpen(open);
+          if (open) setTutorialMinimized(false);
+        }}
+        minimized={tutorialMinimized}
+        onMinimizedChange={setTutorialMinimized}
+      />
       </div>
     </div>
   );

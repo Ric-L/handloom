@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Handloom Portal — Deployment Status Dashboard</title>
+    <style>
+      :root {
+        --bg: #f5efe3;
+        --surface: #faf6ee;
+        --card: #ffffff;
+        --ink: #3b3028;
+        --ink-dark: #2a211b;
+        --muted: #6e5d50;
+        --border: #d9c5a3;
+        --accent: #8b5e3c;
+        --success-bg: #eef2e7;
+        --success-fg: #3e492d;
+        --success-bd: #5c6b45;
+        --fail-bg: #fdf2ee;
+        --fail-fg: #7a2d1b;
+        --fail-bd: #a9442a;
+        --run-bg: #f5e9dc;
+        --run-fg: #704523;
+        --run-bd: #8b5e3c;
+        --pending-bg: #f3ede0;
+        --pending-fg: #6e5d50;
+        --pending-bd: #c8b698;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background: var(--ink-dark);
+        color: #f5efe3;
+        border-bottom: 2px solid var(--accent);
+        padding: 18px 24px;
+      }
+
+      .topbar-inner {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #d9c5a3;
+        margin-bottom: 4px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 24px;
+        font-weight: 600;
+        color: #f5efe3;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border: 1px solid transparent;
+      }
+
+      .pill-running {
+        background: var(--run-bg);
+        color: var(--run-fg);
+        border-color: var(--run-bd);
+      }
+
+      .pill-success {
+        background: var(--success-bg);
+        color: var(--success-fg);
+        border-color: var(--success-bd);
+      }
+
+      .pill-failed {
+        background: var(--fail-bg);
+        color: var(--fail-fg);
+        border-color: var(--fail-bd);
+      }
+
+      .pill-pending,
+      .pill-skipped {
+        background: var(--pending-bg);
+        color: var(--pending-fg);
+        border-color: var(--pending-bd);
+      }
+
+      .container {
+        max-width: 1120px;
+        margin: 24px auto 48px;
+        padding: 0 20px;
+        display: grid;
+        gap: 20px;
+      }
+
+      .alert-banner {
+        border-radius: 14px;
+        padding: 16px 20px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .alert-banner.is-failed {
+        background: var(--fail-bg);
+        border-color: var(--fail-bd);
+        color: var(--fail-fg);
+      }
+
+      .alert-banner.is-success {
+        background: var(--success-bg);
+        border-color: var(--success-bd);
+        color: var(--success-fg);
+      }
+
+      .progress-wrap {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 20px;
+      }
+
+      .progress-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 10px;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 10px;
+        border-radius: 999px;
+        background: #eadfcd;
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        transition: width 0.3s ease;
+      }
+
+      .progress-fill.is-success {
+        background: var(--success-bd);
+      }
+
+      .progress-fill.is-failed {
+        background: var(--fail-bd);
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+      }
+
+      .meta-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+      }
+
+      .meta-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .meta-value {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-dark);
+        word-break: break-word;
+      }
+
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+      }
+
+      .panel-header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .panel-header h2 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 18px;
+        color: var(--ink-dark);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 12px 16px;
+        border-bottom: 1px solid #ede2ce;
+        vertical-align: top;
+      }
+
+      th {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        background: #fcfaf5;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+
+      pre.log-box {
+        margin: 0;
+        padding: 16px 20px;
+        background: var(--ink-dark);
+        color: #eadfcd;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        line-height: 1.55;
+        max-height: 320px;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      .muted {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      @media (max-width: 640px) {
+        th:nth-child(4),
+        td:nth-child(4) {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <div class="eyebrow">MHHDC Handloom Portal · Infrastructure Ops</div>
+          <h1>Deployment Status Dashboard</h1>
+        </div>
+        <div id="overall-badge" class="status-pill pill-pending">LOADING</div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="summary-banner" class="alert-banner">
+        <div>
+          <strong id="banner-title">Initializing deployment status...</strong>
+          <div id="banner-detail" class="muted">Waiting for pipeline telemetry.</div>
+        </div>
+        <div class="mono" id="poll-indicator">Auto-refresh: idle</div>
+      </section>
+
+      <section class="progress-wrap">
+        <div class="progress-head">
+          <span id="progress-label">Steps completed: 0 / 0</span>
+          <span id="elapsed-label" class="mono">Elapsed: 0s</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </section>
+
+      <section class="meta-grid" id="meta-grid"></section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Deployment Pipeline Steps</h2>
+          <span class="muted" id="step-summary">All stages logged sequentially with fail-fast guards</span>
+        </div>
+        <div style="overflow-x: auto">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 52px">#</th>
+                <th style="width: 240px">Step</th>
+                <th style="width: 128px">Status</th>
+                <th style="width: 110px">Duration</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="steps-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h2>Recent Deployment Log Output</h2>
+          <span class="mono muted" id="log-file-path"></span>
+        </div>
+        <pre class="log-box" id="log-box">Waiting for log output...</pre>
+      </section>
+    </main>
+
+    <!--__STATUS_JSON_START__-->
+    <script id="embedded-status-json" type="application/json">{}</script>
+    <!--__STATUS_JSON_END__-->
+
+    <script>
+      (function () {
+        let timer = null;
+
+        function esc(value) {
+          return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function pillClass(status) {
+          switch (String(status || "").toUpperCase()) {
+            case "SUCCESS":
+              return "pill-success";
+            case "FAILED":
+              return "pill-failed";
+            case "RUNNING":
+              return "pill-running";
+            case "SKIPPED":
+              return "pill-skipped";
+            default:
+              return "pill-pending";
+          }
+        }
+
+        function render(data) {
+          if (!data || !data.steps) return;
+          const overall = String(data.overall_status || "PENDING").toUpperCase();
+          const badge = document.getElementById("overall-badge");
+          badge.textContent = overall;
+          badge.className = "status-pill " + pillClass(overall);
+
+          const banner = document.getElementById("summary-banner");
+          const bannerTitle = document.getElementById("banner-title");
+          const bannerDetail = document.getElementById("banner-detail");
+          banner.className =
+            "alert-banner" +
+            (overall === "FAILED" ? " is-failed" : overall === "SUCCESS" ? " is-success" : "");
+
+          if (overall === "SUCCESS") {
+            bannerTitle.textContent = "Deployment completed successfully";
+            bannerDetail.textContent =
+              data.summary_message || "All services restarted and verified via live health checks.";
+          } else if (overall === "FAILED") {
+            bannerTitle.textContent = "Deployment failed — action required";
+            bannerDetail.textContent =
+              data.error_message || "One or more deployment stages returned a non-zero exit code.";
+          } else if (overall === "RUNNING") {
+            bannerTitle.textContent = "Deployment in progress...";
+            bannerDetail.textContent =
+              "Active stage: " + (data.current_step_title || data.current_step_id || "running");
+          } else {
+            bannerTitle.textContent = "Deployment queued";
+            bannerDetail.textContent = data.summary_message || "";
+          }
+
+          const total = data.steps.length;
+          const finished = data.steps.filter(
+            (s) => s.status === "SUCCESS" || s.status === "SKIPPED"
+          ).length;
+          const pct = total > 0 ? Math.round((finished / total) * 100) : 0;
+
+          document.getElementById("progress-label").textContent =
+            "Steps completed: " + finished + " / " + total + " (" + pct + "%)";
+          document.getElementById("elapsed-label").textContent =
+            "Elapsed: " + (data.duration_seconds != null ? data.duration_seconds : 0) + "s";
+
+          const fill = document.getElementById("progress-fill");
+          fill.style.width = (overall === "SUCCESS" ? 100 : pct) + "%";
+          fill.className =
+            "progress-fill" +
+            (overall === "FAILED" ? " is-failed" : overall === "SUCCESS" ? " is-success" : "");
+
+          const metaEntries = [
+            ["Run ID", data.run_id || "-"],
+            ["Branch & Commit", (data.branch || "-") + " @ " + (data.git_commit || "-")],
+            ["Host / Domain", (data.hostname || "-") + " (" + (data.domain || "_") + ")"],
+            ["Started At", data.started_at || "-"],
+            ["Finished At", data.finished_at || (overall === "RUNNING" ? "Running..." : "-")],
+            ["Backend Dir", data.backend_dir || "-"],
+            ["Frontend Dir", data.frontend_dir || "-"],
+            ["Mode", data.dry_run ? "DRY RUN" : "PRODUCTION DEPLOY"],
+          ];
+
+          document.getElementById("meta-grid").innerHTML = metaEntries
+            .map(
+              ([k, v]) =>
+                '<div class="meta-card"><div class="meta-label">' +
+                esc(k) +
+                '</div><div class="meta-value mono">' +
+                esc(v) +
+                "</div></div>"
+            )
+            .join("");
+
+          document.getElementById("steps-tbody").innerHTML = data.steps
+            .map((step, i) => {
+              const dur = step.duration_seconds != null ? step.duration_seconds + "s" : "-";
+              return (
+                "<tr>" +
+                '<td class="mono muted">' +
+                String(i + 1).padStart(2, "0") +
+                "</td>" +
+                "<td><strong>" +
+                esc(step.title) +
+                '</strong><div class="mono muted">' +
+                esc(step.id) +
+                "</div></td>" +
+                '<td><span class="status-pill ' +
+                pillClass(step.status) +
+                '">' +
+                esc(step.status) +
+                "</span></td>" +
+                '<td class="mono">' +
+                esc(dur) +
+                "</td>" +
+                "<td>" +
+                esc(step.message || "-") +
+                (step.started_at
+                  ? '<div class="muted mono" style="margin-top:4px">Started: ' +
+                    esc(step.started_at) +
+                    (step.finished_at ? " • Ended: " + esc(step.finished_at) : "") +
+                    "</div>"
+                  : "") +
+                "</td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+
+          document.getElementById("log-file-path").textContent = data.log_file || "";
+          const logs = Array.isArray(data.recent_logs) ? data.recent_logs.join("\n") : "";
+          const logBox = document.getElementById("log-box");
+          logBox.textContent = logs || "No log lines recorded yet.";
+
+          const pollEl = document.getElementById("poll-indicator");
+          if (overall === "RUNNING" && window.location.protocol !== "file:") {
+            pollEl.textContent = "Auto-refresh: every 2.5s";
+          } else {
+            pollEl.textContent = "Snapshot: " + (data.updated_at || "static");
+            if (timer) {
+              clearInterval(timer);
+              timer = null;
+            }
+          }
+        }
+
+        function loadEmbedded() {
+          try {
+            const raw = document.getElementById("embedded-status-json").textContent;
+            if (raw && raw.trim() !== "{}") {
+              render(JSON.parse(raw));
+            }
+          } catch (_) {
+            // Ignore malformed initial state
+          }
+        }
+
+        function pollStatus() {
+          if (window.location.protocol === "file:") return;
+          fetch("./status.json?_=" + Date.now(), { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              if (data) render(data);
+            })
+            .catch(() => {});
+        }
+
+        loadEmbedded();
+        pollStatus();
+        if (window.location.protocol !== "file:") {
+          timer = setInterval(pollStatus, 2500);
+        }
+      })();
+    </script>
+  </body>
+</html>
