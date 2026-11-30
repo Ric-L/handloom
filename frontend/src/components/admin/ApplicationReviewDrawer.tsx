@@ -554,8 +554,8 @@ export default function ApplicationReviewDrawer({
             isOpen={confirmApproveOpen}
             onClose={() => setConfirmApproveOpen(false)}
             candidateName={app.full_name}
-            categoryCode={app.category_code}
-            categoryTitle={app.category_title}
+            categoryCode={app.category_code ?? ""}
+            categoryTitle={app.category_title ?? ""}
             approvedCount={app.approved_count}
             approvalLimit={app.approval_limit}
             isPending={approveMutation.isPending}
