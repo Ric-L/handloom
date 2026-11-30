@@ -78,7 +78,7 @@ export default function AdminDashboardPage() {
       {/* 2. District-Wise Application Analytics */}
       <section
         aria-labelledby="district-analytics-heading"
-        className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-7 shadow-2xs space-y-6"
+        className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-7 shadow-sm space-y-6"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#E9DEC8]">
           <div>
@@ -241,7 +241,7 @@ export default function AdminDashboardPage() {
           {/* Card 1: Applications */}
           <Link
             to="/admin/applications"
-            className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-2xs hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
+            className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-[#F3EAE2] text-[#8B5E3C] border border-[#D9C5A3] flex items-center justify-center mb-3 group-hover:bg-[#8B5E3C] group-hover:text-[#F5EFE3] transition-colors">
@@ -261,7 +261,7 @@ export default function AdminDashboardPage() {
           {/* Card 2: Candidates */}
           <Link
             to="/admin/candidates"
-            className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-2xs hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
+            className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-[#EEF2E7] text-[#5C6B45] border border-[#5C6B45]/25 flex items-center justify-center mb-3 group-hover:bg-[#5C6B45] group-hover:text-[#F5EFE3] transition-colors">
@@ -282,7 +282,7 @@ export default function AdminDashboardPage() {
           {isSuperAdmin ? (
             <Link
               to="/admin/categories"
-              className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-2xs hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
+              className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="w-10 h-10 rounded-xl bg-[#F3EAE2] text-[#8B5E3C] border border-[#D9C5A3] flex items-center justify-center mb-3 group-hover:bg-[#8B5E3C] group-hover:text-[#F5EFE3] transition-colors">
@@ -317,7 +317,7 @@ export default function AdminDashboardPage() {
           {isSuperAdmin ? (
             <Link
               to="/admin/users"
-              className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-2xs hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
+              className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="w-10 h-10 rounded-xl bg-[#EEF2E7] text-[#5C6B45] border border-[#5C6B45]/25 flex items-center justify-center mb-3 group-hover:bg-[#5C6B45] group-hover:text-[#F5EFE3] transition-colors">

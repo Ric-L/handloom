@@ -177,7 +177,7 @@ export default function RegistrationUpdatePage() {
       )}
 
       {/* Read-Only Dossier Document */}
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden">
         <div className="p-6 sm:p-8 border-b border-[#D9C5A3] bg-[#FAF6EE] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -221,18 +221,19 @@ export default function RegistrationUpdatePage() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Full Name</label>
-                <input type="text" readOnly value={dossier.full_name || ""} className={readFieldCls} />
+                <label htmlFor="rec-full-name" className="block text-[#6E5D50] font-semibold mb-1">Full Name</label>
+                <input id="rec-full-name" type="text" readOnly value={dossier.full_name || ""} className={readFieldCls} />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">
+                <label htmlFor="rec-guardian-name" className="block text-[#6E5D50] font-semibold mb-1">
                   Father&apos;s / Guardian&apos;s Name
                 </label>
-                <input type="text" readOnly value={dossier.guardian_name || ""} className={readFieldCls} />
+                <input id="rec-guardian-name" type="text" readOnly value={dossier.guardian_name || ""} className={readFieldCls} />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Date of Birth</label>
+                <label htmlFor="rec-dob" className="block text-[#6E5D50] font-semibold mb-1">Date of Birth</label>
                 <input
+                  id="rec-dob"
                   type="text"
                   readOnly
                   value={formatDOBReadOnly(dossier.dob)}
@@ -240,16 +241,17 @@ export default function RegistrationUpdatePage() {
                 />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Gender</label>
-                <input type="text" readOnly value={dossier.gender || "—"} className={readFieldCls} />
+                <label htmlFor="rec-gender" className="block text-[#6E5D50] font-semibold mb-1">Gender</label>
+                <input id="rec-gender" type="text" readOnly value={dossier.gender || "—"} className={readFieldCls} />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Contact / Alt Mobile</label>
-                <input type="text" readOnly value={dossier.alt_mobile || "—"} className={readFieldCls} />
+                <label htmlFor="rec-alt-mobile" className="block text-[#6E5D50] font-semibold mb-1">Contact / Alt Mobile</label>
+                <input id="rec-alt-mobile" type="text" readOnly value={dossier.alt_mobile || "—"} className={readFieldCls} />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Social Category</label>
+                <label htmlFor="rec-social-category" className="block text-[#6E5D50] font-semibold mb-1">Social Category</label>
                 <input
+                  id="rec-social-category"
                   type="text"
                   readOnly
                   value={dossier.social_category === "OTHER" ? "Minority / Other" : dossier.social_category || "—"}
@@ -257,8 +259,9 @@ export default function RegistrationUpdatePage() {
                 />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Government ID Type &amp; Last 4</label>
+                <label htmlFor="rec-gov-id" className="block text-[#6E5D50] font-semibold mb-1">Government ID Type &amp; Last 4</label>
                 <input
+                  id="rec-gov-id"
                   type="text"
                   readOnly
                   value={`${dossier.gov_id_type || "ID"} (${dossier.gov_id_last4 || "—"})`}
@@ -266,8 +269,9 @@ export default function RegistrationUpdatePage() {
                 />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">District / State</label>
+                <label htmlFor="rec-district" className="block text-[#6E5D50] font-semibold mb-1">District / State</label>
                 <input
+                  id="rec-district"
                   type="text"
                   readOnly
                   value={dossier.district_state_pin || dossier.district || "—"}
@@ -275,8 +279,8 @@ export default function RegistrationUpdatePage() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[#6E5D50] font-semibold mb-1">Full Residential Address</label>
-                <textarea rows={2} readOnly value={dossier.address_full || "—"} className={readFieldCls} />
+                <label htmlFor="rec-address" className="block text-[#6E5D50] font-semibold mb-1">Full Residential Address</label>
+                <textarea id="rec-address" rows={2} readOnly value={dossier.address_full || "—"} className={readFieldCls} />
               </div>
             </div>
           </div>
@@ -288,8 +292,9 @@ export default function RegistrationUpdatePage() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Selected Training Trade</label>
+                <label htmlFor="rec-trade" className="block text-[#6E5D50] font-semibold mb-1">Selected Training Trade</label>
                 <input
+                  id="rec-trade"
                   type="text"
                   readOnly
                   value={
@@ -301,12 +306,13 @@ export default function RegistrationUpdatePage() {
                 />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Highest Qualification</label>
-                <input type="text" readOnly value={dossier.highest_qual || "—"} className={readFieldCls} />
+                <label htmlFor="rec-qual" className="block text-[#6E5D50] font-semibold mb-1">Highest Qualification</label>
+                <input id="rec-qual" type="text" readOnly value={dossier.highest_qual || "—"} className={readFieldCls} />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Prior Craft Experience</label>
+                <label htmlFor="rec-exp" className="block text-[#6E5D50] font-semibold mb-1">Prior Craft Experience</label>
                 <input
+                  id="rec-exp"
                   type="text"
                   readOnly
                   value={priorExp.has_experience ? priorExp.details || "Yes" : "None"}
@@ -314,8 +320,8 @@ export default function RegistrationUpdatePage() {
                 />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Preferred Training Mode</label>
-                <input type="text" readOnly value={dossier.training_mode || "CLASSROOM"} className={readFieldCls} />
+                <label htmlFor="rec-mode" className="block text-[#6E5D50] font-semibold mb-1">Preferred Training Mode</label>
+                <input id="rec-mode" type="text" readOnly value={dossier.training_mode || "CLASSROOM"} className={readFieldCls} />
               </div>
             </div>
           </div>
@@ -327,16 +333,17 @@ export default function RegistrationUpdatePage() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Account Holder Name</label>
-                <input type="text" readOnly value={dossier.bank_holder_name || "—"} className={readFieldCls} />
+                <label htmlFor="rec-bank-holder" className="block text-[#6E5D50] font-semibold mb-1">Account Holder Name</label>
+                <input id="rec-bank-holder" type="text" readOnly value={dossier.bank_holder_name || "—"} className={readFieldCls} />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Bank &amp; Branch</label>
-                <input type="text" readOnly value={dossier.bank_name_branch || "—"} className={readFieldCls} />
+                <label htmlFor="rec-bank-branch" className="block text-[#6E5D50] font-semibold mb-1">Bank &amp; Branch</label>
+                <input id="rec-bank-branch" type="text" readOnly value={dossier.bank_name_branch || "—"} className={readFieldCls} />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">Account Number (Masked)</label>
+                <label htmlFor="rec-bank-acct" className="block text-[#6E5D50] font-semibold mb-1">Account Number (Masked)</label>
                 <input
+                  id="rec-bank-acct"
                   type="text"
                   readOnly
                   value={dossier.account_number || "—"}
@@ -344,8 +351,9 @@ export default function RegistrationUpdatePage() {
                 />
               </div>
               <div>
-                <label className="block text-[#6E5D50] font-semibold mb-1">IFSC Code</label>
+                <label htmlFor="rec-bank-ifsc" className="block text-[#6E5D50] font-semibold mb-1">IFSC Code</label>
                 <input
+                  id="rec-bank-ifsc"
                   type="text"
                   readOnly
                   value={dossier.ifsc_code || "—"}

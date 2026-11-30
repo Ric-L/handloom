@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getCategories, getMyApplications } from "../api";
-import { Search, Clock, BookOpen, CheckCircle2, ArrowRight, RotateCcw } from "lucide-react";
+import { Clock, BookOpen, CheckCircle2, ArrowRight, RotateCcw } from "lucide-react";
+import { SearchInput, LoadingState, ErrorState, EmptyState } from "../components/ui";
 
 export default function CategoriesPage() {
   const token = localStorage.getItem("token");
@@ -52,21 +53,17 @@ export default function CategoriesPage() {
   }, [categories, search, openOnly]);
 
   if (isLoading) {
-    return (
-      <div className="text-center py-24 text-[#6E5D50] space-y-3">
-        <div className="animate-spin w-9 h-9 border-4 border-[#8B5E3C] border-t-transparent rounded-full mx-auto" />
-        <p className="text-base font-medium">Loading training courses...</p>
-      </div>
-    );
+    return <LoadingState message="Loading training courses..." className="py-24" />;
   }
 
   if (error) {
     return (
-      <div className="max-w-lg mx-auto my-12 p-6 bg-[#FDF2EE] border border-[#8B5E3C]/50 rounded-2xl text-[#632919] text-center space-y-2">
-        <h3 className="font-serif text-xl">Could Not Load Courses</h3>
-        <p className="text-sm">
-          We could not reach the admission server right now. Please refresh this page in a few moments.
-        </p>
+      <div className="max-w-lg mx-auto my-12">
+        <ErrorState
+          title="Could Not Load Courses"
+          description="We could not reach the admission server right now. Please refresh this page in a few moments."
+          onRetry={() => window.location.reload()}
+        />
       </div>
     );
   }
@@ -94,16 +91,14 @@ export default function CategoriesPage() {
 
         {/* Search & Filter Bar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2 border-t border-[#E9DEC8]">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#8D7B6D] absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search trades by name or code (e.g. Weaving, Embroidery, Bamboo)..."
-              className="w-full pl-10 pr-4 py-2.5 text-sm border border-[#D9C5A3] rounded-lg bg-white focus:ring-2 focus:ring-[#8B5E3C]/25 focus:border-[#8B5E3C] focus:outline-none text-[#3B3028] placeholder-[#8D7B6D]"
-            />
-          </div>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            label="Search training trades by name or code"
+            placeholder="Search trades by name or code (e.g. Weaving, Embroidery, Bamboo)..."
+            className="flex-1"
+            inputClassName="bg-white py-2.5 text-sm"
+          />
           <button
             type="button"
             onClick={() => setOpenOnly(!openOnly)}
@@ -120,12 +115,17 @@ export default function CategoriesPage() {
 
       {/* Connected Hairline Course Matrix */}
       {filtered.length === 0 ? (
-        <div className="bg-[#FAF6EE] rounded-2xl border border-[#D9C5A3] p-12 text-center space-y-2">
-          <p className="font-serif text-xl text-[#3B3028]">No matching trades found</p>
-          <p className="text-sm text-[#6E5D50]">Try clearing your search or showing all trades.</p>
-        </div>
+        <EmptyState
+          title="No matching trades found"
+          description="Try clearing your search or showing all trades."
+          actionLabel="Show All Trades"
+          onAction={() => {
+            setSearch("");
+            setOpenOnly(false);
+          }}
+        />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#D9C5A3] rounded-xl overflow-hidden bg-white shadow-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#D9C5A3] rounded-xl overflow-hidden bg-white shadow-sm">
           {filtered.map((cat, idx) => (
             <div
               key={cat.id}

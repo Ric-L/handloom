@@ -20,6 +20,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { ProjectMediaSection } from "../components/ProjectMediaSection";
+import { SearchInput, EmptyState, ErrorState } from "../components/ui";
 
 export default function HomePage() {
   const outletCtx = useOutletContext<AppOutletContext | undefined>();
@@ -82,7 +83,7 @@ export default function HomePage() {
         <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
           <div className="max-w-2xl space-y-6">
             <div className="flex items-center gap-3.5">
-              <div className="bg-[#FAF6EE] px-2.5 py-1.5 rounded-xl border border-[#D9C5A3] shrink-0 shadow-xs">
+              <div className="bg-[#FAF6EE] px-2.5 py-1.5 rounded-xl border border-[#D9C5A3] shrink-0 shadow-sm">
                 <img
                   src="/mhhdcl-logo.png"
                   alt="Manipur Handloom and Handicrafts Development Corporation Ltd."
@@ -280,23 +281,22 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#8D7B6D] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={courseSearch}
-                onChange={(e) => setCourseSearch(e.target.value)}
-                placeholder="Search trades (e.g. Weaving, Embroidery, Bamboo)..."
-                className="w-full pl-10 pr-4 py-2.5 text-sm border border-[#D9C5A3] rounded-lg bg-white focus:ring-2 focus:ring-[#8B5E3C]/25 focus:border-[#8B5E3C] focus:outline-none text-[#3B3028] placeholder-[#8D7B6D]"
-              />
-            </div>
+            <SearchInput
+              value={courseSearch}
+              onChange={setCourseSearch}
+              label="Search training trades"
+              placeholder="Search trades (e.g. Weaving, Embroidery, Bamboo)..."
+              className="flex-1"
+              inputClassName="bg-white py-2.5 text-sm"
+            />
             <button
               type="button"
               onClick={() => setOpenOnly(!openOnly)}
-              className={`px-4 py-2.5 rounded-lg text-sm font-semibold border transition cursor-pointer whitespace-nowrap ${openOnly
-                ? "bg-[#5C6B45] text-[#F5EFE3] border-[#5C6B45]"
-                : "bg-white text-[#3B3028] border-[#D9C5A3] hover:bg-[#EDE3D2]"
-                }`}
+              className={`px-4 py-2.5 rounded-lg text-sm font-semibold border transition cursor-pointer whitespace-nowrap ${
+                openOnly
+                  ? "bg-[#5C6B45] text-[#F5EFE3] border-[#5C6B45]"
+                  : "bg-white text-[#3B3028] border-[#D9C5A3] hover:bg-[#EDE3D2]"
+              }`}
             >
               {openOnly ? "Showing: Open Trades Only" : "Show Open Trades Only"}
             </button>
@@ -307,15 +307,22 @@ export default function HomePage() {
               Loading training trades...
             </div>
           ) : isCategoriesError ? (
-            <div className="text-center py-12 px-6 bg-[#FDF2EE] rounded-xl border border-[#C97B65]/50 text-[#7A3526] text-sm">
-              Unable to load training trades from the admission server right now. Please refresh or check API/CORS configuration.
-            </div>
+            <ErrorState
+              title="Unable to Load Training Trades"
+              description="Unable to reach the admission server right now. Please refresh in a few moments."
+            />
           ) : filteredCategories.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-xl border border-[#D9C5A3] text-[#6E5D50] text-sm">
-              No trades match your search. Try clearing the filter.
-            </div>
+            <EmptyState
+              title="No matching trades found"
+              description="No training courses match your current search or filter criteria."
+              actionLabel="Clear Filters"
+              onAction={() => {
+                setCourseSearch("");
+                setOpenOnly(false);
+              }}
+            />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#D9C5A3] rounded-xl overflow-hidden bg-white shadow-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#D9C5A3] rounded-xl overflow-hidden bg-white shadow-sm">
               {filteredCategories.map((cat, idx) => (
                 <div
                   key={cat.id}

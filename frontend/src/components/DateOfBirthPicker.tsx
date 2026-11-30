@@ -465,7 +465,7 @@ export default function DateOfBirthPicker({
                 onClick={() => setView(tab.id)}
                 className={`py-1 rounded-md transition cursor-pointer ${
                   view === tab.id
-                    ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-2xs"
+                    ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-sm"
                     : "text-[#3B3028] hover:bg-[#FAF6EE]"
                 }`}
               >
@@ -580,7 +580,7 @@ export default function DateOfBirthPicker({
                       onClick={() => handleSelectDay(day)}
                       className={`h-8 rounded-lg text-xs font-semibold transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
                         isSelected
-                          ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-2xs"
+                          ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-sm"
                           : isToday
                           ? "bg-white border border-[#5C6B45] text-[#3E492D] hover:bg-[#EEF2E7]"
                           : "text-[#3B3028] hover:bg-[#EDE3D2]"

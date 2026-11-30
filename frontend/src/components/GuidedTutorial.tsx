@@ -236,7 +236,7 @@ export default function GuidedTutorial({
                   onClick={() => setCurrentIdx(idx)}
                   className={`h-6 min-w-[24px] px-2 rounded-full text-[11px] font-bold transition cursor-pointer ${
                     active
-                      ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-2xs"
+                      ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-sm"
                       : visited
                       ? "bg-[#5C6B45] text-[#F5EFE3]"
                       : "bg-white text-[#6E5D50] border border-[#D9C5A3] hover:border-[#8B5E3C]"
@@ -272,7 +272,7 @@ export default function GuidedTutorial({
               {step.fields.map((field) => (
                 <li
                   key={field.name}
-                  className="bg-white rounded-xl border border-[#D9C5A3] p-3 space-y-1 shadow-2xs"
+                  className="bg-white rounded-xl border border-[#D9C5A3] p-3 space-y-1 shadow-sm"
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="font-semibold text-xs sm:text-[13px] text-[#3B3028] flex items-center gap-1.5">
@@ -352,7 +352,7 @@ export default function GuidedTutorial({
             <button
               type="button"
               onClick={handleFinish}
-              className="min-h-[42px] px-5 py-2 rounded-lg bg-[#5C6B45] hover:bg-[#4A5737] text-[#F5EFE3] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+              className="min-h-[42px] px-5 py-2 rounded-lg bg-[#5C6B45] hover:bg-[#4A5737] text-[#F5EFE3] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-sm"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Got It, Done</span>
@@ -362,7 +362,7 @@ export default function GuidedTutorial({
               type="button"
               onClick={() => setCurrentIdx((i) => Math.min(i + 1, steps.length - 1))}
               aria-label="Next guide step"
-              className="min-h-[42px] px-5 py-2 rounded-lg bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+              className="min-h-[42px] px-5 py-2 rounded-lg bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-sm"
             >
               <span>Next</span>
               <ArrowRight className="w-4 h-4" />

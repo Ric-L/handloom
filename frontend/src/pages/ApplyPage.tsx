@@ -422,7 +422,7 @@ export default function ApplyPage() {
         subtitle="Your admission application is saved and queued for review."
         eyebrow="APPLICATION RECEIPT"
       >
-        <div className="bg-white rounded-2xl shadow-2xs border border-[#5C6B45]/40 p-6 sm:p-10 text-center space-y-6">
+        <div className="bg-white rounded-2xl shadow-sm border border-[#5C6B45]/40 p-6 sm:p-10 text-center space-y-6">
           <div className="w-16 h-16 bg-[#EEF2E7] text-[#5C6B45] rounded-full flex items-center justify-center mx-auto border border-[#5C6B45]/30">
             <CheckCircle2 className="w-9 h-9" />
           </div>
@@ -500,7 +500,7 @@ export default function ApplyPage() {
           showDockedTutorial ? "xl:grid-cols-[minmax(0,1fr)_390px] gap-6 items-start" : ""
         }`}
       >
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-8 shadow-2xs space-y-6 min-w-0">
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-8 shadow-sm space-y-6 min-w-0">
         {/* Top Row & Helpdesk */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#E9DEC8]">
           <div>
@@ -576,7 +576,7 @@ export default function ApplyPage() {
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="apply-alert-title"
-            className="fixed inset-0 z-50 bg-[#2A211B]/70 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#2A211B]/70 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <div className="bg-[#FAF6EE] rounded-2xl shadow-2xl border border-[#8B5E3C] max-w-md w-full p-6 sm:p-7 space-y-5 text-center">
               <div className="w-14 h-14 rounded-full bg-[#FDF2EE] border border-[#8B5E3C]/40 text-[#8B5E3C] flex items-center justify-center mx-auto">
@@ -1212,8 +1212,12 @@ export default function ApplyPage() {
             </div>
 
             {/* Declaration */}
-            <label className="flex items-start gap-3 p-4 rounded-xl bg-[#EEF2E7] border border-[#5C6B45]/35 cursor-pointer">
+            <label
+              htmlFor="apply-confirm-review"
+              className="flex items-start gap-3 p-4 rounded-xl bg-[#EEF2E7] border border-[#5C6B45]/35 cursor-pointer"
+            >
               <input
+                id="apply-confirm-review"
                 type="checkbox"
                 checked={confirmedReview}
                 onChange={(e) => setConfirmedReview(e.target.checked)}
@@ -1237,7 +1241,7 @@ export default function ApplyPage() {
                 type="button"
                 onClick={handleFinalSubmit}
                 disabled={loading}
-                className="inline-flex items-center gap-2 bg-[#5C6B45] hover:bg-[#4A5737] text-[#F5EFE3] font-semibold px-8 py-3 rounded-lg text-sm shadow-xs transition disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 bg-[#5C6B45] hover:bg-[#4A5737] text-[#F5EFE3] font-semibold px-8 py-3 rounded-lg text-sm shadow-sm transition disabled:opacity-50 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{loading ? "Submitting..." : "Submit Application"}</span>

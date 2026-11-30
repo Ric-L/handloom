@@ -3,10 +3,44 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --bg: #F5EFE3;
+    --surface: #FFFFFF;
+    --surface-subtle: #FAF6EE;
+    --surface-muted: #EDE3D2;
+    --surface-tint: #EFE6D5;
+    --ink: #3B3028;
+    --ink-deep: #2A211B;
+    --ink-muted: #6E5D50;
+    --ink-subtle: #8D7B6D;
+    --border: #D9C5A3;
+    --border-soft: #E9DEC8;
+    --primary: #8B5E3C;
+    --primary-hover: #734C30;
+    --primary-light: #F3EAE2;
+    --accent: #5C6B45;
+    --accent-hover: #4A5737;
+    --accent-light: #EEF2E7;
+    --accent-ink: #3E492D;
+    --danger: #A9442A;
+    --danger-light: #FDF2EE;
+    --danger-border: #C97B65;
+    --danger-ink: #632919;
+    --radius-card: 1rem;
+    --radius-control: 0.625rem;
+  }
+
   body {
-    background-color: #F5EFE3;
-    color: #3B3028;
+    background-color: var(--bg);
+    color: var(--ink);
     font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 }
 
@@ -14,25 +48,32 @@
   0% {
     background-position: 0% 50%;
   }
-
   50% {
     background-position: 100% 50%;
   }
-
   100% {
     background-position: 0% 50%;
   }
 }
 
 @keyframes pulseGlow {
-
   0%,
   100% {
     box-shadow: 0 0 15px rgba(139, 94, 60, 0.2), 0 0 30px rgba(92, 107, 69, 0.15);
   }
-
   50% {
     box-shadow: 0 0 25px rgba(139, 94, 60, 0.4), 0 0 50px rgba(92, 107, 69, 0.25);
+  }
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -43,6 +84,10 @@
 
 .animate-pulse-glow {
   animation: pulseGlow 3s ease-in-out infinite;
+}
+
+.animate-modal-in {
+  animation: modalFadeIn 0.2s ease-out both;
 }
 
 @keyframes tutorialSpotlight {

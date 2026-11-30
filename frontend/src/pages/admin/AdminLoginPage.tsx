@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useNavigate, useLocation, useSearchParams, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { adminLogin } from "../../api";
-import { Lock, Smartphone, AlertTriangle, KeyRound, Clock } from "lucide-react";
+import { Alert, Button } from "../../components/ui";
+import { Lock, Smartphone, KeyRound, Eye, EyeOff } from "lucide-react";
 
 const adminLoginSchema = z.object({
   mobile_number: z.string().regex(/^\d{10}$/, "Administrator mobile number must be exactly 10 digits"),
@@ -19,6 +20,10 @@ export default function AdminLoginPage() {
   const [searchParams] = useSearchParams();
   const isSessionExpired = searchParams.get("reason") === "session_expired";
 
+  const mobileId = useId();
+  const passwordId = useId();
+
+  const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -49,7 +54,7 @@ export default function AdminLoginPage() {
       } else {
         setServerError(
           err.response?.data?.error ||
-          "Authentication failed. Verify your administrator credentials and privileges."
+            "Authentication failed. Verify your administrator credentials and privileges."
         );
       }
     } finally {
@@ -84,85 +89,100 @@ export default function AdminLoginPage() {
         <p className="mt-1 text-xs text-[#D9C5A3]/90 font-medium">
           Manipur Handloom &amp; Handicrafts Development Corporation Ltd.
         </p>
-        <p className="mt-1.5 text-xs text-[#D9C5A3]/70">
+        <p className="mt-1.5 text-xs text-[#D9C5A3]/75">
           Restricted access for Reviewer Administrators and Super Administrators only.
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[#FAF6EE] text-[#3B3028] py-8 px-6 shadow-2xl rounded-2xl border border-[#D9C5A3] sm:px-10">
+        <div className="bg-[#FAF6EE] text-[#3B3028] py-8 px-6 shadow-2xl rounded-2xl border border-[#D9C5A3] sm:px-10 space-y-5">
           {isSessionExpired && (
-            <div className="mb-6 p-4 rounded-xl bg-[#EFE6D5] border border-[#D9C5A3] text-[#3B3028] text-xs flex items-start gap-3">
-              <Clock className="w-5 h-5 text-[#8B5E3C] shrink-0 mt-0.5" />
-              <div className="leading-relaxed font-medium">
-                <span className="font-bold text-[#8B5E3C]">Security Logout:</span> Administrator session automatically expired after 3 minutes of inactivity in compliance with portal security guidelines. Please sign in again.
-              </div>
-            </div>
+            <Alert variant="warning" title="Security Logout">
+              Administrator session automatically expired after 3 minutes of inactivity in compliance with portal security guidelines. Please sign in again.
+            </Alert>
           )}
 
-          {serverError && (
-            <div className="mb-6 p-4 rounded-xl bg-[#FDF2EE] border border-[#8B5E3C]/50 text-[#632919] text-xs flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-[#8B5E3C] shrink-0 mt-0.5" />
-              <div className="leading-relaxed font-medium">{serverError}</div>
-            </div>
-          )}
+          {serverError && <Alert variant="error">{serverError}</Alert>}
 
-          <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
+          <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
             <div>
-              <label className="block text-xs font-semibold text-[#3B3028] uppercase tracking-wider mb-1.5">
-                Admin Mobile Number
+              <label
+                htmlFor={mobileId}
+                className="block text-xs font-semibold text-[#3B3028] uppercase tracking-wider mb-1.5"
+              >
+                Admin Mobile Number <span className="text-[#8B5E3C]">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8D7B6D]">
-                  <Smartphone className="w-4 h-4" />
+                  <Smartphone className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <input
+                  id={mobileId}
                   type="tel"
+                  inputMode="numeric"
                   {...register("mobile_number")}
                   placeholder="10-digit registered number"
                   maxLength={10}
-                  className={`block w-full pl-10 pr-3 py-2.5 bg-white border ${errors.mobile_number ? "border-[#A9442A] ring-1 ring-[#A9442A]" : "border-[#D9C5A3]"
-                    } rounded-lg text-sm text-[#3B3028] placeholder-[#8D7B6D] focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/30 focus:border-[#8B5E3C] transition`}
+                  aria-invalid={Boolean(errors.mobile_number)}
+                  aria-describedby={errors.mobile_number ? `${mobileId}-err` : undefined}
+                  className={`block w-full pl-10 pr-3 py-2.5 bg-white border ${
+                    errors.mobile_number ? "border-[#A9442A] ring-1 ring-[#A9442A]" : "border-[#D9C5A3]"
+                  } rounded-lg text-sm text-[#3B3028] placeholder-[#8D7B6D] focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/30 focus:border-[#8B5E3C] transition`}
                 />
               </div>
               {errors.mobile_number && (
-                <p className="mt-1.5 text-xs text-[#A9442A] font-medium">{errors.mobile_number.message}</p>
+                <p id={`${mobileId}-err`} role="alert" className="mt-1.5 text-xs text-[#A9442A] font-medium">
+                  {errors.mobile_number.message}
+                </p>
               )}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#3B3028] uppercase tracking-wider mb-1.5">
-                Password
+              <label
+                htmlFor={passwordId}
+                className="block text-xs font-semibold text-[#3B3028] uppercase tracking-wider mb-1.5"
+              >
+                Password <span className="text-[#8B5E3C]">*</span>
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8D7B6D]">
-                  <Lock className="w-4 h-4" />
+                  <Lock className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <input
-                  type="password"
+                  id={passwordId}
+                  type={showPassword ? "text" : "password"}
                   {...register("password")}
                   placeholder="Enter administrator password"
-                  className={`block w-full pl-10 pr-3 py-2.5 bg-white border ${errors.password ? "border-[#A9442A] ring-1 ring-[#A9442A]" : "border-[#D9C5A3]"
-                    } rounded-lg text-sm text-[#3B3028] placeholder-[#8D7B6D] focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/30 focus:border-[#8B5E3C] transition`}
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={errors.password ? `${passwordId}-err` : undefined}
+                  className={`block w-full pl-10 pr-10 py-2.5 bg-white border ${
+                    errors.password ? "border-[#A9442A] ring-1 ring-[#A9442A]" : "border-[#D9C5A3]"
+                  } rounded-lg text-sm text-[#3B3028] placeholder-[#8D7B6D] focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/30 focus:border-[#8B5E3C] transition`}
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#6E5D50] hover:text-[#3B3028] cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                </button>
               </div>
               {errors.password && (
-                <p className="mt-1.5 text-xs text-[#A9442A] font-medium">{errors.password.message}</p>
+                <p id={`${passwordId}-err`} role="alert" className="mt-1.5 text-xs text-[#A9442A] font-medium">
+                  {errors.password.message}
+                </p>
               )}
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full flex justify-center items-center gap-2 py-3 px-4 rounded-lg text-sm font-semibold text-[#F5EFE3] bg-[#8B5E3C] hover:bg-[#734C30] focus:outline-none focus:ring-2 focus:ring-[#8B5E3C] shadow-xs transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <KeyRound className="w-4 h-4" />
-              {isSubmitting ? "Authenticating Session..." : "Secure Admin Sign In"}
-            </button>
+            <Button type="submit" variant="primary" size="lg" loading={isSubmitting} className="w-full">
+              {!isSubmitting && <KeyRound className="w-4 h-4" aria-hidden="true" />}
+              <span>{isSubmitting ? "Authenticating Session..." : "Secure Admin Sign In"}</span>
+            </Button>
           </form>
 
           {/* Quick Demo Credentials Bar */}
-          <div className="mt-6 pt-5 border-t border-[#D9C5A3]">
+          <div className="pt-5 border-t border-[#D9C5A3]">
             <p className="text-xs text-[#6E5D50] text-center mb-3">Pre-seeded Test Credentials:</p>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <button

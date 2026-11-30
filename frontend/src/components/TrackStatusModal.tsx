@@ -53,7 +53,7 @@ export function TrackStatusForm({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-8 shadow-xs space-y-6">
+    <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-8 shadow-sm space-y-6">
       <div className="flex items-start justify-between gap-3 border-b border-[#E9DEC8] pb-4">
         <div className="flex items-start gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-[#FAF6EE] text-[#8B5E3C] flex items-center justify-center border border-[#D9C5A3] shrink-0">
@@ -119,7 +119,7 @@ export function TrackStatusForm({
         <button
           type="submit"
           disabled={searching}
-          className="w-full sm:w-auto px-8 py-3 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold rounded-lg text-sm transition shadow-xs disabled:opacity-50 cursor-pointer"
+          className="w-full sm:w-auto px-8 py-3 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold rounded-lg text-sm transition shadow-sm disabled:opacity-50 cursor-pointer"
         >
           {searching ? "Checking Status..." : "Check Status"}
         </button>
@@ -163,7 +163,7 @@ export default function TrackStatusModal({ isOpen, onClose }: TrackStatusModalPr
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-[#2A211B]/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[#2A211B]/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
     >
       <div className="w-full max-w-3xl my-auto">
         <TrackStatusForm

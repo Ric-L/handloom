@@ -1,16 +1,11 @@
 import React, { useState } from "react";
 import {
-  Bell,
   FileText,
   Download,
   Calendar,
   Sparkles,
-  Search,
-  ExternalLink,
   ChevronRight,
   ShieldCheck,
-  CheckCircle2,
-  X,
   FileCheck,
   Megaphone,
 } from "lucide-react";
@@ -21,6 +16,7 @@ import {
   ProjectUpdate,
   generateOfficialNoticePDF,
 } from "../lib/noticeDocuments";
+import { Badge, Button, Modal, SearchInput, EmptyState } from "./ui";
 
 export const NotificationCentre: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"notices" | "updates">("notices");
@@ -61,73 +57,77 @@ export const NotificationCentre: React.FC = () => {
   };
 
   return (
-    <section id="notification-centre" className="scroll-mt-20 py-12 bg-white">
+    <section id="notification-centre" className="scroll-mt-20 py-14 bg-[#FAF6EE] border-y border-[#D9C5A3]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-6 border-b border-slate-200">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200 mb-3">
-              <Megaphone className="w-3.5 h-3.5 text-blue-600" />
-              Information Dissemination Portal
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Project Notification & Announcement Centre
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 pb-6 border-b border-[#D9C5A3]">
+          <div className="space-y-2">
+            <Badge variant="success">
+              <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Information Dissemination Portal</span>
+            </Badge>
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#3B3028] tracking-tight">
+              Project Notification &amp; Announcement Centre
             </h2>
-            <p className="mt-2 text-sm text-slate-600 max-w-2xl">
+            <p className="text-sm text-[#6E5D50] max-w-2xl">
               Admission circulars, training notices, stipend directives, and field announcements issued by Manipur Handloom &amp; Handicrafts Development Corporation Ltd. (MHHDC).
             </p>
           </div>
 
-          {/* Quick Counter Badges */}
-          <div className="mt-4 md:mt-0 flex items-center gap-3">
-            <div className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-blue-700" />
-              <span className="text-xs font-semibold text-slate-600">Gazette Circulars:</span>
-              <span className="text-xs font-bold text-blue-900">{OFFICIAL_NOTICES.length} Issued</span>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#D9C5A3] flex items-center gap-2 text-xs">
+              <FileText className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+              <span className="font-medium text-[#6E5D50]">Gazette Circulars:</span>
+              <span className="font-bold text-[#3B3028]">{OFFICIAL_NOTICES.length} Issued</span>
             </div>
-            <div className="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-50 to-blue-50 border border-sky-100 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-sky-700" />
-              <span className="text-xs font-semibold text-slate-600">Field Updates:</span>
-              <span className="text-xs font-bold text-sky-900">{PROJECT_UPDATES.length} Live</span>
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#D9C5A3] flex items-center gap-2 text-xs">
+              <Sparkles className="w-4 h-4 text-[#5C6B45]" aria-hidden="true" />
+              <span className="font-medium text-[#6E5D50]">Field Updates:</span>
+              <span className="font-bold text-[#3B3028]">{PROJECT_UPDATES.length} Live</span>
             </div>
           </div>
         </div>
 
         {/* Tab Switcher & Search Bar */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-          {/* Main Tabs */}
-          <div className="inline-flex p-1.5 bg-slate-100 rounded-2xl border border-slate-200 max-w-md w-full">
+          <div role="tablist" aria-label="Notification sections" className="inline-flex p-1.5 bg-[#EDE3D2] rounded-xl border border-[#D9C5A3] max-w-md w-full">
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "notices"}
               onClick={() => setActiveTab("notices")}
-              className={`flex-1 flex items-center justify-center gap-2.5 py-2.5 px-5 rounded-xl font-bold text-sm transition-all duration-200 ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-semibold text-xs sm:text-sm transition-all cursor-pointer ${
                 activeTab === "notices"
-                  ? "bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-800 text-white shadow-md shadow-blue-900/20"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                  ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-sm"
+                  : "text-[#6E5D50] hover:text-[#3B3028]"
               }`}
             >
-              <FileCheck className="w-4 h-4" />
+              <FileCheck className="w-4 h-4" aria-hidden="true" />
               <span>Official Notices</span>
               <span
-                className={`ml-1 text-xs px-2 py-0.5 rounded-full font-extrabold ${
-                  activeTab === "notices" ? "bg-white/20 text-white" : "bg-blue-100 text-blue-800"
+                className={`text-xs px-2 py-0.5 rounded-full font-bold ${
+                  activeTab === "notices" ? "bg-white/20 text-[#F5EFE3]" : "bg-white text-[#8B5E3C] border border-[#D9C5A3]"
                 }`}
               >
                 {OFFICIAL_NOTICES.length}
               </span>
             </button>
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "updates"}
               onClick={() => setActiveTab("updates")}
-              className={`flex-1 flex items-center justify-center gap-2.5 py-2.5 px-5 rounded-xl font-bold text-sm transition-all duration-200 ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-semibold text-xs sm:text-sm transition-all cursor-pointer ${
                 activeTab === "updates"
-                  ? "bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-800 text-white shadow-md shadow-blue-900/20"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/60"
+                  ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-sm"
+                  : "text-[#6E5D50] hover:text-[#3B3028]"
               }`}
             >
-              <Megaphone className="w-4 h-4" />
-              <span>Project Updates & News</span>
+              <Megaphone className="w-4 h-4" aria-hidden="true" />
+              <span>Project Updates</span>
               <span
-                className={`ml-1 text-xs px-2 py-0.5 rounded-full font-extrabold ${
-                  activeTab === "updates" ? "bg-white/20 text-white" : "bg-sky-100 text-sky-800"
+                className={`text-xs px-2 py-0.5 rounded-full font-bold ${
+                  activeTab === "updates" ? "bg-white/20 text-[#F5EFE3]" : "bg-white text-[#5C6B45] border border-[#D9C5A3]"
                 }`}
               >
                 {PROJECT_UPDATES.length}
@@ -135,43 +135,36 @@ export const NotificationCentre: React.FC = () => {
             </button>
           </div>
 
-          {/* Search Field */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={activeTab === "notices" ? "Search notice title, ref code, or keyword..." : "Search project updates & news..."}
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 text-slate-800 placeholder-slate-400 transition"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1.5 py-0.5 rounded"
-              >
-                Clear
-              </button>
-            )}
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            label={activeTab === "notices" ? "Search official notices" : "Search project updates"}
+            placeholder={
+              activeTab === "notices"
+                ? "Search notice title, ref code, or keyword..."
+                : "Search project updates & news..."
+            }
+            className="flex-1 max-w-md"
+            inputClassName="bg-white py-2.5"
+          />
         </div>
 
         {/* Tab 1: Notices View */}
         {activeTab === "notices" && (
           <div>
-            {/* Category Filter Chips */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-6 scrollbar-none">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider shrink-0 mr-1">
-                Filter Trade Category:
+            <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-6">
+              <span className="text-xs font-bold text-[#6E5D50] uppercase tracking-wider shrink-0 mr-1">
+                Filter Category:
               </span>
               {categories.map((cat) => (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`text-xs px-3.5 py-1.5 rounded-lg font-semibold transition shrink-0 ${
+                  className={`text-xs px-3.5 py-1.5 rounded-lg font-semibold transition shrink-0 cursor-pointer ${
                     selectedCategory === cat
-                      ? "bg-blue-800 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      ? "bg-[#3B3028] text-[#F5EFE3] shadow-sm"
+                      : "bg-white text-[#6E5D50] border border-[#D9C5A3] hover:bg-[#EDE3D2] hover:text-[#3B3028]"
                   }`}
                 >
                   {cat}
@@ -179,80 +172,72 @@ export const NotificationCentre: React.FC = () => {
               ))}
             </div>
 
-            {/* Notices List */}
             {filteredNotices.length === 0 ? (
-              <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-                <FileText className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-slate-600">No official notices match your search or category filter.</p>
-                <button
-                  onClick={() => {
-                    setSearchQuery("");
-                    setSelectedCategory("ALL");
-                  }}
-                  className="mt-3 text-xs text-blue-700 font-bold hover:underline"
-                >
-                  Reset all filters
-                </button>
-              </div>
+              <EmptyState
+                icon={<FileText className="w-5 h-5" />}
+                title="No matching official notices"
+                description="No official notices match your current search or category filter."
+                actionLabel="Reset All Filters"
+                onAction={() => {
+                  setSearchQuery("");
+                  setSelectedCategory("ALL");
+                }}
+              />
             ) : (
               <div className="space-y-3.5">
                 {filteredNotices.map((notice) => (
                   <div
                     key={notice.id}
-                    className="group bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5 transition-all duration-200 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="group bg-white rounded-2xl border border-[#D9C5A3] hover:border-[#8B5E3C] hover:shadow-md transition-all duration-200 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2 mb-2">
-                        <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                        <Badge variant="primary" className="font-mono">
                           {notice.refNo}
-                        </span>
-                        <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
-                          {notice.category}
-                        </span>
+                        </Badge>
+                        <Badge variant="neutral">{notice.category}</Badge>
                         {notice.isNew && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300 animate-pulse">
-                            <Sparkles className="w-3 h-3" /> NEW
-                          </span>
+                          <Badge variant="warning">
+                            <Sparkles className="w-3 h-3" aria-hidden="true" /> NEW
+                          </Badge>
                         )}
-                        <span className="text-xs text-slate-400 flex items-center gap-1 ml-auto md:ml-2">
-                          <Calendar className="w-3 h-3" /> {notice.date}
+                        <span className="text-xs text-[#6E5D50] flex items-center gap-1 ml-auto md:ml-2">
+                          <Calendar className="w-3 h-3" aria-hidden="true" /> {notice.date}
                         </span>
                       </div>
 
-                      <h3
+                      <button
+                        type="button"
                         onClick={() => setSelectedNotice(notice)}
-                        className="text-base font-bold text-slate-900 group-hover:text-blue-700 cursor-pointer transition-colors leading-snug"
+                        className="text-left font-serif text-lg font-bold text-[#3B3028] group-hover:text-[#8B5E3C] cursor-pointer transition-colors leading-snug"
                       >
                         {notice.title}
-                      </h3>
+                      </button>
 
-                      <p className="mt-1.5 text-xs text-slate-600 line-clamp-2">{notice.summary}</p>
+                      <p className="mt-1.5 text-xs text-[#6E5D50] line-clamp-2">{notice.summary}</p>
 
-                      <div className="mt-2.5 flex items-center gap-3 text-[11px] text-slate-500">
-                        <span className="font-medium text-slate-700">Issued by: {notice.signedBy}</span>
-                        <span>•</span>
+                      <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] text-[#6E5D50]">
+                        <span className="font-medium text-[#3B3028]">Issued by: {notice.signedBy}</span>
+                        <span aria-hidden="true">•</span>
                         <span>Gazette Document Size: {notice.fileSize}</span>
                       </div>
                     </div>
 
-                    {/* Action Buttons */}
-                    <div className="flex items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
-                      <button
-                        onClick={() => setSelectedNotice(notice)}
-                        className="px-3.5 py-2 text-xs font-bold text-slate-700 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 rounded-xl transition flex items-center gap-1.5"
-                      >
+                    <div className="flex items-center gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-[#E9DEC8]">
+                      <Button variant="outline" size="sm" onClick={() => setSelectedNotice(notice)}>
                         <span>View Summary</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
+                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </Button>
 
-                      <button
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        loading={downloadingId === notice.id}
                         onClick={() => handleDownloadNotice(notice)}
-                        disabled={downloadingId === notice.id}
-                        className="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-800 hover:from-blue-800 hover:to-indigo-900 rounded-xl shadow-sm hover:shadow-md transition flex items-center gap-2 disabled:opacity-50"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>{downloadingId === notice.id ? "Generating PDF..." : "Download Notice (PDF)"}</span>
-                      </button>
+                        {downloadingId !== notice.id && <Download className="w-3.5 h-3.5" aria-hidden="true" />}
+                        <span>{downloadingId === notice.id ? "Generating PDF..." : "Download PDF"}</span>
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -265,49 +250,51 @@ export const NotificationCentre: React.FC = () => {
         {activeTab === "updates" && (
           <div>
             {filteredUpdates.length === 0 ? (
-              <div className="text-center py-12 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-                <Megaphone className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-slate-600">No project updates match your search term.</p>
-                <button onClick={() => setSearchQuery("")} className="mt-3 text-xs text-blue-700 font-bold hover:underline">
-                  Show all updates
-                </button>
-              </div>
+              <EmptyState
+                icon={<Megaphone className="w-5 h-5" />}
+                title="No matching updates"
+                description="No project updates match your current search term."
+                actionLabel="Show All Updates"
+                onAction={() => setSearchQuery("")}
+              />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredUpdates.map((update) => (
                   <div
                     key={update.id}
-                    className="bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-900/5 transition-all p-5 flex flex-col justify-between"
+                    className="bg-white rounded-2xl border border-[#D9C5A3] hover:border-[#8B5E3C] hover:shadow-md transition-all p-5 flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <span className="text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-md bg-blue-50 text-blue-800 border border-blue-200">
-                          {update.tag}
-                        </span>
+                      <div className="flex flex-wrap items-center gap-2 mb-3">
+                        <Badge variant="primary">{update.tag}</Badge>
                         {update.isHot && (
-                          <span className="text-[11px] font-extrabold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 flex items-center gap-1">
-                            <Sparkles className="w-3 h-3" /> LATEST
-                          </span>
+                          <Badge variant="danger">
+                            <Sparkles className="w-3 h-3" aria-hidden="true" /> LATEST
+                          </Badge>
                         )}
-                        <span className="text-xs text-slate-400 ml-auto flex items-center gap-1">
-                          <Calendar className="w-3 h-3" /> {update.date}
+                        <span className="text-xs text-[#6E5D50] ml-auto flex items-center gap-1">
+                          <Calendar className="w-3 h-3" aria-hidden="true" /> {update.date}
                         </span>
                       </div>
 
-                      <h3 className="text-base font-bold text-slate-900 leading-snug mb-2 hover:text-blue-700 transition">
+                      <h3 className="font-serif text-lg font-bold text-[#3B3028] leading-snug mb-2">
                         {update.title}
                       </h3>
 
-                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-3 mb-4">{update.content}</p>
+                      <p className="text-xs text-[#6E5D50] leading-relaxed line-clamp-3 mb-4">{update.content}</p>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="text-slate-500 font-medium text-[11px] truncate max-w-[170px]">{update.author}</span>
+                    <div className="pt-3 border-t border-[#E9DEC8] flex items-center justify-between text-xs">
+                      <span className="text-[#6E5D50] font-medium text-[11px] truncate max-w-[170px]">
+                        {update.author}
+                      </span>
                       <button
+                        type="button"
                         onClick={() => setSelectedUpdate(update)}
-                        className="text-blue-700 font-bold hover:text-blue-900 flex items-center gap-1 text-xs shrink-0"
+                        className="text-[#8B5E3C] font-bold hover:text-[#734C30] flex items-center gap-1 text-xs shrink-0 cursor-pointer"
                       >
-                        Read Full Story <ChevronRight className="w-3.5 h-3.5" />
+                        <span>Read Full Story</span>
+                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -316,120 +303,98 @@ export const NotificationCentre: React.FC = () => {
             )}
           </div>
         )}
-
-        {/* Notice Detail Modal */}
-        {selectedNotice && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-            <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
-              {/* Modal Header */}
-              <div className="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white p-6 rounded-t-3xl relative">
-                <button
-                  onClick={() => setSelectedNotice(null)}
-                  className="absolute top-5 right-5 text-white/80 hover:text-white bg-white/10 hover:bg-white/20 rounded-full p-1.5 transition"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950 uppercase tracking-wider mb-2">
-                  <ShieldCheck className="w-3.5 h-3.5" /> MHHDC Admission Circular
-                </div>
-                <h3 className="text-lg sm:text-xl font-extrabold pr-8 leading-snug">{selectedNotice.title}</h3>
-                <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-blue-200">
-                  <span className="font-mono bg-blue-950/60 px-2 py-0.5 rounded text-white font-bold">{selectedNotice.refNo}</span>
-                  <span>•</span>
-                  <span>Date: {selectedNotice.date}</span>
-                  <span>•</span>
-                  <span>Classification: {selectedNotice.category}</span>
-                </div>
-              </div>
-
-              {/* Modal Body */}
-              <div className="p-6 space-y-5 text-sm text-slate-700">
-                <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-blue-900 mb-1 flex items-center gap-1.5">
-                    <FileCheck className="w-4 h-4 text-blue-700" /> Notice Summary
-                  </h4>
-                  <p className="text-xs leading-relaxed text-blue-950 font-medium">{selectedNotice.summary}</p>
-                </div>
-
-                <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Admission Context &amp; Terms</h4>
-                  <p className="text-xs leading-relaxed text-slate-600">
-                    This admission circular is issued by Manipur Handloom &amp; Handicrafts Development Corporation Ltd. (MHHDC) for residential skill training programmes conducted under its allocated PM VIKAS Scheme quota. Training centres and applicants are advised to follow the details outlined in the notice PDF.
-                  </p>
-                </div>
-
-                <div className="border-t border-slate-200 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
-                  <div>
-                    <span className="font-bold text-slate-800">Competent Authority:</span>
-                    <p className="text-[11px] text-slate-600">{selectedNotice.signedBy}</p>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-bold text-slate-800">Gazette Size:</span>
-                    <p className="text-[11px] text-slate-600">{selectedNotice.fileSize} (Authentic Vector PDF)</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Modal Footer */}
-              <div className="bg-slate-50 px-6 py-4 rounded-b-3xl border-t border-slate-200 flex items-center justify-end gap-3">
-                <button
-                  onClick={() => setSelectedNotice(null)}
-                  className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800 bg-white border border-slate-300 rounded-xl"
-                >
-                  Close
-                </button>
-                <button
-                  onClick={() => handleDownloadNotice(selectedNotice)}
-                  className="px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-800 hover:from-blue-800 hover:to-indigo-900 rounded-xl shadow flex items-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Official PDF Circular</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Update Detail Modal */}
-        {selectedUpdate && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
-            <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 p-6 relative">
-              <button
-                onClick={() => setSelectedUpdate(null)}
-                className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full p-1.5 transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-xs font-bold px-2.5 py-1 rounded bg-blue-100 text-blue-800 uppercase tracking-wide">
-                  {selectedUpdate.tag}
-                </span>
-                <span className="text-xs text-slate-400 flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" /> {selectedUpdate.date}
-                </span>
-              </div>
-
-              <h3 className="text-xl font-extrabold text-slate-900 mb-4 pr-6">{selectedUpdate.title}</h3>
-
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed mb-5">
-                {selectedUpdate.content}
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-slate-500 pt-3 border-t border-slate-200">
-                <span className="font-semibold text-slate-700">Disseminated by: {selectedUpdate.author}</span>
-                <button
-                  onClick={() => setSelectedUpdate(null)}
-                  className="px-4 py-2 bg-blue-700 text-white font-bold rounded-xl text-xs hover:bg-blue-800 transition"
-                >
-                  Done
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Notice Detail Modal */}
+      <Modal
+        isOpen={Boolean(selectedNotice)}
+        onClose={() => setSelectedNotice(null)}
+        size="2xl"
+        eyebrow="MHHDC Admission Circular"
+        title={selectedNotice?.title}
+        subtitle={
+          selectedNotice
+            ? `${selectedNotice.refNo} • ${selectedNotice.date} • ${selectedNotice.category}`
+            : undefined
+        }
+        headerIcon={<ShieldCheck className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
+        bodyClassName="p-6 space-y-5 text-sm text-[#3B3028]"
+        footer={
+          selectedNotice && (
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              <Button variant="outline" size="sm" onClick={() => setSelectedNotice(null)}>
+                Close
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => handleDownloadNotice(selectedNotice)}>
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>Download Official PDF Circular</span>
+              </Button>
+            </div>
+          )
+        }
+      >
+        {selectedNotice && (
+          <>
+            <div className="bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl p-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#8B5E3C] mb-1 flex items-center gap-1.5">
+                <FileCheck className="w-4 h-4" aria-hidden="true" />
+                <span>Notice Summary</span>
+              </h4>
+              <p className="text-xs sm:text-sm leading-relaxed text-[#3B3028] font-medium">
+                {selectedNotice.summary}
+              </p>
+            </div>
+
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#6E5D50] mb-2">
+                Admission Context &amp; Terms
+              </h4>
+              <p className="text-xs leading-relaxed text-[#6E5D50]">
+                This admission circular is issued by Manipur Handloom &amp; Handicrafts Development Corporation Ltd. (MHHDC) for residential skill training programmes conducted under its allocated PM VIKAS Scheme quota. Training centres and applicants are advised to follow the details outlined in the notice PDF.
+              </p>
+            </div>
+
+            <div className="border-t border-[#E9DEC8] pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#6E5D50]">
+              <div>
+                <span className="font-bold text-[#3B3028]">Competent Authority:</span>
+                <p className="text-[11px]">{selectedNotice.signedBy}</p>
+              </div>
+              <div className="sm:text-right">
+                <span className="font-bold text-[#3B3028]">Gazette Size:</span>
+                <p className="text-[11px]">{selectedNotice.fileSize} (Authentic Vector PDF)</p>
+              </div>
+            </div>
+          </>
+        )}
+      </Modal>
+
+      {/* Update Detail Modal */}
+      <Modal
+        isOpen={Boolean(selectedUpdate)}
+        onClose={() => setSelectedUpdate(null)}
+        size="xl"
+        eyebrow={selectedUpdate?.tag || "Field Update"}
+        title={selectedUpdate?.title}
+        subtitle={selectedUpdate?.date}
+        headerIcon={<Megaphone className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
+        bodyClassName="p-6 space-y-4"
+        footer={
+          selectedUpdate && (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#6E5D50]">
+              <span className="font-semibold text-[#3B3028]">Disseminated by: {selectedUpdate.author}</span>
+              <Button variant="primary" size="sm" onClick={() => setSelectedUpdate(null)}>
+                Done
+              </Button>
+            </div>
+          )
+        }
+      >
+        {selectedUpdate && (
+          <div className="p-4 bg-[#FAF6EE] rounded-xl border border-[#D9C5A3] text-xs sm:text-sm text-[#3B3028] leading-relaxed">
+            {selectedUpdate.content}
+          </div>
+        )}
+      </Modal>
     </section>
   );
 };
-

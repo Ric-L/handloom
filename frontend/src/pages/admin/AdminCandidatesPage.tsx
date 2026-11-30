@@ -1,10 +1,8 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Users,
   ChevronLeft,
   ChevronRight,
-  Search,
   Filter,
   RotateCcw,
   Copy,
@@ -12,16 +10,23 @@ import {
   User,
   Phone,
   Mail,
-  Calendar,
   ExternalLink,
   CheckCircle2,
   Clock,
   XCircle,
   HelpCircle,
-  Hash,
 } from "lucide-react";
 import client from "../../api/client";
 import { formatDate } from "../../lib/utils";
+import {
+  PageHeader,
+  Badge,
+  Button,
+  SearchInput,
+  SkeletonTableRows,
+  EmptyState,
+  ErrorState,
+} from "../../components/ui";
 
 interface Candidate {
   id: string;
@@ -46,27 +51,15 @@ interface PaginatedCandidates {
 export default function AdminCandidatesPage() {
   const navigate = useNavigate();
 
-  // Top General Search
   const [search, setSearch] = useState("");
-
-  // Column Header Filters
-  // 1. Text fields: Search
   const [filterName, setFilterName] = useState("");
   const [filterMobile, setFilterMobile] = useState("");
   const [filterEmail, setFilterEmail] = useState("");
-
-  // 2. Numeric fields: Min-Max range
   const [filterMinApps, setFilterMinApps] = useState("");
   const [filterMaxApps, setFilterMaxApps] = useState("");
-
-  // 3. Boolean field: Yes / No
-  const [filterHasApps, setFilterHasApps] = useState("ALL"); // "ALL" | "YES" | "NO"
-
-  // 4. Status / Category fields: Dropdown / multi-select
+  const [filterHasApps, setFilterHasApps] = useState("ALL");
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [filterCategory, setFilterCategory] = useState("ALL");
-
-  // 5. Date field: Date range (From - To)
   const [filterDateFrom, setFilterDateFrom] = useState("");
   const [filterDateTo, setFilterDateTo] = useState("");
 
@@ -80,7 +73,6 @@ export default function AdminCandidatesPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Debounced filter object to avoid request flooding
   const [debouncedParams, setDebouncedParams] = useState({
     search: "",
     name: "",
@@ -128,7 +120,6 @@ export default function AdminCandidatesPage() {
     filterDateTo,
   ]);
 
-  // Fetch candidates with active filters
   const fetchCandidates = () => {
     setIsLoading(true);
     setError(null);
@@ -144,10 +135,8 @@ export default function AdminCandidatesPage() {
     if (debouncedParams.email) queryParams.email = debouncedParams.email;
     if (debouncedParams.min_applications !== "") queryParams.min_applications = debouncedParams.min_applications;
     if (debouncedParams.max_applications !== "") queryParams.max_applications = debouncedParams.max_applications;
-
     if (debouncedParams.has_applications === "YES") queryParams.has_applications = "true";
     if (debouncedParams.has_applications === "NO") queryParams.has_applications = "false";
-
     if (debouncedParams.status !== "ALL") queryParams.status = debouncedParams.status;
     if (debouncedParams.social_category !== "ALL") queryParams.social_category = debouncedParams.social_category;
     if (debouncedParams.date_from) queryParams.date_from = debouncedParams.date_from;
@@ -188,16 +177,16 @@ export default function AdminCandidatesPage() {
 
   const hasActiveFilters = Boolean(
     search ||
-    filterName ||
-    filterMobile ||
-    filterEmail ||
-    filterMinApps ||
-    filterMaxApps ||
-    filterHasApps !== "ALL" ||
-    filterStatus !== "ALL" ||
-    filterCategory !== "ALL" ||
-    filterDateFrom ||
-    filterDateTo
+      filterName ||
+      filterMobile ||
+      filterEmail ||
+      filterMinApps ||
+      filterMaxApps ||
+      filterHasApps !== "ALL" ||
+      filterStatus !== "ALL" ||
+      filterCategory !== "ALL" ||
+      filterDateFrom ||
+      filterDateTo
   );
 
   const getInitials = (name?: string | null) => {
@@ -211,27 +200,27 @@ export default function AdminCandidatesPage() {
     switch (status) {
       case "APPROVED":
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#EEF2E7] text-[#5C6B45] border border-[#5C6B45]/40">
-            <CheckCircle2 className="w-2.5 h-2.5 text-[#5C6B45]" /> Approved
-          </span>
+          <Badge variant="success">
+            <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> Approved
+          </Badge>
         );
       case "PENDING":
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300">
-            <Clock className="w-2.5 h-2.5 text-amber-600" /> Pending
-          </span>
+          <Badge variant="warning">
+            <Clock className="w-3 h-3" aria-hidden="true" /> Pending
+          </Badge>
         );
       case "REJECTED":
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-300">
-            <XCircle className="w-2.5 h-2.5 text-rose-600" /> Rejected
-          </span>
+          <Badge variant="danger">
+            <XCircle className="w-3 h-3" aria-hidden="true" /> Rejected
+          </Badge>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FAF6EE] text-[#6E5D50] border border-[#D9C5A3]">
-            <HelpCircle className="w-2.5 h-2.5 text-slate-400" /> Unapplied
-          </span>
+          <Badge variant="neutral">
+            <HelpCircle className="w-3 h-3" aria-hidden="true" /> Unapplied
+          </Badge>
         );
     }
   };
@@ -240,78 +229,44 @@ export default function AdminCandidatesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#8B5E3C] flex items-center justify-center shadow-md">
-              <Users className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl font-black text-[#3B3028] tracking-tight">Registered Candidates</h1>
-              <p className="text-xs text-[#6E5D50] font-medium">
-                Comprehensive directory of artisan candidates, verification status, and submission records
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Top Controls: General Search, Filter Toggle, and Reset */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Top Search */}
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
+      <PageHeader
+        eyebrow="Applicant Registry"
+        title="Registered Candidates"
+        subtitle="Comprehensive directory of artisan candidates, verification status, and submission records."
+        actions={
+          <>
+            <SearchInput
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, mobile, email..."
-              className="w-full pl-9 pr-3 py-2 text-xs border border-[#D9C5A3] rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/30 transition font-medium"
+              onChange={setSearch}
+              label="Search candidates by name, mobile, or email"
+              placeholder="Search name, mobile, email..."
+              className="w-full sm:w-64"
+              inputClassName="bg-white text-xs py-2"
             />
-            {search && (
-              <button
-                onClick={() => setSearch("")}
-                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-[#6E5D50] text-xs"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          {/* Toggle Header Filters Row Button */}
-          <button
-            onClick={() => setShowHeaderFilters(!showHeaderFilters)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-              showHeaderFilters
-                ? "bg-[#FAF6EE] text-[#8B5E3C] border-[#D9C5A3]"
-                : "bg-white text-slate-700 border-[#D9C5A3] hover:bg-[#FAF6EE]"
-            }`}
-            title="Toggle column header filters row"
-          >
-            <Filter className="w-3.5 h-3.5" />
-            <span>{showHeaderFilters ? "Hide Header Filters" : "Show Header Filters"}</span>
-          </button>
-
-          {/* Reset All Filters Button */}
-          {hasActiveFilters && (
-            <button
-              onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition cursor-pointer"
-              title="Reset all search filters"
+            <Button
+              variant={showHeaderFilters ? "ghost" : "outline"}
+              size="sm"
+              onClick={() => setShowHeaderFilters((v) => !v)}
+              title="Toggle column header filters row"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Filters</span>
-            </button>
-          )}
-        </div>
-      </div>
+              <Filter className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+              <span>{showHeaderFilters ? "Hide Column Filters" : "Show Column Filters"}</span>
+            </Button>
+            {hasActiveFilters && (
+              <Button variant="danger-outline" size="sm" onClick={handleResetFilters}>
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Reset Filters</span>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {/* Table Card */}
       <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-[#FAF6EE] text-[#6E5D50] text-xs font-bold uppercase tracking-wider border-b border-[#D9C5A3]">
-              {/* Primary Column Header Row */}
               <tr>
                 <th className="px-5 py-3.5">Candidate Name / Identity</th>
                 <th className="px-5 py-3.5">Mobile Number</th>
@@ -322,86 +277,78 @@ export default function AdminCandidatesPage() {
                 <th className="px-5 py-3.5 text-right">Actions</th>
               </tr>
 
-              {/* Interactive Header Filters Row */}
               {showHeaderFilters && (
                 <tr className="bg-[#FAF6EE] border-t border-[#D9C5A3] font-normal normal-case">
-                  {/* 1. Candidate Name (Text Search) */}
                   <th className="px-5 py-2">
                     <div className="relative">
-                      <User className="absolute left-2.5 top-2 w-3.5 h-3.5 text-slate-400" />
+                      <User className="absolute left-2.5 top-2 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
                       <input
                         type="text"
+                        aria-label="Filter by candidate name"
                         value={filterName}
                         onChange={(e) => setFilterName(e.target.value)}
                         placeholder="Search name..."
-                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-normal"
+                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white text-[#3B3028] focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-normal"
                       />
                     </div>
                   </th>
 
-                  {/* 2. Mobile Number (Text Search) */}
                   <th className="px-5 py-2">
                     <div className="relative">
-                      <Phone className="absolute left-2.5 top-2 w-3.5 h-3.5 text-slate-400" />
+                      <Phone className="absolute left-2.5 top-2 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
                       <input
                         type="text"
+                        aria-label="Filter by mobile number"
                         value={filterMobile}
                         onChange={(e) => setFilterMobile(e.target.value)}
                         placeholder="Search mobile..."
-                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-mono font-normal"
+                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white text-[#3B3028] focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-mono font-normal"
                       />
                     </div>
                   </th>
 
-                  {/* 3. Email (Text Search) */}
                   <th className="px-5 py-2">
                     <div className="relative">
-                      <Mail className="absolute left-2.5 top-2 w-3.5 h-3.5 text-slate-400" />
+                      <Mail className="absolute left-2.5 top-2 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
                       <input
                         type="text"
+                        aria-label="Filter by email"
                         value={filterEmail}
                         onChange={(e) => setFilterEmail(e.target.value)}
                         placeholder="Search email..."
-                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-normal"
+                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white text-[#3B3028] focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-normal"
                       />
                     </div>
                   </th>
 
-                  {/* 4. Applications Filed (Numeric Min-Max Range & Boolean Yes/No) */}
                   <th className="px-5 py-2">
                     <div className="flex flex-col gap-1 items-center max-w-[160px] mx-auto">
-                      {/* Min-Max numeric inputs */}
                       <div className="flex items-center gap-1 w-full">
-                        <div className="relative flex-1">
-                          <input
-                            type="number"
-                            min="0"
-                            value={filterMinApps}
-                            onChange={(e) => setFilterMinApps(e.target.value)}
-                            placeholder="Min"
-                            aria-label="Minimum applications"
-                            className="w-full px-1.5 py-0.5 text-[11px] border border-[#D9C5A3] rounded bg-white text-center font-mono focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30"
-                          />
-                        </div>
-                        <span className="text-slate-400 text-[10px]">–</span>
-                        <div className="relative flex-1">
-                          <input
-                            type="number"
-                            min="0"
-                            value={filterMaxApps}
-                            onChange={(e) => setFilterMaxApps(e.target.value)}
-                            placeholder="Max"
-                            aria-label="Maximum applications"
-                            className="w-full px-1.5 py-0.5 text-[11px] border border-[#D9C5A3] rounded bg-white text-center font-mono focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30"
-                          />
-                        </div>
+                        <input
+                          type="number"
+                          min="0"
+                          value={filterMinApps}
+                          onChange={(e) => setFilterMinApps(e.target.value)}
+                          placeholder="Min"
+                          aria-label="Minimum applications"
+                          className="w-full px-1.5 py-0.5 text-[11px] border border-[#D9C5A3] rounded bg-white text-center font-mono focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30"
+                        />
+                        <span className="text-[#8D7B6D] text-[10px]">–</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={filterMaxApps}
+                          onChange={(e) => setFilterMaxApps(e.target.value)}
+                          placeholder="Max"
+                          aria-label="Maximum applications"
+                          className="w-full px-1.5 py-0.5 text-[11px] border border-[#D9C5A3] rounded bg-white text-center font-mono focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30"
+                        />
                       </div>
-                      {/* Boolean Filed: All / Yes (1+) / No (0) */}
                       <select
                         value={filterHasApps}
                         onChange={(e) => setFilterHasApps(e.target.value)}
                         aria-label="Filter has filed applications"
-                        className="w-full px-1.5 py-0.5 text-[10px] border border-[#D9C5A3] rounded bg-white text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 cursor-pointer"
+                        className="w-full px-1.5 py-0.5 text-[10px] border border-[#D9C5A3] rounded bg-white text-[#3B3028] font-medium focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 cursor-pointer"
                       >
                         <option value="ALL">Filed: All</option>
                         <option value="YES">Yes (1+)</option>
@@ -410,10 +357,8 @@ export default function AdminCandidatesPage() {
                     </div>
                   </th>
 
-                  {/* 5. Latest Status & Category (Dropdown / Multi-Select Filters) */}
                   <th className="px-5 py-2">
                     <div className="flex flex-col gap-1 items-center max-w-[150px] mx-auto">
-                      {/* Status Dropdown */}
                       <select
                         value={filterStatus}
                         onChange={(e) => setFilterStatus(e.target.value)}
@@ -426,12 +371,11 @@ export default function AdminCandidatesPage() {
                         <option value="REJECTED">Rejected</option>
                         <option value="NONE">Unapplied</option>
                       </select>
-                      {/* Social Category Dropdown */}
                       <select
                         value={filterCategory}
                         onChange={(e) => setFilterCategory(e.target.value)}
                         aria-label="Filter social category"
-                        className="w-full px-1.5 py-0.5 text-[10px] border border-[#D9C5A3] rounded bg-white text-slate-700 font-medium focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 cursor-pointer"
+                        className="w-full px-1.5 py-0.5 text-[10px] border border-[#D9C5A3] rounded bg-white text-[#3B3028] font-medium focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 cursor-pointer"
                       >
                         <option value="ALL">Category: All</option>
                         <option value="GENERAL">General</option>
@@ -443,11 +387,10 @@ export default function AdminCandidatesPage() {
                     </div>
                   </th>
 
-                  {/* 6. Registered On (Date Range: From - To) */}
                   <th className="px-5 py-2">
                     <div className="flex flex-col gap-1 max-w-[160px]">
                       <div className="flex items-center gap-1">
-                        <span className="text-[10px] text-slate-400 w-7 shrink-0">From:</span>
+                        <span className="text-[10px] text-[#6E5D50] w-7 shrink-0">From:</span>
                         <input
                           type="date"
                           value={filterDateFrom}
@@ -457,7 +400,7 @@ export default function AdminCandidatesPage() {
                         />
                       </div>
                       <div className="flex items-center gap-1">
-                        <span className="text-[10px] text-slate-400 w-7 shrink-0">To:</span>
+                        <span className="text-[10px] text-[#6E5D50] w-7 shrink-0">To:</span>
                         <input
                           type="date"
                           value={filterDateTo}
@@ -469,13 +412,12 @@ export default function AdminCandidatesPage() {
                     </div>
                   </th>
 
-                  {/* 7. Action Reset Header */}
                   <th className="px-5 py-2 text-right">
                     {hasActiveFilters && (
                       <button
+                        type="button"
                         onClick={handleResetFilters}
-                        className="text-[11px] font-bold text-rose-600 hover:text-rose-800 transition cursor-pointer"
-                        title="Clear all filters"
+                        className="text-[11px] font-bold text-[#A9442A] hover:text-[#7A3526] transition cursor-pointer"
                       >
                         Clear Filters
                       </button>
@@ -487,41 +429,26 @@ export default function AdminCandidatesPage() {
 
             <tbody className="divide-y divide-[#E9DEC8]">
               {isLoading ? (
-                // Skeleton loading rows
-                Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={i} className="animate-pulse">
-                    <td className="px-5 py-4"><div className="h-4 bg-slate-200 rounded w-44" /></td>
-                    <td className="px-5 py-4"><div className="h-4 bg-slate-200 rounded w-28" /></td>
-                    <td className="px-5 py-4"><div className="h-4 bg-slate-200 rounded w-36" /></td>
-                    <td className="px-5 py-4 text-center"><div className="h-7 bg-slate-200 rounded-full w-7 mx-auto" /></td>
-                    <td className="px-5 py-4 text-center"><div className="h-5 bg-slate-200 rounded-full w-20 mx-auto" /></td>
-                    <td className="px-5 py-4"><div className="h-4 bg-slate-200 rounded w-24" /></td>
-                    <td className="px-5 py-4 text-right"><div className="h-7 bg-slate-200 rounded w-24 ml-auto" /></td>
-                  </tr>
-                ))
+                <SkeletonTableRows rows={6} cols={7} />
               ) : error ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-16 text-rose-600 font-semibold text-sm">
-                    {error}
+                  <td colSpan={7} className="p-6">
+                    <ErrorState title="Could not load candidates" description={error} onRetry={fetchCandidates} />
                   </td>
                 </tr>
               ) : !data || data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-16 space-y-2">
-                    <p className="font-bold text-slate-700">No candidates found matching criteria</p>
-                    <p className="text-xs text-[#6E5D50]">
-                      {hasActiveFilters
-                        ? "Try clearing some header filters or widening numeric/date ranges."
-                        : "No applicants have registered on the platform yet."}
-                    </p>
-                    {hasActiveFilters && (
-                      <button
-                        onClick={handleResetFilters}
-                        className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9C5A3] bg-[#FAF6EE] text-[#8B5E3C] text-xs font-semibold hover:bg-[#EFE6D5] transition cursor-pointer"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
-                      </button>
-                    )}
+                  <td colSpan={7} className="p-6">
+                    <EmptyState
+                      title="No candidates found matching criteria"
+                      description={
+                        hasActiveFilters
+                          ? "Try clearing header filters or widening numeric/date ranges."
+                          : "No applicants have registered on the platform yet."
+                      }
+                      actionLabel={hasActiveFilters ? "Reset Filters" : undefined}
+                      onAction={hasActiveFilters ? handleResetFilters : undefined}
+                    />
                   </td>
                 </tr>
               ) : (
@@ -531,10 +458,12 @@ export default function AdminCandidatesPage() {
 
                   return (
                     <tr key={candidate.id} className="hover:bg-[#FAF6EE] transition-colors">
-                      {/* Candidate Name / Identity Column */}
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-[#EFE6D5] text-[#734C30] border border-[#D9C5A3] flex items-center justify-center text-xs font-black shrink-0 shadow-2xs">
+                          <div
+                            className="w-8 h-8 rounded-full bg-[#EFE6D5] text-[#734C30] border border-[#D9C5A3] flex items-center justify-center text-xs font-bold shrink-0"
+                            aria-hidden="true"
+                          >
                             {getInitials(fullName)}
                           </div>
                           <div>
@@ -543,23 +472,25 @@ export default function AdminCandidatesPage() {
                                 {fullName}
                               </span>
                             ) : (
-                              <span className="text-slate-400 italic text-xs block leading-tight">
+                              <span className="text-[#8D7B6D] italic text-xs block leading-tight">
                                 — (No application filed)
                               </span>
                             )}
                             <div className="flex items-center gap-1 mt-0.5">
-                              <span className="font-mono text-[11px] text-slate-400" title={candidate.id}>
+                              <span className="font-mono text-[11px] text-[#6E5D50]" title={candidate.id}>
                                 ID: {candidate.id.slice(0, 8)}...
                               </span>
                               <button
+                                type="button"
+                                aria-label={`Copy candidate ID ${candidate.id}`}
                                 onClick={() => handleCopyId(candidate.id)}
-                                className="text-slate-400 hover:text-slate-700 transition p-0.5 rounded hover:bg-slate-200/60"
+                                className="text-[#8D7B6D] hover:text-[#3B3028] transition p-0.5 rounded hover:bg-[#EDE3D2] cursor-pointer"
                                 title="Copy Candidate ID"
                               >
                                 {copiedId === candidate.id ? (
-                                  <Check className="w-3 h-3 text-[#8B5E3C]" />
+                                  <Check className="w-3 h-3 text-[#5C6B45]" aria-hidden="true" />
                                 ) : (
-                                  <Copy className="w-3 h-3" />
+                                  <Copy className="w-3 h-3" aria-hidden="true" />
                                 )}
                               </button>
                             </div>
@@ -567,30 +498,26 @@ export default function AdminCandidatesPage() {
                         </div>
                       </td>
 
-                      {/* Mobile Number */}
                       <td className="px-5 py-4 font-mono font-bold text-[#3B3028] whitespace-nowrap text-sm">
                         {candidate.mobile_number}
                       </td>
 
-                      {/* Email */}
                       <td className="px-5 py-4 text-[#6E5D50] text-xs">
-                        {candidate.email || <span className="text-slate-400 italic">—</span>}
+                        {candidate.email || <span className="text-[#8D7B6D] italic">—</span>}
                       </td>
 
-                      {/* Applications Filed (Numeric Badge) */}
                       <td className="px-5 py-4 text-center whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-black border shadow-2xs ${
+                          className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold border ${
                             appCount > 0
-                              ? "bg-[#FAF6EE] text-[#734C30] border-[#D9C5A3] font-bold"
-                              : "bg-[#FAF6EE] text-slate-400 border-[#D9C5A3]"
+                              ? "bg-[#FAF6EE] text-[#734C30] border-[#D9C5A3]"
+                              : "bg-[#FAF6EE] text-[#8D7B6D] border-[#D9C5A3]"
                           }`}
                         >
                           {appCount}
                         </span>
                       </td>
 
-                      {/* Latest Status & Social Category */}
                       <td className="px-5 py-4 text-center whitespace-nowrap">
                         <div className="flex flex-col items-center gap-1">
                           {getStatusBadge(candidate.latest_status)}
@@ -602,24 +529,23 @@ export default function AdminCandidatesPage() {
                         </div>
                       </td>
 
-                      {/* Registered On */}
                       <td className="px-5 py-4 text-[#6E5D50] text-xs whitespace-nowrap">
                         {formatDate(candidate.created_at)}
                       </td>
 
-                      {/* Actions: View Applications Dossier */}
                       <td className="px-5 py-4 text-right whitespace-nowrap">
                         {appCount > 0 ? (
-                          <button
-                            onClick={() => navigate(`/admin/applications?search=${candidate.mobile_number}`)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[#D9C5A3] bg-[#FAF6EE] text-[#8B5E3C] hover:bg-[#EFE6D5] hover:border-[#D9C5A3] transition cursor-pointer shadow-2xs"
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => navigate(`/admin/applications?search_query=${encodeURIComponent(candidate.mobile_number)}`)}
                             title={`View applications filed by ${candidate.mobile_number}`}
                           >
                             <span>Dossier</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </button>
+                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                          </Button>
                         ) : (
-                          <span className="text-xs text-slate-400 font-medium italic">No Dossier</span>
+                          <span className="text-xs text-[#8D7B6D] font-medium italic">No Dossier</span>
                         )}
                       </td>
                     </tr>
@@ -634,36 +560,34 @@ export default function AdminCandidatesPage() {
         {data && data.total > 0 && (
           <div className="px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#6E5D50] font-medium">
             <span>
-              Showing{" "}
-              <strong className="text-[#3B3028]">{Math.min(data.total, (page - 1) * pageSize + 1)}</strong>
-              {" "}to{" "}
-              <strong className="text-[#3B3028]">{Math.min(data.total, page * pageSize)}</strong>
-              {" "}of <strong className="text-[#3B3028]">{data.total}</strong> registered candidates
-              {hasActiveFilters && (
-                <span className="ml-2 text-[#8B5E3C] font-semibold">(Filters active)</span>
-              )}
+              Showing <strong className="text-[#3B3028]">{Math.min(data.total, (page - 1) * pageSize + 1)}</strong> to{" "}
+              <strong className="text-[#3B3028]">{Math.min(data.total, page * pageSize)}</strong> of{" "}
+              <strong className="text-[#3B3028]">{data.total}</strong> registered candidates
+              {hasActiveFilters && <span className="ml-2 text-[#8B5E3C] font-semibold">(Filters active)</span>}
             </span>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              <Button
+                variant="outline"
+                size="sm"
                 disabled={page <= 1}
-                className="px-3 py-1.5 rounded-lg border border-[#D9C5A3] bg-white hover:bg-[#EDE3D2] disabled:opacity-40 disabled:cursor-not-allowed transition font-semibold flex items-center gap-1 cursor-pointer"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
-                <ChevronLeft className="w-3.5 h-3.5" /> Prev
-              </button>
+                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Prev</span>
+              </Button>
               <span className="px-2 font-bold text-[#3B3028]">
                 Page {page} of {totalPages}
               </span>
-              <button
-                type="button"
-                onClick={() => setPage((p) => (p < totalPages ? p + 1 : p))}
+              <Button
+                variant="outline"
+                size="sm"
                 disabled={page >= totalPages}
-                className="px-3 py-1.5 rounded-lg border border-[#D9C5A3] bg-white hover:bg-[#EDE3D2] disabled:opacity-40 disabled:cursor-not-allowed transition font-semibold flex items-center gap-1 cursor-pointer"
+                onClick={() => setPage((p) => (p < totalPages ? p + 1 : p))}
               >
-                Next <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Button>
             </div>
           </div>
         )}

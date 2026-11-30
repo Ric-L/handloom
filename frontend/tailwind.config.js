@@ -12,6 +12,7 @@ export default {
           DEFAULT: "#F5EFE3",
           light: "#FAF6EE",
           subtle: "#EDE3D2",
+          tint: "#EFE6D5",
         },
         khaki: {
           DEFAULT: "#D9C5A3",
@@ -36,6 +37,15 @@ export default {
           muted: "#6E5D50",
           light: "#8D7B6D",
         },
+        crimson: {
+          DEFAULT: "#A9442A",
+          hover: "#8B341E",
+          light: "#FDF2EE",
+          tint: "#F7E5DF",
+          border: "#C97B65",
+          dark: "#632919",
+          ink: "#7A3526",
+        },
         primary: {
           DEFAULT: "#8B5E3C",
           50: "#FAF6F1",
@@ -59,7 +69,7 @@ export default {
           700: "#4A5737",
         },
       },
-    }
+    },
   },
-  plugins: []
-}
+  plugins: [],
+};

@@ -122,7 +122,7 @@ export const ProjectMediaSection: React.FC = () => {
               onError={(e) => {
                 e.currentTarget.src = "/mhhdcl-logo.png";
               }}
-              className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-[#8B5E3C] bg-white shrink-0 shadow-xs"
+              className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-[#8B5E3C] bg-white shrink-0 shadow-sm"
             />
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.14em] bg-[#EEF2E7] text-[#3E492D] border border-[#5C6B45]/30 mb-2">
@@ -144,7 +144,7 @@ export const ProjectMediaSection: React.FC = () => {
             href={MHHDCL_CHANNEL.channelUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#3B3028] hover:bg-[#2A211B] text-[#F5EFE3] text-xs sm:text-sm font-semibold transition shadow-2xs shrink-0 self-start lg:self-auto"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#3B3028] hover:bg-[#2A211B] text-[#F5EFE3] text-xs sm:text-sm font-semibold transition shadow-sm shrink-0 self-start lg:self-auto"
           >
             <Video className="w-4 h-4 text-[#D9C5A3]" />
             <span>Visit @MHHDCL Channel</span>
@@ -164,7 +164,7 @@ export const ProjectMediaSection: React.FC = () => {
                   type="button"
                   onClick={() => handleFilterChange(tab.id)}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all shrink-0 cursor-pointer ${isSelected
-                    ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-xs"
+                    ? "bg-[#8B5E3C] text-[#F5EFE3] shadow-sm"
                     : "bg-white text-[#3B3028] border border-[#D9C5A3] hover:bg-[#EDE3D2]"
                     }`}
                 >
@@ -209,7 +209,7 @@ export const ProjectMediaSection: React.FC = () => {
                       openModal(item);
                     }
                   }}
-                  className="group bg-white rounded-xl overflow-hidden border border-[#D9C5A3] shadow-2xs hover:shadow-md hover:border-[#8B5E3C] transition-all duration-300 cursor-pointer flex flex-col focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]"
+                  className="group bg-white rounded-xl overflow-hidden border border-[#D9C5A3] shadow-sm hover:shadow-md hover:border-[#8B5E3C] transition-all duration-300 cursor-pointer flex flex-col focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]"
                 >
                   {/* Thumbnail Container */}
                   <div className="relative aspect-[16/10] overflow-hidden bg-[#2A211B]">
@@ -310,7 +310,7 @@ export const ProjectMediaSection: React.FC = () => {
             <button
               type="button"
               onClick={() => setVisibleLimit((prev) => prev + 12)}
-              className="px-5 py-2.5 rounded-lg bg-[#8B5E3C] hover:bg-[#704A2E] text-[#F5EFE3] text-xs sm:text-sm font-semibold transition shadow-2xs cursor-pointer"
+              className="px-5 py-2.5 rounded-lg bg-[#8B5E3C] hover:bg-[#704A2E] text-[#F5EFE3] text-xs sm:text-sm font-semibold transition shadow-sm cursor-pointer"
             >
               Load More Media ({Math.min(12, remainingCount)} of {remainingCount} remaining)
             </button>
@@ -339,6 +339,9 @@ export const ProjectMediaSection: React.FC = () => {
         {/* Embedded Player & Gallery Lightbox Modal */}
         {activeItem && (
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeItem.title}
             className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#2A211B]/85 backdrop-blur-md"
             onClick={() => setActiveItem(null)}
           >

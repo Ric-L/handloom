@@ -169,7 +169,7 @@ export default function TrackStatusDetailPage() {
       </div>
 
       {/* Main Summary & Progress Card */}
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden">
         <div className="bg-[#3B3028] text-[#F5EFE3] px-6 sm:px-8 py-6 border-b border-[#D9C5A3]/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#D9C5A3] block">
@@ -198,11 +198,12 @@ export default function TrackStatusDetailPage() {
                 <span className="font-mono text-xs font-bold text-[#F5EFE3]">{data.registration_no}</span>
                 <button
                   type="button"
+                  aria-label="Copy registration number"
                   onClick={copyRegNo}
                   title="Copy Registration Number"
                   className="text-[#D9C5A3] hover:text-white cursor-pointer"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-[#9BBF7A]" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? <Check className="w-3.5 h-3.5 text-[#9BBF7A]" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                 </button>
               </div>
             )}

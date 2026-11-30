@@ -1,7 +1,16 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getAdminApplication, approveApplication, rejectApplication, fetchAuthenticatedDocument } from "../../api";
+import {
+  getAdminApplication,
+  approveApplication,
+  rejectApplication,
+  fetchAuthenticatedDocument,
+} from "../../api";
 import { formatDate, statusBadgeColor } from "../../lib/utils";
+import AdminApproveModal from "./AdminApproveModal";
+import AdminRejectModal from "./AdminRejectModal";
+import AdminDocumentLightbox, { buildAdminDocumentsList } from "./AdminDocumentLightbox";
+import { Alert, Badge, Button, LoadingState, ErrorState } from "../ui";
 import {
   X,
   CheckCircle,
@@ -10,18 +19,12 @@ import {
   User,
   Shield,
   CreditCard,
-  Building2,
-  Calendar,
-  AlertCircle,
-  ExternalLink,
   Lock,
   Copy,
   Check,
-  MapPin,
   GraduationCap,
-  Sparkles,
-  Phone,
   Clock,
+  ExternalLink,
 } from "lucide-react";
 import { z } from "zod";
 
@@ -34,15 +37,6 @@ interface ApplicationReviewDrawerProps {
 const rejectSchema = z.object({
   reason: z.string().trim().min(10, "Rejection reason must be at least 10 characters long for audit compliance"),
 });
-
-const REJECTION_PRESETS = [
-  "Incomplete identity proof uploaded",
-  "Government ID details do not match applicant name or photo",
-  "Bank account details unverified or passbook copy illegible",
-  "Educational qualification certificate invalid or unreadable",
-  "Candidate residential address outside permissible training district",
-  "Duplicate registration detected under alternate mobile number",
-];
 
 export default function ApplicationReviewDrawer({
   applicationId,
@@ -97,6 +91,15 @@ export default function ApplicationReviewDrawer({
     };
   }, [previewDoc]);
 
+  useEffect(() => {
+    if (!applicationId || confirmApproveOpen || rejectModalOpen || previewDoc) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [applicationId, confirmApproveOpen, rejectModalOpen, previewDoc, onClose]);
+
   const { data: app, isLoading, error } = useQuery({
     queryKey: ["adminAppDetail", applicationId],
     queryFn: () => (applicationId ? getAdminApplication(applicationId) : null),
@@ -111,7 +114,7 @@ export default function ApplicationReviewDrawer({
       qc.invalidateQueries({ queryKey: ["adminApps"] });
       qc.invalidateQueries({ queryKey: ["adminMetrics"] });
       qc.invalidateQueries({ queryKey: ["adminAppDetail", applicationId] });
-      if (onActionComplete) onActionComplete();
+      onActionComplete?.();
     },
     onError: (err: any) => {
       setConfirmApproveOpen(false);
@@ -135,7 +138,7 @@ export default function ApplicationReviewDrawer({
       qc.invalidateQueries({ queryKey: ["adminApps"] });
       qc.invalidateQueries({ queryKey: ["adminMetrics"] });
       qc.invalidateQueries({ queryKey: ["adminAppDetail", applicationId] });
-      if (onActionComplete) onActionComplete();
+      onActionComplete?.();
     },
     onError: (err: any) => {
       setRejectError(err.response?.data?.error || "Failed to reject application.");
@@ -161,99 +164,102 @@ export default function ApplicationReviewDrawer({
   };
 
   const isCategoryLocked = app ? !app.is_approval_open || app.approved_count >= app.approval_limit : false;
-
-  const documentsList = [
-    { key: "photograph", label: "Passport Photograph", icon: "📷", type: "Photo ID" },
-    { key: "id_proof", label: "Government ID Proof", icon: "🪪", type: "Identity" },
-    { key: "address_proof", label: "Address Proof", icon: "🏡", type: "Residential" },
-    { key: "edu_cert", label: "Education Certificate", icon: "🎓", type: "Academic" },
-    { key: "bank_passbook", label: "Bank Passbook / Cancelled Cheque", icon: "🏦", type: "DBT Banking" },
-    { key: "category_disability_cert", label: "Social / Disability Certificate", icon: "📜", type: "Affirmative Action" },
-    { key: "signature_thumb", label: "Signature / Thumb Impression", icon: "✍️", type: "Attestation" },
-  ];
+  const documentsList = buildAdminDocumentsList(app);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-[#2A211B]/70 backdrop-blur-xs flex justify-end">
-      <div className="w-full max-w-3xl bg-white h-full shadow-2xl flex flex-col transform transition-all duration-300">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Candidate Admission Review Drawer"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 overflow-hidden bg-[#2A211B]/75 backdrop-blur-sm flex justify-end"
+    >
+      <div className="w-full max-w-3xl bg-white h-full shadow-2xl border-l border-[#D9C5A3] flex flex-col animate-modal-in">
         {/* Top Header */}
-        <div className="px-6 py-4 bg-[#2A211B] text-white flex items-center justify-between border-b border-slate-800">
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <span className="font-mono text-xs font-black bg-[#3B3028] border border-slate-700 px-2.5 py-1 rounded-lg text-primary-300 flex items-center gap-1.5">
+        <div className="px-6 py-4 bg-[#2A211B] text-[#F5EFE3] flex items-center justify-between border-b border-[#3B3028] shrink-0">
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-mono text-xs font-bold bg-[#3B3028] border border-[#D9C5A3]/30 px-2.5 py-1 rounded-lg text-[#D9C5A3] flex items-center gap-1.5">
                 {app?.registration_no || "LOADING..."}
                 {app?.registration_no && (
                   <button
+                    type="button"
                     onClick={() => handleCopy(app.registration_no)}
+                    aria-label="Copy registration number"
                     title="Copy Registration Number"
-                    className="hover:text-white transition"
+                    className="hover:text-[#F5EFE3] transition cursor-pointer"
                   >
-                    {copiedRegNo ? <Check className="w-3.5 h-3.5 text-sky-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedRegNo ? (
+                      <Check className="w-3.5 h-3.5 text-[#5C6B45]" aria-hidden="true" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
                   </button>
                 )}
               </span>
 
               {app && (
-                <span className={`px-3 py-0.5 rounded-full text-xs font-black tracking-wide ${statusBadgeColor(app.status)}`}>
+                <span className={`px-3 py-0.5 rounded-full text-xs ${statusBadgeColor(app.status)}`}>
                   {app.status}
                 </span>
               )}
             </div>
 
-            <div className="text-xs text-slate-400 flex items-center gap-2">
+            <div className="text-xs text-[#D9C5A3]/80 flex flex-wrap items-center gap-2">
               <span>Candidate Admission Dossier</span>
-              <span>•</span>
-              <span className="text-primary-400 font-semibold">{app?.category_code} {app?.category_title}</span>
+              <span aria-hidden="true">•</span>
+              <span className="text-[#F5EFE3] font-semibold">
+                {app?.category_code} {app?.category_title}
+              </span>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            aria-label="Close dossier drawer"
+            className="p-2 rounded-lg text-[#D9C5A3] hover:text-[#F5EFE3] hover:bg-[#3B3028] transition cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Action Error Banner */}
         {actionError && (
-          <div className="mx-6 mt-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-3 shadow-xs">
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-            <div className="font-medium leading-relaxed">{actionError}</div>
+          <div className="px-6 pt-4 shrink-0">
+            <Alert variant="error">{actionError}</Alert>
           </div>
         )}
 
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {isLoading && (
-            <div className="text-center py-24 text-slate-400 space-y-3">
-              <div className="animate-spin w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full mx-auto" />
-              <p className="text-xs font-bold text-[#6E5D50] uppercase tracking-wider">
-                Retrieving candidate verification dossier...
-              </p>
-            </div>
-          )}
+          {isLoading && <LoadingState message="Retrieving candidate verification dossier..." />}
 
           {error && (
-            <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-2xl">
-              Failed to load applicant dossier.
-            </div>
+            <ErrorState
+              title="Dossier Unavailable"
+              description="Failed to load applicant dossier. Please close and try again."
+              onRetry={onClose}
+            />
           )}
 
           {app && (
             <>
               {/* Category Quota Status Bar */}
               <div
-                className={`p-4.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                   isCategoryLocked
-                    ? "bg-rose-50/70 border-rose-200 text-rose-950"
+                    ? "bg-[#FDF2EE] border-[#C97B65]/60 text-[#632919]"
                     : "bg-[#FAF6EE] border-[#D9C5A3] text-[#3B3028]"
                 }`}
               >
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider opacity-75">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6E5D50]">
                     Target Trade Approval Quota
                   </div>
-                  <div className="font-black text-sm text-[#3B3028] mt-0.5">
+                  <div className="font-serif font-bold text-base text-[#3B3028] mt-0.5">
                     {app.category_code} — {app.category_title}
                   </div>
                 </div>
@@ -263,43 +269,43 @@ export default function ApplicationReviewDrawer({
                     Quota Allocation: <strong className="font-mono">{app.approved_count}</strong> / {app.approval_limit}
                   </div>
                   {isCategoryLocked ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-rose-800 bg-rose-200/90 px-2.5 py-0.5 rounded-full">
-                      <Lock className="w-3 h-3" /> QUOTA FULL (LOCKED)
-                    </span>
+                    <Badge variant="danger">
+                      <Lock className="w-3 h-3" aria-hidden="true" /> QUOTA FULL (LOCKED)
+                    </Badge>
                   ) : (
-                    <span className="text-[11px] font-extrabold text-[#734C30] bg-blue-200/90 px-2.5 py-0.5 rounded-full inline-block">
+                    <Badge variant="success">
                       {app.approval_limit - app.approved_count} seats remaining
-                    </span>
+                    </Badge>
                   )}
                 </div>
               </div>
 
               {/* Status Note if Rejected */}
               {app.status === "REJECTED" && (
-                <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-800 space-y-1">
-                  <span className="font-bold flex items-center gap-1.5">
-                    <XCircle className="w-4 h-4 text-rose-600" /> Administrative Rejection Reason (Logged for Audit):
-                  </span>
-                  <p className="font-mono text-[11px] bg-white p-2.5 rounded-xl border border-rose-200 text-rose-900 leading-relaxed">
+                <Alert variant="error" title="Administrative Rejection Reason (Audit Logged)">
+                  <p className="font-mono text-xs bg-white p-2.5 rounded-lg border border-[#C97B65]/40 text-[#632919] mt-1">
                     {app.rejection_reason}
                   </p>
-                </div>
+                </Alert>
               )}
 
               {/* Navigation Tabs inside Drawer */}
-              <div className="flex border-b border-[#D9C5A3] gap-6 text-xs font-bold">
+              <div role="tablist" aria-label="Dossier sections" className="flex border-b border-[#D9C5A3] gap-6 text-xs font-bold overflow-x-auto">
                 {[
                   { id: "profile", label: "Candidate Profile & Identity" },
                   { id: "banking", label: "DBT Bank Stipend Account" },
                   { id: "documents", label: "Document Verification Suite" },
-                ].map(tab => (
+                ].map((tab) => (
                   <button
                     key={tab.id}
-                    onClick={() => setActiveTab(tab.id as any)}
-                    className={`pb-2.5 transition relative cursor-pointer ${
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    onClick={() => setActiveTab(tab.id as "profile" | "banking" | "documents")}
+                    className={`pb-2.5 transition relative cursor-pointer whitespace-nowrap ${
                       activeTab === tab.id
-                        ? "text-primary-800 border-b-2 border-primary-700"
-                        : "text-slate-400 hover:text-slate-700"
+                        ? "text-[#8B5E3C] border-b-2 border-[#8B5E3C]"
+                        : "text-[#6E5D50] hover:text-[#3B3028]"
                     }`}
                   >
                     {tab.label}
@@ -311,67 +317,65 @@ export default function ApplicationReviewDrawer({
               {activeTab === "profile" && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Personal Information */}
-                    <div className="bg-[#FAF6EE] rounded-2xl p-4.5 border border-[#D9C5A3] space-y-3 text-xs">
-                      <div className="flex items-center gap-2 font-extrabold text-[#3B3028] text-xs uppercase tracking-wider pb-2 border-b border-[#D9C5A3]">
-                        <User className="w-4 h-4 text-primary-700" /> Personal Dossier
+                    <div className="bg-[#FAF6EE] rounded-xl p-4 border border-[#D9C5A3] space-y-3 text-xs">
+                      <div className="flex items-center gap-2 font-bold text-[#3B3028] text-xs uppercase tracking-wider pb-2 border-b border-[#D9C5A3]">
+                        <User className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                        <span>Personal Dossier</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between gap-2">
                         <span className="text-[#6E5D50]">Full Name</span>
-                        <span className="font-extrabold text-[#3B3028] text-sm">{app.full_name}</span>
+                        <span className="font-bold text-[#3B3028] text-right">{app.full_name}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between gap-2">
                         <span className="text-[#6E5D50]">Father / Guardian</span>
-                        <span className="font-bold text-[#3B3028]">{app.guardian_name}</span>
+                        <span className="font-bold text-[#3B3028] text-right">{app.guardian_name}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between gap-2">
                         <span className="text-[#6E5D50]">Date of Birth</span>
                         <span className="font-bold text-[#3B3028] font-mono">{app.dob}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between gap-2">
                         <span className="text-[#6E5D50]">Gender</span>
                         <span className="font-bold text-[#3B3028]">{app.gender}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between items-center gap-2">
                         <span className="text-[#6E5D50]">Social Category</span>
-                        <span className="font-black text-primary-800 bg-primary-100/80 px-2 py-0.5 rounded">
-                          {app.social_category}
-                        </span>
+                        <Badge variant="primary">{app.social_category}</Badge>
                       </div>
                     </div>
 
-                    {/* Identity Verification */}
-                    <div className="bg-[#FAF6EE] rounded-2xl p-4.5 border border-[#D9C5A3] space-y-3 text-xs">
-                      <div className="flex items-center gap-2 font-extrabold text-[#3B3028] text-xs uppercase tracking-wider pb-2 border-b border-[#D9C5A3]">
-                        <Shield className="w-4 h-4 text-primary-700" /> Government ID Verification
+                    <div className="bg-[#FAF6EE] rounded-xl p-4 border border-[#D9C5A3] space-y-3 text-xs">
+                      <div className="flex items-center gap-2 font-bold text-[#3B3028] text-xs uppercase tracking-wider pb-2 border-b border-[#D9C5A3]">
+                        <Shield className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                        <span>Government ID Verification</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between gap-2">
                         <span className="text-[#6E5D50]">Government ID Type</span>
                         <span className="font-bold text-[#3B3028]">{app.gov_id_type}</span>
                       </div>
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-center gap-2">
                         <span className="text-[#6E5D50]">ID Verification Last 4</span>
-                        <span className="font-mono font-black text-[#3B3028] bg-white border border-[#D9C5A3] px-2.5 py-1 rounded-lg">
+                        <span className="font-mono font-bold text-[#3B3028] bg-white border border-[#D9C5A3] px-2.5 py-0.5 rounded-md">
                           •••• {app.gov_id_last4}
                         </span>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#6E5D50]">District & State</span>
-                        <span className="font-bold text-[#3B3028]">{app.district_state_pin}</span>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#6E5D50]">District &amp; State</span>
+                        <span className="font-bold text-[#3B3028] text-right">{app.district_state_pin}</span>
                       </div>
                       <div>
                         <span className="text-[#6E5D50] block mb-1">Permanent Residential Address:</span>
-                        <p className="bg-white p-2.5 rounded-xl border border-[#D9C5A3] text-[#3B3028] leading-relaxed font-sans text-xs">
+                        <p className="bg-white p-2.5 rounded-lg border border-[#D9C5A3] text-[#3B3028] leading-relaxed text-xs">
                           {app.address_full}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Academic & Trade Qualifications */}
-                  <div className="bg-[#FAF6EE] rounded-2xl p-4.5 border border-[#D9C5A3] text-xs space-y-3">
-                    <div className="flex items-center gap-2 font-extrabold text-[#3B3028] text-xs uppercase tracking-wider pb-2 border-b border-[#D9C5A3]">
-                      <GraduationCap className="w-4 h-4 text-primary-700" /> Academic & Trade Profile
+                  <div className="bg-[#FAF6EE] rounded-xl p-4 border border-[#D9C5A3] text-xs space-y-3">
+                    <div className="flex items-center gap-2 font-bold text-[#3B3028] text-xs uppercase tracking-wider pb-2 border-b border-[#D9C5A3]">
+                      <GraduationCap className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                      <span>Academic &amp; Trade Profile</span>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       <div>
@@ -397,42 +401,41 @@ export default function ApplicationReviewDrawer({
 
               {/* Tab 2: DBT Stipend Banking */}
               {activeTab === "banking" && (
-                <div className="bg-[#FAF6EE] rounded-2xl p-6 border border-[#D9C5A3] space-y-4 text-xs">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#D9C5A3]">
-                    <div className="flex items-center gap-2 font-extrabold text-[#3B3028] text-sm">
-                      <CreditCard className="w-5 h-5 text-primary-700" /> DBT Stipend Disbursement Account
+                <div className="bg-[#FAF6EE] rounded-xl p-5 sm:p-6 border border-[#D9C5A3] space-y-4 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D9C5A3]">
+                    <div className="flex items-center gap-2 font-bold text-[#3B3028] text-sm">
+                      <CreditCard className="w-5 h-5 text-[#8B5E3C]" aria-hidden="true" />
+                      <span>DBT Stipend Disbursement Account</span>
                     </div>
-                    <span className="text-[11px] font-bold text-[#8B5E3C] bg-[#EFE6D5] px-2.5 py-0.5 rounded-full border border-[#D9C5A3]">
-                      ✓ Direct Benefit Transfer Eligible
-                    </span>
+                    <Badge variant="success">Direct Benefit Transfer Eligible</Badge>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
                       <span className="text-[#6E5D50] text-[11px] block">Bank Account Holder</span>
-                      <span className="font-extrabold text-[#3B3028] text-sm">{app.bank_holder_name || app.full_name}</span>
+                      <span className="font-bold text-[#3B3028] text-sm">{app.bank_holder_name || app.full_name}</span>
                     </div>
 
                     <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
-                      <span className="text-[#6E5D50] text-[11px] block">Bank Name & Branch</span>
-                      <span className="font-extrabold text-[#3B3028] text-sm">{app.bank_name_branch || "State Bank of India"}</span>
+                      <span className="text-[#6E5D50] text-[11px] block">Bank Name &amp; Branch</span>
+                      <span className="font-bold text-[#3B3028] text-sm">{app.bank_name_branch || "Not specified"}</span>
                     </div>
 
                     <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
                       <span className="text-[#6E5D50] text-[11px] block">Bank Account Number</span>
-                      <span className="font-mono font-black text-[#3B3028] text-sm">
+                      <span className="font-mono font-bold text-[#3B3028] text-sm">
                         {app.account_number ? `•••• •••• ${app.account_number.slice(-4)}` : "Verified On File"}
                       </span>
                     </div>
 
                     <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
                       <span className="text-[#6E5D50] text-[11px] block">Bank IFSC Code</span>
-                      <span className="font-mono font-black text-primary-800 text-sm">{app.ifsc_code || "SBIN0001234"}</span>
+                      <span className="font-mono font-bold text-[#8B5E3C] text-sm">{app.ifsc_code || "—"}</span>
                     </div>
                   </div>
 
                   <p className="text-[11px] text-[#6E5D50] leading-relaxed">
-                    Stipend payments will be routed directly via PFMS (Public Financial Management System) to this account following admission approval.
+                    Stipend payments are routed via PFMS (Public Financial Management System) following admission approval.
                   </p>
                 </div>
               )}
@@ -440,41 +443,45 @@ export default function ApplicationReviewDrawer({
               {/* Tab 3: Document Verification Suite */}
               {activeTab === "documents" && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-[#D9C5A3] text-xs">
-                    <div className="font-extrabold text-[#3B3028] flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-primary-700" /> 7 Mandatory Verification Documents
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#D9C5A3] text-xs">
+                    <div className="font-bold text-[#3B3028] flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                      <span>{documentsList.length} Verification Documents</span>
                     </div>
                     <span className="text-[#6E5D50] font-mono text-[11px]">Formats: JPG, PNG, WEBP, PDF &lt; 5MB</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {documentsList.map(doc => {
+                    {documentsList.map((doc) => {
                       const docUrl = app.documents?.[doc.key];
                       return (
                         <div
                           key={doc.key}
-                          className="bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl p-3.5 flex items-center justify-between hover:border-primary-400 hover:bg-white transition"
+                          className="bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl p-3.5 flex items-center justify-between gap-2"
                         >
-                          <div className="flex items-center gap-3">
-                            <span className="text-2xl">{doc.icon}</span>
-                            <div>
-                              <div className="text-xs font-bold text-[#3B3028]">{doc.label}</div>
-                              <span className={`text-[10px] font-bold ${docUrl ? "text-[#8B5E3C]" : "text-slate-400"}`}>
-                                {docUrl ? "✓ Uploaded & Verified" : "Not Uploaded"}
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="text-2xl shrink-0" aria-hidden="true">
+                              {doc.icon}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-[#3B3028] truncate">{doc.label}</div>
+                              <span className={`text-[11px] font-semibold ${docUrl ? "text-[#5C6B45]" : "text-[#8D7B6D]"}`}>
+                                {docUrl ? "Uploaded & Ready" : "Not Uploaded"}
                               </span>
                             </div>
                           </div>
 
                           {docUrl ? (
-                            <button
-                              type="button"
+                            <Button
+                              variant="outline"
+                              size="sm"
                               onClick={() => openDocumentPreview(doc.label, docUrl)}
-                              className="p-1.5 text-xs font-bold text-primary-800 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200 transition flex items-center gap-1 cursor-pointer"
                             >
-                              <ExternalLink className="w-3.5 h-3.5" /> View
-                            </button>
+                              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>View</span>
+                            </Button>
                           ) : (
-                            <span className="text-[11px] font-semibold text-slate-400 px-2">Missing</span>
+                            <Badge variant="neutral">Missing</Badge>
                           )}
                         </div>
                       );
@@ -484,13 +491,14 @@ export default function ApplicationReviewDrawer({
               )}
 
               {/* Audit Meta */}
-              <div className="text-[11px] text-slate-400 flex items-center justify-between pt-3 border-t border-[#D9C5A3]">
+              <div className="text-[11px] text-[#6E5D50] flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E9DEC8]">
                 <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" /> Submitted: {formatDate(app.submitted_at)}
+                  <Clock className="w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
+                  Submitted: {formatDate(app.submitted_at)}
                 </span>
                 {app.reviewed_at && (
                   <span>
-                    Reviewed by Admin: <strong className="text-[#6E5D50]">{formatDate(app.reviewed_at)}</strong>
+                    Reviewed by Admin: <strong className="text-[#3B3028]">{formatDate(app.reviewed_at)}</strong>
                   </span>
                 )}
               </div>
@@ -500,225 +508,82 @@ export default function ApplicationReviewDrawer({
 
         {/* Footer Moderation Actions */}
         {app && (
-          <div className="px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] flex items-center justify-between gap-4">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-[#6E5D50] hover:bg-slate-200 rounded-xl transition cursor-pointer"
-            >
+          <div className="px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <Button variant="ghost" size="sm" onClick={onClose}>
               Close Dossier
-            </button>
+            </Button>
 
             {app.status === "PENDING" ? (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
+                  variant="danger-outline"
+                  size="sm"
                   onClick={() => {
                     setRejectError("");
                     setRejectReason("");
                     setRejectModalOpen(true);
                   }}
-                  className="px-4 py-2.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 >
-                  <XCircle className="w-4 h-4" /> Reject with Reason
-                </button>
+                  <XCircle className="w-4 h-4" aria-hidden="true" />
+                  <span>Reject with Reason</span>
+                </Button>
 
                 {isCategoryLocked ? (
-                  <button
-                    disabled
-                    className="px-5 py-2.5 text-xs font-bold text-slate-400 bg-slate-200 border border-[#D9C5A3] rounded-xl flex items-center gap-1.5 cursor-not-allowed"
-                    title="Category quota reached. No approvals permitted."
-                  >
-                    <Lock className="w-4 h-4" /> Quota Full (Locked)
-                  </button>
+                  <Button variant="outline" size="sm" disabled title="Category quota reached. No approvals permitted.">
+                    <Lock className="w-4 h-4" aria-hidden="true" />
+                    <span>Quota Full (Locked)</span>
+                  </Button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmApproveOpen(true)}
-                    className="px-6 py-2.5 text-xs font-extrabold text-white bg-gradient-to-r from-[#8B5E3C] via-blue-800 to-[#5C6B45] hover:from-[#8B5E3C] hover:to-[#5C6B45] rounded-xl transition shadow-md  flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <CheckCircle className="w-4 h-4" /> Approve Candidate
-                  </button>
+                  <Button variant="accent" size="sm" onClick={() => setConfirmApproveOpen(true)}>
+                    <CheckCircle className="w-4 h-4" aria-hidden="true" />
+                    <span>Approve Candidate</span>
+                  </Button>
                 )}
               </div>
             ) : (
-              <span className="text-xs font-extrabold text-[#6E5D50] uppercase tracking-wider">
-                Action Completed: Application is {app.status}
-              </span>
+              <Badge variant="neutral">Action Completed: {app.status}</Badge>
             )}
           </div>
         )}
       </div>
 
-      {/* Confirmation Modal for Approval */}
-      {confirmApproveOpen && app && (
-        <div className="fixed inset-0 z-60 bg-[#2A211B]/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-5 border border-[#D9C5A3]">
-            <div className="flex items-center gap-3 text-[#8B5E3C]">
-              <div className="w-10 h-10 rounded-2xl bg-[#EFE6D5] flex items-center justify-center">
-                <CheckCircle className="w-6 h-6 text-[#8B5E3C]" />
-              </div>
-              <h3 className="text-lg font-black text-[#3B3028] tracking-tight">Confirm Candidate Approval</h3>
-            </div>
+      {/* Shared Modals */}
+      {app && (
+        <>
+          <AdminApproveModal
+            isOpen={confirmApproveOpen}
+            onClose={() => setConfirmApproveOpen(false)}
+            candidateName={app.full_name}
+            categoryCode={app.category_code}
+            categoryTitle={app.category_title}
+            approvedCount={app.approved_count}
+            approvalLimit={app.approval_limit}
+            isPending={approveMutation.isPending}
+            onConfirm={() => approveMutation.mutate(app.id)}
+          />
 
-            <p className="text-xs text-[#6E5D50] leading-relaxed">
-              Are you sure you want to approve candidate <strong>{app.full_name}</strong> for trade{" "}
-              <strong>
-                {app.category_code} ({app.category_title})
-              </strong>
-              ?
-            </p>
-
-            <div className="bg-[#FAF6EE] border border-[#D9C5A3] p-4 rounded-2xl text-xs text-[#3B3028] space-y-1.5 font-medium">
-              <div>
-                Current Approvals: <strong>{app.approved_count}</strong> / {app.approval_limit}
-              </div>
-              <div>
-                Will increment to <strong>{app.approved_count + 1}</strong>
-                {app.approved_count + 1 === app.approval_limit && (
-                  <span className="text-rose-600 font-bold block mt-1">
-                    ⚠️ Warning: This approval will allocate the FINAL available seat and automatically lock further approvals for this category.
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => setConfirmApproveOpen(false)}
-                className="px-4 py-2 text-xs font-bold text-[#6E5D50] hover:bg-[#EDE3D2] rounded-xl transition cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => approveMutation.mutate(app.id)}
-                disabled={approveMutation.isPending}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-gradient-to-r from-[#8B5E3C] via-blue-800 to-[#5C6B45] hover:from-[#8B5E3C] hover:to-[#5C6B45] rounded-xl transition disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-md "
-              >
-                {approveMutation.isPending ? "Executing Atomic Quota Guard..." : "Confirm & Approve"}
-              </button>
-            </div>
-          </div>
-        </div>
+          <AdminRejectModal
+            isOpen={rejectModalOpen}
+            onClose={() => setRejectModalOpen(false)}
+            candidateName={app.full_name}
+            rejectReason={rejectReason}
+            onReasonChange={(val) => {
+              setRejectReason(val);
+              setRejectError("");
+            }}
+            rejectError={rejectError}
+            isPending={rejectMutation.isPending}
+            onConfirm={handleConfirmReject}
+          />
+        </>
       )}
 
-      {/* Rejection Modal with Presets & Audit Requirement */}
-      {rejectModalOpen && app && (
-        <div className="fixed inset-0 z-60 bg-[#2A211B]/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5 border border-[#D9C5A3]">
-            <div className="flex items-center justify-between pb-3 border-b border-[#D9C5A3]">
-              <div className="flex items-center gap-2.5 text-rose-700">
-                <XCircle className="w-6 h-6" />
-                <h3 className="text-base font-black text-[#3B3028] tracking-tight">Reject Application with Reason</h3>
-              </div>
-              <button onClick={() => setRejectModalOpen(false)} className="text-slate-400 hover:text-[#6E5D50]">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <p className="text-xs text-[#6E5D50] leading-relaxed">
-              Admission policy requires a documented reason for rejecting candidate{" "}
-              <strong>{app.full_name}</strong> (Min 10 characters). This will be recorded in audit logs and visible to the applicant.
-            </p>
-
-            {/* Presets */}
-            <div>
-              <label className="block text-[11px] font-bold text-[#6E5D50] uppercase tracking-wider mb-2">
-                Fast Administrative Presets:
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {REJECTION_PRESETS.map((preset, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setRejectReason(preset)}
-                    className="text-[11px] bg-[#FAF6EE] hover:bg-rose-50 hover:text-rose-800 hover:border-rose-300 border border-[#D9C5A3] text-slate-700 px-3 py-1.5 rounded-lg transition text-left cursor-pointer font-medium"
-                  >
-                    + {preset}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Reason Textarea */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Mandatory Rejection Reason *
-              </label>
-              <textarea
-                value={rejectReason}
-                onChange={e => {
-                  setRejectReason(e.target.value);
-                  setRejectError("");
-                }}
-                rows={3}
-                placeholder="Enter specific audit remarks for rejection..."
-                className={`w-full p-3.5 border rounded-2xl text-xs focus:outline-none focus:ring-2 focus:ring-rose-500 transition font-medium ${
-                  rejectError ? "border-rose-500 ring-1 ring-rose-500" : "border-[#D9C5A3]"
-                }`}
-              />
-              <div className="flex justify-between items-center mt-1.5 text-[11px]">
-                <span className={rejectReason.trim().length < 10 ? "text-amber-600 font-bold" : "text-[#8B5E3C] font-bold"}>
-                  {rejectReason.trim().length} / 10 characters minimum
-                </span>
-                {rejectError && <span className="text-rose-600 font-bold">{rejectError}</span>}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                onClick={() => setRejectModalOpen(false)}
-                className="px-4 py-2 text-xs font-bold text-[#6E5D50] hover:bg-[#EDE3D2] rounded-xl transition cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmReject}
-                disabled={rejectMutation.isPending || rejectReason.trim().length < 10}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition disabled:opacity-50 cursor-pointer shadow-md shadow-rose-700/20"
-              >
-                {rejectMutation.isPending ? "Logging Rejection..." : "Submit Rejection"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Document Lightbox Modal */}
-      {previewDoc && (
-        <div className="fixed inset-0 z-70 bg-[#2A211B]/85 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-5 shadow-2xl space-y-4">
-            <div className="flex justify-between items-center border-b border-[#D9C5A3] pb-3">
-              <h4 className="font-extrabold text-sm text-[#3B3028]">{previewDoc.title}</h4>
-              <button onClick={closePreview} className="text-slate-400 hover:text-slate-700 cursor-pointer">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="h-96 bg-[#FAF6EE] rounded-2xl overflow-hidden flex items-center justify-center border border-[#D9C5A3]">
-              {previewLoading ? (
-                <div className="text-xs font-semibold text-[#6E5D50]">Decrypting &amp; loading document...</div>
-              ) : previewError ? (
-                <div className="text-xs font-semibold text-rose-700 px-4 text-center">{previewError}</div>
-              ) : previewDoc.mimeType === "application/pdf" ? (
-                <iframe src={previewDoc.url} title={previewDoc.title} className="w-full h-full border-0" />
-              ) : (
-                <img
-                  src={previewDoc.url}
-                  alt={previewDoc.title}
-                  className="max-h-full max-w-full object-contain"
-                />
-              )}
-            </div>
-            <div className="text-right">
-              <button
-                onClick={closePreview}
-                className="px-4 py-2 text-xs font-bold text-slate-700 bg-[#FAF6EE] hover:bg-slate-200 rounded-xl cursor-pointer"
-              >
-                Close Preview
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AdminDocumentLightbox
+        previewDoc={previewDoc}
+        loading={previewLoading}
+        error={previewError}
+        onClose={closePreview}
+      />
     </div>
   );
 }

@@ -191,7 +191,7 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
     }`;
 
   return (
-    <div className="bg-white border border-[#D9C5A3] rounded-2xl p-6 sm:p-8 shadow-2xs space-y-6">
+    <div className="bg-white border border-[#D9C5A3] rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#E9DEC8] pb-4">
         <div>
@@ -323,10 +323,11 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#3B3028] mb-1.5">
+              <label htmlFor="prof-mobile" className="block text-xs font-semibold text-[#3B3028] mb-1.5">
                 Phone Number <span className="text-[11px] font-normal text-[#6E5D50]">(Login ID)</span>
               </label>
               <input
+                id="prof-mobile"
                 type="text"
                 disabled
                 value={user?.mobile_number || ""}

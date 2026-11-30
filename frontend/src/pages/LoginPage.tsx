@@ -64,7 +64,7 @@ export default function LoginPage() {
       } else {
         setError(
           serverMsg ||
-            "The mobile number or password you entered is incorrect. Please check and try again."
+          "The mobile number or password you entered is incorrect. Please check and try again."
         );
       }
     } finally {
@@ -181,11 +181,10 @@ export default function LoginPage() {
                   aria-invalid={!!fieldErrors.mobile}
                   aria-describedby={fieldErrors.mobile ? "login-mobile-error" : undefined}
                   placeholder="Enter 10-digit phone number"
-                  className={`w-full pl-10 pr-4 py-3 text-sm bg-[#FAF6EE] border rounded-lg focus:bg-white focus:outline-none focus:ring-2 text-[#3B3028] placeholder-[#8D7B6D] transition ${
-                    fieldErrors.mobile
+                  className={`w-full pl-10 pr-4 py-3 text-sm bg-[#FAF6EE] border rounded-lg focus:bg-white focus:outline-none focus:ring-2 text-[#3B3028] placeholder-[#8D7B6D] transition ${fieldErrors.mobile
                       ? "border-[#A9442A] focus:ring-[#A9442A]/30"
                       : "border-[#D9C5A3] focus:border-[#8B5E3C] focus:ring-[#8B5E3C]/25"
-                  }`}
+                    }`}
                 />
               </div>
               {fieldErrors.mobile && (
@@ -213,11 +212,10 @@ export default function LoginPage() {
                   aria-invalid={!!fieldErrors.password}
                   aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
                   placeholder="Enter your password"
-                  className={`w-full pl-10 pr-11 py-3 text-sm bg-[#FAF6EE] border rounded-lg focus:bg-white focus:outline-none focus:ring-2 text-[#3B3028] placeholder-[#8D7B6D] transition ${
-                    fieldErrors.password
+                  className={`w-full pl-10 pr-11 py-3 text-sm bg-[#FAF6EE] border rounded-lg focus:bg-white focus:outline-none focus:ring-2 text-[#3B3028] placeholder-[#8D7B6D] transition ${fieldErrors.password
                       ? "border-[#A9442A] focus:ring-[#A9442A]/30"
                       : "border-[#D9C5A3] focus:border-[#8B5E3C] focus:ring-[#8B5E3C]/25"
-                  }`}
+                    }`}
                 />
                 <button
                   type="button"
@@ -238,7 +236,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold py-3.5 rounded-lg text-sm transition shadow-xs disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold py-3.5 rounded-lg text-sm transition shadow-sm disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
             >
               <span>{loading ? "Signing in..." : "Sign In to Candidate Portal"}</span>
               <ArrowRight className="w-4 h-4" />

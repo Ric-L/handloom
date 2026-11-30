@@ -230,7 +230,7 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => setTutorialOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] text-xs font-semibold border border-[#D9C5A3]/30 transition cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] text-xs font-semibold border border-[#D9C5A3]/30 transition cursor-pointer shadow-sm"
             >
               <HelpCircle className="w-4 h-4 shrink-0" />
               <span>{tutorialOpen ? "Hide Guide" : "Step-by-Step Guide"}</span>
@@ -610,7 +610,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full sm:w-auto px-8 py-3.5 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold rounded-lg text-sm transition shadow-xs disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-8 py-3.5 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold rounded-lg text-sm transition shadow-sm disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
             >
               <span>{loading ? "Creating Account..." : "Create Account & Continue"}</span>
               <ArrowRight className="w-4 h-4" />
