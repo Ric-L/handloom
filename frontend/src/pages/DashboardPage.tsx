@@ -7,6 +7,7 @@ import { LoadingState, ErrorState, Alert } from "../components/ui";
 import { Link, useSearchParams } from "react-router-dom";
 import CandidateWorkspaceShell from "../components/CandidateWorkspaceShell";
 import CandidateProfileCard from "../components/CandidateProfileCard";
+import HowToApplyVideoModal from "../components/HowToApplyVideoModal";
 import type { User } from "../types";
 import {
   FileText,
@@ -22,6 +23,7 @@ import {
   ShieldCheck,
   Clock,
   CheckCircle2,
+  PlayCircle,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -31,6 +33,7 @@ export default function DashboardPage() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [tutorialVideoOpen, setTutorialVideoOpen] = useState(false);
   const [profileUser, setProfileUser] = useState<User | null>(() => {
     try {
       const raw = localStorage.getItem("user");
@@ -180,13 +183,23 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <Link
-            to="/apply"
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold text-sm rounded-lg shadow-sm transition shrink-0"
-          >
-            <span>Start application</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTutorialVideoOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-3 bg-white hover:bg-[#FAF6EE] text-[#3B3028] border border-[#5C6B45]/40 font-semibold text-sm rounded-lg shadow-sm transition cursor-pointer"
+            >
+              <PlayCircle className="w-4 h-4 text-[#5C6B45]" aria-hidden="true" />
+              <span>Watch Tutorial</span>
+            </button>
+            <Link
+              to="/apply"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold text-sm rounded-lg shadow-sm transition"
+            >
+              <span>Start application</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
 
         {/* Quick Links Row */}
@@ -377,6 +390,11 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+
+      <HowToApplyVideoModal
+        isOpen={tutorialVideoOpen}
+        onClose={() => setTutorialVideoOpen(false)}
+      />
     </CandidateWorkspaceShell>
   );
 }
