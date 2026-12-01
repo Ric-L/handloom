@@ -14,6 +14,8 @@ type Config struct {
 	Port               string
 	UploadDir          string
 	AuditLogDir        string
+	SkynetUploadURL    string
+	SkynetUploadToken  string
 	AllowedOrigins     []string
 	AllowRenderOrigins bool
 	EnforceHTTPS       bool
@@ -44,6 +46,8 @@ func Load() *Config {
 		Port:               getEnv("PORT", "8080"),
 		UploadDir:          getEnv("UPLOAD_DIR", "./uploads"),
 		AuditLogDir:        getEnv("AUDIT_LOG_DIR", "./logs/audit"),
+		SkynetUploadURL:    getEnv("SKYNET_UPLOAD_URL", "https://skynet.codexp.in/api/v1/upload?project=mhhdcl-handloon"),
+		SkynetUploadToken:  os.Getenv("SKYNET_UPLOAD_TOKEN"),
 		AllowedOrigins:     parseAllowedOrigins(),
 		AllowRenderOrigins: isRender && !explicitFrontendConfigured,
 		EnforceHTTPS:       strings.EqualFold(os.Getenv("ENFORCE_HTTPS"), "true"),

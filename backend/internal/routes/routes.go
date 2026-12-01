@@ -32,7 +32,12 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 	// Handlers
 	authH := &handlers.AuthHandler{DB: pool, JWTSecret: cfg.JWTSecret, RateLimiter: loginRateLimiter}
 	catH := &handlers.CategoryHandler{DB: pool, JWTSecret: cfg.JWTSecret}
-	appH := &handlers.ApplicationHandler{DB: pool, UploadDir: cfg.UploadDir}
+	appH := &handlers.ApplicationHandler{
+		DB:                pool,
+		UploadDir:         cfg.UploadDir,
+		SkynetUploadURL:   cfg.SkynetUploadURL,
+		SkynetUploadToken: cfg.SkynetUploadToken,
+	}
 	adminH := &handlers.AdminHandler{DB: pool}
 
 	// Middleware with DB session validation and 3-minute idle timeout

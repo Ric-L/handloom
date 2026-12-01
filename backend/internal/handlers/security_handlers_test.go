@@ -341,6 +341,61 @@ func TestResetPasswordOnsiteValidation(t *testing.T) {
 	}
 }
 
+func TestUploadFileSkynetIntegration(t *testing.T) {
+	var gotAuth, gotProject, gotFilename string
+	mockSkynet := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		gotProject = r.URL.Query().Get("project")
+		_, fh, err := r.FormFile("file")
+		if err != nil {
+			t.Fatalf("expected multipart 'file' field: %v", err)
+		}
+		gotFilename = fh.Filename
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"result":"skynet-999.png","success":true}`))
+	}))
+	defer mockSkynet.Close()
+
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	h := &ApplicationHandler{
+		UploadDir:         t.TempDir(),
+		SkynetUploadURL:   mockSkynet.URL + "/api/v1/upload?project=mhhdcl-handloon",
+		SkynetUploadToken: "test-skynet-token",
+	}
+	r.POST("/upload", h.UploadFile)
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, err := mw.CreateFormFile("file", "sample.png")
+	if err != nil {
+		t.Fatalf("CreateFormFile: %v", err)
+	}
+	// Valid 1x1 PNG header + bytes
+	_, _ = fw.Write([]byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4"))
+	_ = mw.Close()
+
+	req := httptest.NewRequest(http.MethodPost, "/upload", &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d (%s)", w.Code, w.Body.String())
+	}
+	if gotAuth != "test-skynet-token" || gotProject != "mhhdcl-handloon" || gotFilename != "sample.png" {
+		t.Fatalf("unexpected Skynet request: auth=%q project=%q filename=%q", gotAuth, gotProject, gotFilename)
+	}
+
+	var resp map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("json.Unmarshal: %v", err)
+	}
+	if resp["url"] != "/uploads/skynet-999.png" {
+		t.Fatalf("expected url /uploads/skynet-999.png, got %v", resp["url"])
+	}
+}
+
 func TestValidateMandatoryGovIDAndBank(t *testing.T) {
 	validBase := func() SubmitApplicationPayload {
 		return SubmitApplicationPayload{

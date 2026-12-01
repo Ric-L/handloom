@@ -1,10 +1,14 @@
 package handlers
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -21,8 +25,58 @@ import (
 )
 
 type ApplicationHandler struct {
-	DB        *pgxpool.Pool
-	UploadDir string
+	DB                *pgxpool.Pool
+	UploadDir         string
+	SkynetUploadURL   string
+	SkynetUploadToken string
+}
+
+func uploadToSkynet(ctx context.Context, uploadURL, token string, fileHeader *multipart.FileHeader) (string, error) {
+	f, err := fileHeader.Open()
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("file", filepath.Base(fileHeader.Filename))
+	if err != nil {
+		return "", err
+	}
+	if _, err := io.Copy(part, f); err != nil {
+		return "", err
+	}
+	if err := writer.Close(); err != nil {
+		return "", err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uploadURL, &body)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	req.Header.Set("Authorization", token)
+
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	var parsed struct {
+		Result  string `json:"result"`
+		Success bool   `json:"success"`
+		Error   string `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return "", fmt.Errorf("skynet decode error (status %d): %w", resp.StatusCode, err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 || !parsed.Success || parsed.Result == "" {
+		return "", fmt.Errorf("skynet upload failed (status %d): %s", resp.StatusCode, parsed.Error)
+	}
+	return parsed.Result, nil
 }
 
 func generateRegistrationNo(categoryCode string) string {
@@ -759,14 +813,29 @@ func (h *ApplicationHandler) UploadFile(c *gin.Context) {
 		return
 	}
 
-	// 4. Safe filename: full random UUID (128-bit entropy), clean extension, prevent directory traversal
+	// 4. Safe filename: use Skynet result when configured, otherwise random UUID + clean extension
 	cleanExt := filepath.Clean(ext)
 	safeName := fmt.Sprintf("%s%s", strings.ReplaceAll(uuid.New().String(), "-", ""), cleanExt)
-	dstPath := filepath.Join(uploadDir, safeName)
 
+	if h.SkynetUploadToken != "" {
+		uploadURL := h.SkynetUploadURL
+		if uploadURL == "" {
+			uploadURL = "https://skynet.codexp.in/api/v1/upload?project=mhhdcl-handloon"
+		}
+		skynetName, err := uploadToSkynet(c.Request.Context(), uploadURL, h.SkynetUploadToken, file)
+		if err != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"error": "Failed to upload file to remote storage"})
+			return
+		}
+		safeName = skynetName
+	}
+
+	dstPath := filepath.Join(uploadDir, safeName)
 	if err := c.SaveUploadedFile(file, dstPath); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save file"})
-		return
+		if h.SkynetUploadToken == "" {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save file"})
+			return
+		}
 	}
 
 	userID := c.GetString("user_id")
