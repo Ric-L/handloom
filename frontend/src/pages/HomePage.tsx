@@ -200,55 +200,6 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-
-        {/* 4-Column Hairline Facts Strip */}
-        <div className="bg-[#FAF6EE] border-t border-[#D9C5A3]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D9C5A3]">
-              <div className="py-6 sm:px-5 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full border border-[#D9C5A3] bg-white flex items-center justify-center text-[#5C6B45] shrink-0">
-                  <Users className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="font-serif text-xl sm:text-2xl text-[#3B3028]">14–45 years</div>
-                  <div className="text-xs text-[#6E5D50]">Eligible age range</div>
-                </div>
-              </div>
-
-              <div className="py-6 sm:px-5 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full border border-[#D9C5A3] bg-white flex items-center justify-center text-[#8B5E3C] shrink-0">
-                  <BookOpen className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="font-serif text-xl sm:text-2xl text-[#3B3028]">
-                    {String(categories?.length ?? 9).padStart(2, "0")} trades
-                  </div>
-                  <div className="text-xs text-[#6E5D50]">Craft training disciplines</div>
-                </div>
-              </div>
-
-              <div className="py-6 sm:px-5 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full border border-[#D9C5A3] bg-white flex items-center justify-center text-[#5C6B45] shrink-0">
-                  <MapPin className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="font-serif text-xl sm:text-2xl text-[#3B3028]">All districts</div>
-                  <div className="text-xs text-[#6E5D50]">Applicants across Manipur</div>
-                </div>
-              </div>
-
-              <div className="py-6 sm:px-5 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full border border-[#D9C5A3] bg-white flex items-center justify-center text-[#8B5E3C] shrink-0">
-                  <Award className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="font-serif text-xl sm:text-2xl text-[#3B3028]">Free + Stipend</div>
-                  <div className="text-xs text-[#6E5D50]">Residential &amp; NSQF support</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* 5. Connected Architectural Matrix: Training Trades */}
@@ -425,30 +376,6 @@ export default function HomePage() {
                     </h3>
                     <p className="text-xs sm:text-sm text-[#D9C5A3]/90 mt-1 leading-relaxed">
                       Notified minority communities and ST / SC / OBC categories, with 33% seats reserved for women and 3% for PwDs.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="py-4 sm:py-5 flex items-start gap-4">
-                  <div className="w-7 h-7 rounded-full bg-[#5C6B45]/25 border border-[#D9C5A3]/30 text-[#D9C5A3] flex items-center justify-center shrink-0 mt-0.5">
-                    <CheckCircle2 className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base text-[#F5EFE3]">Aadhaar-linked bank account</h3>
-                    <p className="text-xs sm:text-sm text-[#D9C5A3]/90 mt-1 leading-relaxed">
-                      Required for monthly training stipend disbursement (up to ₹3,000/month + residential support) with 70% attendance.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="py-4 sm:py-5 flex items-start gap-4">
-                  <div className="w-7 h-7 rounded-full bg-[#5C6B45]/25 border border-[#D9C5A3]/30 text-[#D9C5A3] flex items-center justify-center shrink-0 mt-0.5">
-                    <CheckCircle2 className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base text-[#F5EFE3]">Job-role &amp; document readiness</h3>
-                    <p className="text-xs sm:text-sm text-[#D9C5A3]/90 mt-1 leading-relaxed">
-                      Education and community/ST/minority certificates are verified against the selected NSQF craft trade.
                     </p>
                   </div>
                 </div>

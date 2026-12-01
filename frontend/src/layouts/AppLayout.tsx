@@ -113,6 +113,10 @@ export default function AppLayout() {
       setTrackModalOpen(true);
       return;
     }
+    if (to === "/") {
+      window.scrollTo({ top: 0, behavior: location.pathname === "/" ? "smooth" : "auto" });
+      return;
+    }
     if (to.startsWith("/#")) {
       const hash = to.replace("/", "");
       if (location.pathname !== "/") {
@@ -183,7 +187,14 @@ export default function AppLayout() {
         }`}
       >
         <div className={`${shellWidthCls} h-16 sm:h-[72px] flex items-center justify-between gap-4`}>
-          <Link to="/" className="flex items-center gap-3 shrink-0">
+          <Link
+            to="/"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              window.scrollTo({ top: 0, behavior: location.pathname === "/" ? "smooth" : "auto" });
+            }}
+            className="flex items-center gap-3 shrink-0"
+          >
             <img
               src="/mhhdcl-logo.png"
               alt="Manipur Handloom and Handicrafts Development Corporation Ltd."
