@@ -48,6 +48,7 @@ function captureCsrfFromResponse(response: any) {
 const CSRF_EXEMPT_PATHS = [
   "/auth/login",
   "/auth/register",
+  "/auth/reset-password",
   "/auth/admin-login",
   "/admin/auth/login",
   "/auth/csrf-token",

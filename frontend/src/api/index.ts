@@ -62,6 +62,13 @@ export const updateProfile = (data: UpdateProfilePayload) =>
 export const login = (data: { mobile_number: string; password: string }) =>
   client.post<AuthResponse>("/auth/login", data).then(r => r.data);
 
+export const resetPasswordOnsite = (data: {
+  mobile_number: string;
+  dob: string;
+  father_name: string;
+  new_password: string;
+}) => client.post<{ message: string }>("/auth/reset-password", data).then(r => r.data);
+
 // Dedicated Admin Authentication
 export const adminLogin = (data: { mobile_number: string; password: string }) =>
   client.post<AuthResponse>("/auth/admin-login", data).then(r => r.data);

@@ -731,3 +731,86 @@ func (h *AuthHandler) clearAuthCookies(c *gin.Context) {
 	c.SetSameSite(sameSite)
 	c.SetCookie("auth_token", "", -1, "/", "", isSecure, true)
 }
+
+type ResetPasswordOnsiteRequest struct {
+	MobileNumber string `json:"mobile_number"`
+	DOB          string `json:"dob"`
+	FatherName   string `json:"father_name"`
+	NewPassword  string `json:"new_password"`
+}
+
+// ResetPasswordOnsite verifies a candidate via registered phone + DOB + father's name
+// and resets their password, revoking all active sessions.
+func (h *AuthHandler) ResetPasswordOnsite(c *gin.Context) {
+	var req ResetPasswordOnsiteRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		return
+	}
+
+	cleanMobile := strings.TrimSpace(req.MobileNumber)
+	cleanDOB := strings.TrimSpace(req.DOB)
+	cleanFather := sanitizeInputMax(req.FatherName, 150)
+
+	if len(cleanMobile) != 10 || strings.IndexFunc(cleanMobile, func(r rune) bool { return r < '0' || r > '9' }) != -1 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Please enter a valid 10-digit registered phone number."})
+		return
+	}
+	if _, err := time.Parse("2006-01-02", cleanDOB); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Please enter a valid Date of Birth."})
+		return
+	}
+	if len(cleanFather) < 2 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Please enter your father's name."})
+		return
+	}
+	if len(req.NewPassword) < 8 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "New password must be at least 8 characters long."})
+		return
+	}
+
+	ctx := c.Request.Context()
+	ip := c.ClientIP()
+
+	var userID string
+	err := h.DB.QueryRow(ctx, `
+		SELECT id
+		FROM users
+		WHERE mobile_number = $1
+		  AND role = 'APPLICANT'
+		  AND COALESCE(is_disabled, false) = false
+		  AND COALESCE(dob, '') = $2
+		  AND LOWER(TRIM(COALESCE(father_name, ''))) = LOWER(TRIM($3))
+	`, cleanMobile, cleanDOB, cleanFather).Scan(&userID)
+	if err != nil {
+		audit.Log(ctx, h.DB, nil, "ANONYMOUS", "PASSWORD_RESET_FAILED", nil, ip, nil, nil, map[string]any{
+			"mobile": cleanMobile,
+		}, "FAILURE")
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "Unable to verify your details. Please check your phone number, date of birth, and father's name.",
+		})
+		return
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to secure new password"})
+		return
+	}
+
+	if _, err := h.DB.Exec(ctx, `UPDATE users SET password_hash = $1 WHERE id = $2`, string(hash), userID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update password"})
+		return
+	}
+
+	// Revoke all active sessions for this user after password reset
+	_, _ = h.DB.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1`, userID)
+
+	audit.Log(ctx, h.DB, &userID, "APPLICANT", "PASSWORD_RESET_COMPLETED", &userID, ip, nil, nil, map[string]any{
+		"mobile": cleanMobile,
+	}, "SUCCESS")
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Your password has been reset successfully. Please sign in with your new password.",
+	})
+}

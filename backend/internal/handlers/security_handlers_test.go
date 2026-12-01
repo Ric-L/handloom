@@ -314,6 +314,33 @@ func TestValidateApplicantDOBRange(t *testing.T) {
 	}
 }
 
+func TestResetPasswordOnsiteValidation(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	h := &AuthHandler{}
+	r.POST("/auth/reset-password", h.ResetPasswordOnsite)
+
+	cases := []struct {
+		name    string
+		payload string
+	}{
+		{"bad mobile", `{"mobile_number":"123","dob":"2000-01-01","father_name":"Ibomcha","new_password":"Password123"}`},
+		{"bad dob", `{"mobile_number":"9876543210","dob":"01-01-2000","father_name":"Ibomcha","new_password":"Password123"}`},
+		{"missing father", `{"mobile_number":"9876543210","dob":"2000-01-01","father_name":"","new_password":"Password123"}`},
+		{"short password", `{"mobile_number":"9876543210","dob":"2000-01-01","father_name":"Ibomcha","new_password":"short"}`},
+	}
+
+	for _, tc := range cases {
+		req := httptest.NewRequest(http.MethodPost, "/auth/reset-password", strings.NewReader(tc.payload))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("%s: expected 400 Bad Request, got %d (%s)", tc.name, w.Code, w.Body.String())
+		}
+	}
+}
+
 func TestValidateMandatoryGovIDAndBank(t *testing.T) {
 	validBase := func() SubmitApplicationPayload {
 		return SubmitApplicationPayload{

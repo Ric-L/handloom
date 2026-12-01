@@ -25,6 +25,7 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 	// General Endpoint Rate Limiters (DoS & enumeration protection)
 	trackRateLimiter := middleware.NewEndpointRateLimiter(20, 1*time.Minute)
 	registerRateLimiter := middleware.NewEndpointRateLimiter(10, 15*time.Minute)
+	resetRateLimiter := middleware.NewEndpointRateLimiter(5, 15*time.Minute)
 	uploadRateLimiter := middleware.NewEndpointRateLimiter(30, 5*time.Minute)
 	submitRateLimiter := middleware.NewEndpointRateLimiter(10, 5*time.Minute)
 
@@ -51,6 +52,7 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 	// 2. Auth Endpoints (With Brute-force Login Rate Limiter)
 	v1.POST("/auth/register", registerRateLimiter.Middleware(), authH.Register)
 	v1.POST("/auth/login", loginRateLimiter.Middleware(), authH.Login)
+	v1.POST("/auth/reset-password", resetRateLimiter.Middleware(), authH.ResetPasswordOnsite)
 	v1.POST("/auth/admin-login", loginRateLimiter.Middleware(), authH.AdminLogin)
 	v1.POST("/admin/auth/login", loginRateLimiter.Middleware(), authH.AdminLogin)
 
