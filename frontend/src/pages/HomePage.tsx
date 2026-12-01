@@ -19,6 +19,7 @@ import {
   FileText,
   ArrowUpRight,
 } from "lucide-react";
+import { DocumentaryShowcase } from "../components/DocumentaryShowcase";
 import { ProjectMediaSection } from "../components/ProjectMediaSection";
 import { SearchInput, EmptyState, ErrorState } from "../components/ui";
 
@@ -89,10 +90,6 @@ export default function HomePage() {
                   alt="Manipur Handloom and Handicrafts Development Corporation Ltd."
                   className="h-12 sm:h-14 w-auto object-contain"
                 />
-              </div>
-              <div className="flex items-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#D9C5A3]">
-                <span className="w-6 h-[1px] bg-[#D9C5A3]" aria-hidden="true" />
-                <span>MHHDC · SKILLING &amp; TRAINING</span>
               </div>
             </div>
 
@@ -254,7 +251,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. Connected Architectural Matrix: Training Trades */}
+      {/* 5. Connected Architectural Matrix: Training Trades */}
       <section id="trades" className="scroll-mt-20 py-14 sm:py-16 bg-[#F5EFE3]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -292,11 +289,10 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setOpenOnly(!openOnly)}
-              className={`px-4 py-2.5 rounded-lg text-sm font-semibold border transition cursor-pointer whitespace-nowrap ${
-                openOnly
-                  ? "bg-[#5C6B45] text-[#F5EFE3] border-[#5C6B45]"
-                  : "bg-white text-[#3B3028] border-[#D9C5A3] hover:bg-[#EDE3D2]"
-              }`}
+              className={`px-4 py-2.5 rounded-lg text-sm font-semibold border transition cursor-pointer whitespace-nowrap ${openOnly
+                ? "bg-[#5C6B45] text-[#F5EFE3] border-[#5C6B45]"
+                : "bg-white text-[#3B3028] border-[#D9C5A3] hover:bg-[#EDE3D2]"
+                }`}
             >
               {openOnly ? "Showing: Open Trades Only" : "Show Open Trades Only"}
             </button>
@@ -521,8 +517,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* 7. Minimalist Mandatory Documents Checklist */}
       <section className="bg-[#EFE7D6] border-y border-[#D9C5A3] py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -578,6 +572,11 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      {/* <section className="h-40"></section> */}
+      {/* 7. Featured Documentary Showcase */}
+      <DocumentaryShowcase />
+
+      {/* 8. Minimalist Mandatory Documents Checklist */}
 
       {/* 9. MHHDCL Video & Media Archive & Stipend Benefits */}
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">

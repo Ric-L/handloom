@@ -33,6 +33,9 @@ function resolveApiBaseUrl(raw?: string): string {
 }
 
 export const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
+export const DOCUMENTARY_VIDEO_URL =
+  (import.meta.env.VITE_DOCUMENTARY_VIDEO_URL || "").trim() || "/mhhdcldocumentary.mp4";
+export const DOCUMENTARY_POSTER_URL = "/documentary-poster.jpg";
 export const MAX_FILE_SIZE_MB = 5;
 export const ALLOWED_FILE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
