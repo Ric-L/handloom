@@ -279,9 +279,6 @@ export default function DashboardPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#D9C5A3]">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-[#8B5E3C] bg-white px-2.5 py-0.5 rounded-md border border-[#D9C5A3]">
-                        {app.category_code || "COURSE"}
-                      </span>
                       <span className={`px-3 py-0.5 rounded-full text-xs ${statusBadgeColor(app.status)}`}>
                         {app.status === "PENDING"
                           ? "Under Review"

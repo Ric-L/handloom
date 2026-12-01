@@ -663,7 +663,7 @@ export default function ApplyPage() {
                           : "";
                     return (
                       <option key={cat.id} value={cat.id} disabled={isDisabled}>
-                        {cat.title} ({cat.code}){suffix}
+                        {cat.title}{suffix}
                       </option>
                     );
                   })}

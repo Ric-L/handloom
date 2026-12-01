@@ -134,9 +134,6 @@ export default function CategoriesPage() {
               <div>
                 <div className="flex items-start justify-between gap-2 mb-4">
                   <div className="space-y-1">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8B5E3C] block">
-                      {cat.code}
-                    </span>
                     <span
                       className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
                         cat.is_approval_open

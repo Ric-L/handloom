@@ -176,7 +176,6 @@ export default function TrackStatusDetailPage() {
               REGISTRATION STATUS &amp; SUMMARY
             </span>
             <h1 className="font-serif text-2xl sm:text-3xl text-[#F5EFE3]">
-              {data.category_code ? `${data.category_code} — ` : ""}
               {data.category}
             </h1>
             <p className="text-xs sm:text-sm text-[#D9C5A3]/90">
@@ -337,7 +336,7 @@ export default function TrackStatusDetailPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
               <DetailTile
                 label="Selected Training Trade"
-                value={`${data.category_code ? `${data.category_code} — ` : ""}${data.category}`}
+                value={data.category}
               />
               <DetailTile
                 label="Highest Qualification"

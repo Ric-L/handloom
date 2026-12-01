@@ -124,6 +124,15 @@ export default function HomePage() {
                 <span>Explore training trades</span>
                 <ArrowDown className="w-4 h-4 shrink-0" aria-hidden="true" />
               </button>
+
+              <button
+                type="button"
+                onClick={() => scrollToSection("#trainee-benefits")}
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-lg border border-[#D9C5A3]/50 text-[#F5EFE3] bg-[#2A211B]/45 hover:bg-[#2A211B]/70 font-medium text-sm transition cursor-pointer"
+              >
+                <span>Benefits</span>
+                <ArrowDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
             </div>
 
             <div className="pt-2 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#D9C5A3]">
@@ -278,9 +287,6 @@ export default function HomePage() {
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-4">
                       <div className="space-y-1.5">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8B5E3C] block">
-                          {cat.code}
-                        </span>
                         <span
                           className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${cat.is_approval_open
                             ? "bg-[#EEF2E7] text-[#3E492D] border border-[#5C6B45]/30"
@@ -509,7 +515,7 @@ export default function HomePage() {
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">
         <ProjectMediaSection />
 
-        <section className="bg-gradient-to-br from-[#2A211B] to-[#3B3028] text-[#F5EFE3] rounded-2xl p-6 sm:p-10 border border-[#D9C5A3]/25 shadow-sm">
+        <section id="trainee-benefits" className="scroll-mt-20 bg-gradient-to-br from-[#2A211B] to-[#3B3028] text-[#F5EFE3] rounded-2xl p-6 sm:p-10 border border-[#D9C5A3]/25 shadow-sm">
           <div className="text-center max-w-2xl mx-auto space-y-2 mb-8">
             <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D9C5A3]">
               TRAINEE BENEFITS

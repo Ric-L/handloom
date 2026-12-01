@@ -199,8 +199,8 @@ export default function RegistrationUpdatePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-[#E9DEC8] text-xs text-[#6E5D50]">
             <div>
-              <span className="block">Trade Code</span>
-              <strong className="font-mono text-[#3B3028]">{dossier.category_code || "—"}</strong>
+              <span className="block">Training Trade</span>
+              <strong className="text-[#3B3028]">{dossier.category_title || "—"}</strong>
             </div>
             <div>
               <span className="block">Registration Number</span>
