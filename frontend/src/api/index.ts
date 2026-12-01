@@ -1,5 +1,6 @@
 import client from "./client";
 import { API_BASE_URL } from "../lib/constants";
+import { queryClient } from "../lib/queryClient";
 import type {
   AuthResponse,
   User,
@@ -66,8 +67,10 @@ export const adminLogin = (data: { mobile_number: string; password: string }) =>
   client.post<AuthResponse>("/auth/admin-login", data).then(r => r.data);
 
 // Session Management & Invalidation
-export const logoutUser = () =>
-  client.post<{ message: string }>("/auth/logout").then(r => r.data).catch(() => ({ message: "Logged out" }));
+export const logoutUser = () => {
+  queryClient.clear();
+  return client.post<{ message: string }>("/auth/logout").then(r => r.data).catch(() => ({ message: "Logged out" }));
+};
 
 export const refreshSession = () =>
   client.post<{ message: string; expires_in: number }>("/auth/refresh-session").then(r => r.data);

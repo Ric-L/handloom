@@ -350,7 +350,7 @@ export const NotificationCentre: React.FC = () => {
                 Admission Context &amp; Terms
               </h4>
               <p className="text-xs leading-relaxed text-[#6E5D50]">
-                This admission circular is issued by Manipur Handloom &amp; Handicrafts Development Corporation Ltd. (MHHDC) for residential skill training programmes conducted under its allocated PM VIKAS Scheme quota. Training centres and applicants are advised to follow the details outlined in the notice PDF.
+                This admission circular is issued by Manipur Handloom &amp; Handicrafts Development Corporation Ltd. (MHHDC) for residential skill training programmes conducted under the PM VIKAS Scheme. Training centres and applicants are advised to follow the details outlined in the notice PDF.
               </p>
             </div>
 

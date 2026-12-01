@@ -24,7 +24,7 @@ const TEAM_MEMBERS: TeamMember[] = [
     photo: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
     experience: "Corporate & Craft Sector Leadership",
     email: "Paona Bazar Head Office • Tel: 0385-245 1495",
-    responsibilities: "Overall oversight of MHHDC skill training programmes, training centre partnerships, and strategic execution of allocated seats under the PM VIKAS Scheme.",
+    responsibilities: "Overall oversight of MHHDC skill training programmes, training centre partnerships, and strategic execution of training initiatives under the PM VIKAS Scheme.",
   },
   {
     id: "tm-02",
@@ -46,7 +46,7 @@ const TEAM_MEMBERS: TeamMember[] = [
     photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80",
     experience: "15 Years Academic & Enrolment Administration",
     email: "MHHDC Admissions Desk • Imphal 795001",
-    responsibilities: "Supervision of candidate eligibility scrutiny, quota allocations across 9 craft trades, and training centre allotment.",
+    responsibilities: "Supervision of candidate eligibility scrutiny, seat distribution across 9 craft trades, and training centre allotment.",
   },
   {
     id: "tm-04",

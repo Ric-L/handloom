@@ -68,6 +68,18 @@ type cleanProfileFields struct {
 
 const userProfileReturningCols = `id, mobile_number, email, full_name, father_name, mother_name, dob, country, state, district, address_line1, address_line2, address_line3, role, created_at`
 
+func validateApplicantDOBRange(parsedDOB time.Time) string {
+	now := time.Now()
+	age := now.Year() - parsedDOB.Year()
+	if now.Month() < parsedDOB.Month() || (now.Month() == parsedDOB.Month() && now.Day() < parsedDOB.Day()) {
+		age--
+	}
+	if age < 14 || age > 45 {
+		return "Applicants must be between 14 and 45 years old."
+	}
+	return ""
+}
+
 func validateAndCleanProfileFields(
 	fullName, fatherName, motherName, dob, email, country, state, district, addr1 string,
 	addr2, addr3 *string,
@@ -96,10 +108,8 @@ func validateAndCleanProfileFields(
 	} else if parsedDOB, err := time.Parse("2006-01-02", cleanDOB); err != nil {
 		fieldErrors["dob"] = "Please enter a valid calendar date of birth."
 	} else {
-		now := time.Now()
-		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-		if parsedDOB.Year() < 1940 || parsedDOB.After(today) {
-			fieldErrors["dob"] = "Date of birth must be between 1940 and today."
+		if msg := validateApplicantDOBRange(parsedDOB); msg != "" {
+			fieldErrors["dob"] = msg
 		}
 	}
 

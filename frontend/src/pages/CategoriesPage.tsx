@@ -75,7 +75,7 @@ export default function CategoriesPage() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2">
             <span className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-[#5C6B45] bg-[#EEF2E7] px-3 py-1 rounded-full border border-[#5C6B45]/30">
-              MHHDC Allocated Training Quota • PM VIKAS Scheme
+              MHHDC Skill Training Programmes • PM VIKAS Scheme
             </span>
             <h1 className="font-serif text-3xl sm:text-4xl text-[#3B3028] tracking-tight">
               Available Handloom &amp; Artisan Trades

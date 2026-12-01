@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { updateProfile } from "../api";
 import { DEFAULT_COUNTRY, DEFAULT_STATE, MANIPUR_DISTRICTS } from "../lib/constants";
 import DateOfBirthPicker from "./DateOfBirthPicker";
+import { validateEligibleDob } from "../lib/dob";
 import type { User } from "../types";
 import {
   Edit3,
@@ -113,8 +114,9 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
     if (form.mother_name.trim().length < 2) {
       errs.mother_name = "Mother's name is required (at least 2 characters).";
     }
-    if (!form.dob || !/^\d{4}-\d{2}-\d{2}$/.test(form.dob)) {
-      errs.dob = "Please select a valid Date of Birth.";
+    const dobErr = validateEligibleDob(form.dob);
+    if (dobErr) {
+      errs.dob = dobErr;
     }
     if (!form.email.trim()) {
       errs.email = "Email address is required.";
@@ -184,10 +186,9 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
   };
 
   const cls = (err?: string) =>
-    `w-full px-3.5 py-2.5 text-sm bg-[#FAF6EE] border rounded-lg focus:bg-white focus:outline-none focus:ring-2 text-[#3B3028] placeholder-[#8D7B6D] transition ${
-      err
-        ? "border-[#A9442A] focus:ring-[#A9442A]/30"
-        : "border-[#D9C5A3] focus:border-[#8B5E3C] focus:ring-[#8B5E3C]/25"
+    `w-full px-3.5 py-2.5 text-sm bg-[#FAF6EE] border rounded-lg focus:bg-white focus:outline-none focus:ring-2 text-[#3B3028] placeholder-[#8D7B6D] transition ${err
+      ? "border-[#A9442A] focus:ring-[#A9442A]/30"
+      : "border-[#D9C5A3] focus:border-[#8B5E3C] focus:ring-[#8B5E3C]/25"
     }`;
 
   return (

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { getAdminApplications, downloadAdminCSV, getCategories, getAdminMetrics } from "../../api";
 import { MANIPUR_DISTRICTS } from "../../lib/constants";
 import { formatDate, statusBadgeColor } from "../../lib/utils";
@@ -82,6 +82,7 @@ export default function AdminApplicationsPage() {
         district: districtQuery || undefined,
         search_query: searchQuery || undefined,
       }),
+    placeholderData: keepPreviousData,
   });
 
   const handleResetFilters = () => {

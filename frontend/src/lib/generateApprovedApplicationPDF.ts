@@ -58,7 +58,7 @@ export function generateApprovedApplicationPDF(app: ApprovedSlipData) {
   doc.setTextColor(slateDark[0], slateDark[1], slateDark[2]);
   doc.setFontSize(8.5);
   doc.setFont("helvetica", "bold");
-  doc.text("REGISTRATION & ADMISSION PORTAL • SKILL TRAINING UNDER PM VIKAS SCHEME QUOTA", pageWidth / 2, 22, { align: "center" });
+  doc.text("REGISTRATION & ADMISSION PORTAL • SKILL TRAINING UNDER PM VIKAS SCHEME", pageWidth / 2, 22, { align: "center" });
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);

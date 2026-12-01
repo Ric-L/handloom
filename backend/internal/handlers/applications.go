@@ -12,11 +12,12 @@ import (
 	"strings"
 	"time"
 
+	"handloom-portal/internal/audit"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"handloom-portal/internal/audit"
 )
 
 type ApplicationHandler struct {
@@ -298,6 +299,10 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Date of Birth format. Please use YYYY-MM-DD."})
 		return
 	}
+	if errMsg := validateApplicantDOBRange(parsedDOB); errMsg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
+		return
+	}
 
 	// Generate system tamper-proof registration number for administrators
 	regNo := generateRegistrationNo(catCode)
@@ -522,10 +527,10 @@ func (h *ApplicationHandler) MyApplications(c *gin.Context) {
 	for rows.Next() {
 		var (
 			id, regNo, uid, catCode, catTitle, fullName, guardianName, gender, socialCat, district, status string
-			catID                                                                                           int
-			dob                                                                                             time.Time
-			submittedAt                                                                                     time.Time
-			rejectionReason                                                                                 *string
+			catID                                                                                          int
+			dob                                                                                            time.Time
+			submittedAt                                                                                    time.Time
+			rejectionReason                                                                                *string
 		)
 
 		if err := rows.Scan(
@@ -599,13 +604,13 @@ func (h *ApplicationHandler) GetApprovedSlip(c *gin.Context) {
 
 	var (
 		id, regNo, appUserID, catCode, catTitle, fullName, guardian, gender, govIDType, govIDLast4 string
-		socialCat, addressFull, districtState, highestQual, occupation, trainingMode, status    string
-		catID                                                                                   int
-		dob, submittedAt                                                                        time.Time
-		altMobile, institutionName, prevTraining, preferredCentre                               *string
-		bankHolderName, bankNameBranch, accountNumber, ifscCode                                 *string
-		reviewedBy                                                                              *string
-		reviewedAt                                                                              *time.Time
+		socialCat, addressFull, districtState, highestQual, occupation, trainingMode, status       string
+		catID                                                                                      int
+		dob, submittedAt                                                                           time.Time
+		altMobile, institutionName, prevTraining, preferredCentre                                  *string
+		bankHolderName, bankNameBranch, accountNumber, ifscCode                                    *string
+		reviewedBy                                                                                 *string
+		reviewedAt                                                                                 *time.Time
 	)
 
 	err := h.DB.QueryRow(ctx, query, appID).Scan(
@@ -907,12 +912,12 @@ func (h *ApplicationHandler) GetApplicationDossier(c *gin.Context) {
 
 	var (
 		id, regNo, appUserID, catCode, catTitle, fullName, guardian, gender, govIDType, govIDLast4 string
-		socialCat, addressFull, districtState, highestQual, occupation, trainingMode, status    string
-		catID                                                                                   int
-		dob, submittedAt                                                                        time.Time
-		altMobile, institutionName, prevTraining, preferredCentre                               *string
-		bankHolderName, bankNameBranch, accountNumber, ifscCode, rejectionReason               *string
-		priorExpRaw, documentsRaw                                                               []byte
+		socialCat, addressFull, districtState, highestQual, occupation, trainingMode, status       string
+		catID                                                                                      int
+		dob, submittedAt                                                                           time.Time
+		altMobile, institutionName, prevTraining, preferredCentre                                  *string
+		bankHolderName, bankNameBranch, accountNumber, ifscCode, rejectionReason                   *string
+		priorExpRaw, documentsRaw                                                                  []byte
 	)
 
 	err := h.DB.QueryRow(ctx, query, appID).Scan(
@@ -1027,9 +1032,15 @@ func (h *ApplicationHandler) UpdateApplication(c *gin.Context) {
 	var parsedDOB *time.Time
 	if strings.TrimSpace(req.DOB) != "" {
 		t, err := time.Parse("2006-01-02", strings.TrimSpace(req.DOB))
-		if err == nil {
-			parsedDOB = &t
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Date of Birth format. Please use YYYY-MM-DD."})
+			return
 		}
+		if errMsg := validateApplicantDOBRange(t); errMsg != "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
+			return
+		}
+		parsedDOB = &t
 	}
 
 	// Preserve / merge documents

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"handloom-portal/internal/audit"
@@ -285,6 +286,31 @@ func TestUpdateProfileValidationFieldErrors(t *testing.T) {
 		if body.Errors[field] == "" {
 			t.Fatalf("expected field error for %q, got errors=%v", field, body.Errors)
 		}
+	}
+}
+
+func TestValidateApplicantDOBRange(t *testing.T) {
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+
+	tooYoung := today.AddDate(-13, 0, 0)
+	if msg := validateApplicantDOBRange(tooYoung); msg == "" {
+		t.Fatalf("expected error for 13-year-old DOB %s", tooYoung.Format("2006-01-02"))
+	}
+
+	minEligible := today.AddDate(-14, 0, 0)
+	if msg := validateApplicantDOBRange(minEligible); msg != "" {
+		t.Fatalf("expected 14-year-old DOB %s to be valid, got %q", minEligible.Format("2006-01-02"), msg)
+	}
+
+	maxEligible := today.AddDate(-45, 0, 0)
+	if msg := validateApplicantDOBRange(maxEligible); msg != "" {
+		t.Fatalf("expected 45-year-old DOB %s to be valid, got %q", maxEligible.Format("2006-01-02"), msg)
+	}
+
+	tooOld := today.AddDate(-46, 0, 0)
+	if msg := validateApplicantDOBRange(tooOld); msg == "" {
+		t.Fatalf("expected error for 46-year-old DOB %s", tooOld.Format("2006-01-02"))
 	}
 }
 

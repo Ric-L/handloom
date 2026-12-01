@@ -147,7 +147,7 @@ export default function HomePage() {
             <div className="text-sm font-semibold text-[#3B3028]">
               Residential handloom &amp; craft skill training admissions open
               <span className="block sm:inline sm:ml-2 text-xs font-normal text-[#6E5D50]">
-                Ref: MHHDC-122/HWT/2020 • Conducted under MHHDC&apos;s allocated quota
+                Ref: MHHDC-122/HWT/2020 • Conducted under the PM VIKAS Scheme
               </span>
             </div>
           </div>
@@ -187,7 +187,7 @@ export default function HomePage() {
 
             <div className="lg:col-span-6 space-y-4 lg:pt-4">
               <p className="text-sm sm:text-base text-[#6E5D50] leading-relaxed">
-                Manipur Handloom &amp; Handicrafts Development Corporation Ltd. invites applications from eligible trainees across Manipur for residential skill training conducted under its allocated PM VIKAS Scheme quota, empowering weavers and craftspeople with modern stipends, tools, and certification.
+                Manipur Handloom &amp; Handicrafts Development Corporation Ltd. invites applications from eligible trainees across Manipur for residential skill training conducted under the PM VIKAS Scheme, empowering weavers and craftspeople with modern stipends, tools, and certification.
               </p>
               <button
                 type="button"
@@ -467,14 +467,14 @@ export default function HomePage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="space-y-1 max-w-2xl">
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5C6B45]">
-                PM VIKAS SCHEME QUOTA
+                PM VIKAS SCHEME
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl text-[#3B3028]">
                 Four parts of a stronger future
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-[#6E5D50] max-w-lg">
-              Conducted by MHHDC under its allocated quota for Pradhan Mantri Virasat Ka Samvardhan (PM VIKAS), uniting five artisan welfare initiatives.
+              Conducted by MHHDC under Pradhan Mantri Virasat Ka Samvardhan (PM VIKAS), uniting five artisan welfare initiatives.
             </p>
           </div>
 
@@ -591,7 +591,7 @@ export default function HomePage() {
               Support for every admitted trainee
             </h2>
             <p className="text-sm text-[#D9C5A3]/90">
-              Financial, training, and market support provided under MHHDC&apos;s allocated PM VIKAS Scheme quota
+              Financial, training, and market support provided under the PM VIKAS Scheme
             </p>
           </div>
 

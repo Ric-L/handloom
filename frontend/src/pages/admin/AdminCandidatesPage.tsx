@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import {
   ChevronLeft,
   ChevronRight,
@@ -69,10 +70,6 @@ export default function AdminCandidatesPage() {
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
-  const [data, setData] = useState<PaginatedCandidates | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   const [debouncedParams, setDebouncedParams] = useState({
     search: "",
     name: "",
@@ -120,40 +117,41 @@ export default function AdminCandidatesPage() {
     filterDateTo,
   ]);
 
-  const fetchCandidates = () => {
-    setIsLoading(true);
-    setError(null);
+  const {
+    data,
+    isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery<PaginatedCandidates>({
+    queryKey: ["adminCandidates", page, pageSize, debouncedParams],
+    queryFn: async () => {
+      const queryParams: Record<string, any> = {
+        page,
+        page_size: pageSize,
+      };
 
-    const queryParams: Record<string, any> = {
-      page,
-      page_size: pageSize,
-    };
+      if (debouncedParams.search) queryParams.search = debouncedParams.search;
+      if (debouncedParams.name) queryParams.name = debouncedParams.name;
+      if (debouncedParams.mobile) queryParams.mobile = debouncedParams.mobile;
+      if (debouncedParams.email) queryParams.email = debouncedParams.email;
+      if (debouncedParams.min_applications !== "") queryParams.min_applications = debouncedParams.min_applications;
+      if (debouncedParams.max_applications !== "") queryParams.max_applications = debouncedParams.max_applications;
+      if (debouncedParams.has_applications === "YES") queryParams.has_applications = "true";
+      if (debouncedParams.has_applications === "NO") queryParams.has_applications = "false";
+      if (debouncedParams.status !== "ALL") queryParams.status = debouncedParams.status;
+      if (debouncedParams.social_category !== "ALL") queryParams.social_category = debouncedParams.social_category;
+      if (debouncedParams.date_from) queryParams.date_from = debouncedParams.date_from;
+      if (debouncedParams.date_to) queryParams.date_to = debouncedParams.date_to;
 
-    if (debouncedParams.search) queryParams.search = debouncedParams.search;
-    if (debouncedParams.name) queryParams.name = debouncedParams.name;
-    if (debouncedParams.mobile) queryParams.mobile = debouncedParams.mobile;
-    if (debouncedParams.email) queryParams.email = debouncedParams.email;
-    if (debouncedParams.min_applications !== "") queryParams.min_applications = debouncedParams.min_applications;
-    if (debouncedParams.max_applications !== "") queryParams.max_applications = debouncedParams.max_applications;
-    if (debouncedParams.has_applications === "YES") queryParams.has_applications = "true";
-    if (debouncedParams.has_applications === "NO") queryParams.has_applications = "false";
-    if (debouncedParams.status !== "ALL") queryParams.status = debouncedParams.status;
-    if (debouncedParams.social_category !== "ALL") queryParams.social_category = debouncedParams.social_category;
-    if (debouncedParams.date_from) queryParams.date_from = debouncedParams.date_from;
-    if (debouncedParams.date_to) queryParams.date_to = debouncedParams.date_to;
+      const r = await client.get("/admin/candidates", { params: queryParams });
+      return r.data;
+    },
+    placeholderData: keepPreviousData,
+  });
 
-    client
-      .get("/admin/candidates", { params: queryParams })
-      .then((r) => setData(r.data))
-      .catch((err) => {
-        setError(err.response?.data?.error || "Failed to load candidates.");
-      })
-      .finally(() => setIsLoading(false));
-  };
-
-  useEffect(() => {
-    fetchCandidates();
-  }, [page, debouncedParams]);
+  const error = queryError
+    ? (queryError as any)?.response?.data?.error || "Failed to load candidates."
+    : null;
 
   const handleCopyId = (id: string) => {
     navigator.clipboard.writeText(id);
@@ -433,7 +431,7 @@ export default function AdminCandidatesPage() {
               ) : error ? (
                 <tr>
                   <td colSpan={7} className="p-6">
-                    <ErrorState title="Could not load candidates" description={error} onRetry={fetchCandidates} />
+                    <ErrorState title="Could not load candidates" description={error} onRetry={() => refetch()} />
                   </td>
                 </tr>
               ) : !data || data.data.length === 0 ? (

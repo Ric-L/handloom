@@ -1,4 +1,5 @@
 import { useState, useEffect, useId } from "react";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import {
   ShieldAlert,
   ChevronLeft,
@@ -30,15 +31,8 @@ export default function AdminAuditLogsPage() {
   const roleSelectId = useId();
   const startDateId = useId();
 
-  const [logs, setLogs] = useState<AuditLogRowItem[]>([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const pageSize = 20;
-
-  const [files, setFiles] = useState<AuditFileInfo[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingFiles, setIsLoadingFiles] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -57,11 +51,25 @@ export default function AdminAuditLogsPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  const fetchLogs = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await getAdminAuditLogs({
+  const {
+    data: logsData,
+    isLoading,
+    isFetching: isFetchingLogs,
+    error: logsQueryError,
+    refetch: refetchLogs,
+  } = useQuery({
+    queryKey: [
+      "adminAuditLogs",
+      page,
+      pageSize,
+      debouncedSearch,
+      actionFilter,
+      roleFilter,
+      startDate,
+      endDate,
+    ],
+    queryFn: () =>
+      getAdminAuditLogs({
         page,
         page_size: pageSize,
         search: debouncedSearch || undefined,
@@ -69,35 +77,26 @@ export default function AdminAuditLogsPage() {
         actor_role: roleFilter || undefined,
         start_date: startDate || undefined,
         end_date: endDate || undefined,
-      });
-      setLogs(data.entries || []);
-      setTotal(data.total || 0);
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to load audit trail records.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      }),
+    placeholderData: keepPreviousData,
+  });
 
-  const fetchFiles = async () => {
-    setIsLoadingFiles(true);
-    try {
-      const data = await getAdminAuditFiles();
-      setFiles(data.files || []);
-    } catch {
-      // Non-blocking file metadata
-    } finally {
-      setIsLoadingFiles(false);
-    }
-  };
+  const logs: AuditLogRowItem[] = logsData?.entries || [];
+  const total: number = logsData?.total || 0;
+  const error = logsQueryError
+    ? (logsQueryError as any)?.response?.data?.error || "Failed to load audit trail records."
+    : null;
 
-  useEffect(() => {
-    fetchLogs();
-  }, [page, debouncedSearch, actionFilter, roleFilter, startDate, endDate]);
+  const {
+    data: filesData,
+    isLoading: isLoadingFiles,
+    refetch: refetchFiles,
+  } = useQuery({
+    queryKey: ["adminAuditFiles"],
+    queryFn: getAdminAuditFiles,
+  });
 
-  useEffect(() => {
-    fetchFiles();
-  }, []);
+  const files: AuditFileInfo[] = filesData?.files || [];
 
   const totalPages = Math.ceil(total / pageSize) || 1;
 
@@ -195,14 +194,14 @@ export default function AdminAuditLogsPage() {
           <Button
             variant="primary"
             size="md"
-            loading={isLoading}
+            loading={isLoading || isFetchingLogs}
             onClick={() => {
-              fetchLogs();
-              fetchFiles();
+              refetchLogs();
+              refetchFiles();
             }}
             className="shrink-0 self-start md:self-auto"
           >
-            {!isLoading && <RefreshCw className="w-4 h-4" aria-hidden="true" />}
+            {!(isLoading || isFetchingLogs) && <RefreshCw className="w-4 h-4" aria-hidden="true" />}
             <span>Refresh</span>
           </Button>
         </div>

@@ -1,5 +1,6 @@
 import axios from "axios";
 import { API_BASE_URL } from "../lib/constants";
+import { queryClient } from "../lib/queryClient";
 
 const CSRF_STORAGE_KEY = "csrf_token";
 
@@ -103,6 +104,7 @@ client.interceptors.response.use(
       const isIdleTimeout = err.response?.data?.code === "SESSION_IDLE_TIMEOUT";
       localStorage.removeItem("token");
       localStorage.removeItem("user");
+      queryClient.clear();
 
       if (typeof window !== "undefined") {
         window.dispatchEvent(

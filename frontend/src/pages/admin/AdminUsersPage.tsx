@@ -1,4 +1,5 @@
 import { useState, useEffect, useId } from "react";
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   ChevronLeft,
   ChevronRight,
@@ -83,7 +84,6 @@ export default function AdminUsersPage() {
     email: "",
     password: "",
   });
-  const [isSubmittingAdd, setIsSubmittingAdd] = useState(false);
   const [addFormError, setAddFormError] = useState<string | null>(null);
 
   const [selectedUserForManagement, setSelectedUserForManagement] = useState<ManagedUser | null>(null);
@@ -100,9 +100,7 @@ export default function AdminUsersPage() {
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
-  const [data, setData] = useState<PaginatedUsers | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const qc = useQueryClient();
   const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [actionInProgressId, setActionInProgressId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -122,57 +120,87 @@ export default function AdminUsersPage() {
     return () => clearTimeout(timer);
   }, [searchMobile, searchUserId, filterUserId, filterMobile, filterName, filterEmail, filterRole]);
 
-  const fetchUsers = () => {
-    setIsLoading(true);
-    setError(null);
+  const {
+    data,
+    isLoading,
+    error: queryError,
+    refetch,
+  } = useQuery<PaginatedUsers>({
+    queryKey: ["adminUsers", page, pageSize, debouncedParams],
+    queryFn: async () => {
+      const queryParams: Record<string, any> = {
+        page,
+        page_size: pageSize,
+      };
 
-    const queryParams: Record<string, any> = {
-      page,
-      page_size: pageSize,
-    };
+      if (debouncedParams.user_id) queryParams.user_id = debouncedParams.user_id;
+      if (debouncedParams.mobile) queryParams.mobile = debouncedParams.mobile;
+      if (debouncedParams.name) queryParams.name = debouncedParams.name;
+      if (debouncedParams.email) queryParams.email = debouncedParams.email;
+      if (debouncedParams.role) queryParams.role = debouncedParams.role;
 
-    if (debouncedParams.user_id) queryParams.user_id = debouncedParams.user_id;
-    if (debouncedParams.mobile) queryParams.mobile = debouncedParams.mobile;
-    if (debouncedParams.name) queryParams.name = debouncedParams.name;
-    if (debouncedParams.email) queryParams.email = debouncedParams.email;
-    if (debouncedParams.role) queryParams.role = debouncedParams.role;
+      const r = await client.get("/admin/users", { params: queryParams });
+      return r.data;
+    },
+    placeholderData: keepPreviousData,
+  });
 
-    client
-      .get("/admin/users", { params: queryParams })
-      .then((r) => setData(r.data))
-      .catch((err) => {
-        setError(err.response?.data?.error || "Failed to load system users.");
-      })
-      .finally(() => setIsLoading(false));
-  };
+  const error = queryError
+    ? (queryError as any)?.response?.data?.error || "Failed to load system users."
+    : null;
 
-  useEffect(() => {
-    fetchUsers();
-  }, [page, debouncedParams]);
-
-  const confirmPromoteToAdmin = async () => {
-    if (!promoteCandidate) return;
-    const userId = promoteCandidate.id;
-
-    setActionInProgressId(userId);
-    setStatusMsg(null);
-
-    try {
-      await client.put(`/admin/users/${userId}/role`, { role: "REVIEWER_ADMIN" });
+  const promoteMutation = useMutation({
+    mutationFn: (userId: string) =>
+      client.put(`/admin/users/${userId}/role`, { role: "REVIEWER_ADMIN" }),
+    onMutate: (userId) => {
+      setActionInProgressId(userId);
+      setStatusMsg(null);
+    },
+    onSuccess: () => {
       setStatusMsg({ type: "success", text: "User promoted to Reviewer Admin successfully." });
       setPromoteCandidate(null);
-      fetchUsers();
-    } catch (err: any) {
+      qc.invalidateQueries({ queryKey: ["adminUsers"] });
+    },
+    onError: (err: any) => {
       setStatusMsg({
         type: "error",
         text: err.response?.data?.error || "Failed to update role.",
       });
-    } finally {
+    },
+    onSettled: () => {
       setActionInProgressId(null);
-    }
+    },
+  });
+
+  const confirmPromoteToAdmin = () => {
+    if (!promoteCandidate) return;
+    promoteMutation.mutate(promoteCandidate.id);
   };
 
-  const handleCreateAdmin = async (e: React.FormEvent) => {
+  const createAdminMutation = useMutation({
+    mutationFn: (payload: {
+      full_name: string;
+      mobile_number: string;
+      email?: string;
+      password: string;
+      role: string;
+    }) => client.post("/admin/users", payload),
+    onSuccess: (_data, variables) => {
+      setStatusMsg({
+        type: "success",
+        text: `Reviewer Admin "${variables.full_name}" created successfully.`,
+      });
+      setIsAddModalOpen(false);
+      setAddForm({ full_name: "", mobile_number: "", email: "", password: "" });
+      qc.invalidateQueries({ queryKey: ["adminUsers"] });
+    },
+    onError: (err: any) => {
+      setAddFormError(err.response?.data?.error || "Failed to create administrator account.");
+    },
+  });
+  const isSubmittingAdd = createAdminMutation.isPending;
+
+  const handleCreateAdmin = (e: React.FormEvent) => {
     e.preventDefault();
     setAddFormError(null);
 
@@ -189,28 +217,13 @@ export default function AdminUsersPage() {
       return;
     }
 
-    setIsSubmittingAdd(true);
-    try {
-      await client.post("/admin/users", {
-        full_name: addForm.full_name.trim(),
-        mobile_number: addForm.mobile_number.trim(),
-        email: addForm.email.trim() || undefined,
-        password: addForm.password,
-        role: "REVIEWER_ADMIN",
-      });
-
-      setStatusMsg({
-        type: "success",
-        text: `Reviewer Admin "${addForm.full_name.trim()}" created successfully.`,
-      });
-      setIsAddModalOpen(false);
-      setAddForm({ full_name: "", mobile_number: "", email: "", password: "" });
-      fetchUsers();
-    } catch (err: any) {
-      setAddFormError(err.response?.data?.error || "Failed to create administrator account.");
-    } finally {
-      setIsSubmittingAdd(false);
-    }
+    createAdminMutation.mutate({
+      full_name: addForm.full_name.trim(),
+      mobile_number: addForm.mobile_number.trim(),
+      email: addForm.email.trim() || undefined,
+      password: addForm.password,
+      role: "REVIEWER_ADMIN",
+    });
   };
 
   const handleCopyId = (id: string) => {
@@ -459,7 +472,7 @@ export default function AdminUsersPage() {
               ) : error ? (
                 <tr>
                   <td colSpan={7} className="p-6">
-                    <ErrorState title="Could not load system users" description={error} onRetry={fetchUsers} />
+                    <ErrorState title="Could not load system users" description={error} onRetry={() => refetch()} />
                   </td>
                 </tr>
               ) : !data || data.data.length === 0 ? (
@@ -765,7 +778,7 @@ export default function AdminUsersPage() {
         isOpen={Boolean(selectedUserForManagement)}
         onClose={() => setSelectedUserForManagement(null)}
         onUserUpdated={() => {
-          fetchUsers();
+          qc.invalidateQueries({ queryKey: ["adminUsers"] });
           setSelectedUserForManagement(null);
         }}
       />

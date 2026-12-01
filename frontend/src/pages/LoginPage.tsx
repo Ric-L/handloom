@@ -105,7 +105,7 @@ export default function LoginPage() {
                 <span className="italic text-[#D9C5A3] block mt-0.5">your application desk.</span>
               </h1>
               <p className="text-sm text-[#D9C5A3]/90 leading-relaxed pt-1">
-                Sign in with your registered mobile number to submit an admission form under MHHDC&apos;s PM VIKAS Scheme quota, track status, or download your enrolment slip.
+                Sign in with your registered mobile number to submit an admission form under the PM VIKAS Scheme, track status, or download your enrolment slip.
               </p>
             </div>
           </div>

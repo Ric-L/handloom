@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./lib/queryClient";
 import AppLayout from "./layouts/AppLayout";
 import AdminLayout from "./layouts/AdminLayout";
 import HomePage from "./pages/HomePage";
@@ -21,15 +22,6 @@ import AdminAuditLogsPage from "./pages/admin/AdminAuditLogsPage";
 import AdminRoute from "./components/AdminRoute";
 import { useIdleTimeout } from "./hooks/useIdleTimeout";
 import SessionTimeoutModal from "./components/SessionTimeoutModal";
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      staleTime: 15_000,
-    },
-  },
-});
 
 function CandidateRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem("token");

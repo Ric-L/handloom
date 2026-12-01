@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMyApplications, getApprovedApplicationSlip, getCurrentUser } from "../api";
 import { generateApprovedApplicationPDF } from "../lib/generateApprovedApplicationPDF";
 import { formatDate, statusBadgeColor } from "../lib/utils";
@@ -43,18 +43,19 @@ export default function DashboardPage() {
     }
   });
 
+  const qc = useQueryClient();
+  const { data: currentUserRes } = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: getCurrentUser,
+    retry: false,
+  });
+
   useEffect(() => {
-    getCurrentUser()
-      .then((res) => {
-        if (res?.user) {
-          setProfileUser(res.user);
-          localStorage.setItem("user", JSON.stringify(res.user));
-        }
-      })
-      .catch(() => {
-        // Keep cached user profile if network fails
-      });
-  }, []);
+    if (currentUserRes?.user) {
+      setProfileUser(currentUserRes.user);
+      localStorage.setItem("user", JSON.stringify(currentUserRes.user));
+    }
+  }, [currentUserRes]);
 
   const copyToClipboard = (text: string, id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -104,6 +105,7 @@ export default function DashboardPage() {
           onUpdated={(updatedUser) => {
             setProfileUser(updatedUser);
             localStorage.setItem("user", JSON.stringify(updatedUser));
+            qc.setQueryData(["currentUser"], (prev: any) => ({ ...prev, user: updatedUser }));
           }}
         />
       </CandidateWorkspaceShell>

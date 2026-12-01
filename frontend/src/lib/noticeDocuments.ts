@@ -28,13 +28,13 @@ export const OFFICIAL_NOTICES: ProjectNotice[] = [
   {
     id: "not-01",
     refNo: "MHHDC-122/HWT/2026/041",
-    title: "Admission Notice: Applications Invited for Residential Skill Training across 9 Craft Trades (PM VIKAS Scheme Quota)",
+    title: "Admission Notice: Applications Invited for Residential Skill Training across 9 Craft Trades (PM VIKAS Scheme)",
     category: "Admission",
     date: "12 Nov 2026",
     isNew: true,
     fileSize: "245 KB",
     summary:
-      "Manipur Handloom & Handicrafts Development Corporation Ltd. (MHHDC) invites applications under its allocated PM VIKAS Scheme quota across handloom weaving, jacquard weaving, hand embroidery, bamboo work, and allied trades. Training is free with stipend support.",
+      "Manipur Handloom & Handicrafts Development Corporation Ltd. (MHHDC) invites applications under the PM VIKAS Scheme across handloom weaving, jacquard weaving, hand embroidery, bamboo work, and allied trades. Training is free with stipend support.",
     signedBy: "Admissions Controller, MHHDC Training Cell",
   },
   {
@@ -46,7 +46,7 @@ export const OFFICIAL_NOTICES: ProjectNotice[] = [
     isNew: true,
     fileSize: "310 KB",
     summary:
-      "Detailed operational guidelines regarding Aadhaar-seeded bank account cross-verification and biometric attendance prerequisites (minimum 80% monthly attendance) for stipend release under MHHDC's PM VIKAS quota batches.",
+      "Detailed operational guidelines regarding Aadhaar-seeded bank account cross-verification and biometric attendance prerequisites (minimum 80% monthly attendance) for stipend release under MHHDC's PM VIKAS training batches.",
     signedBy: "Finance & DBT Desk, MHHDC",
   },
   {
@@ -107,11 +107,11 @@ export const PROJECT_UPDATES: ProjectUpdate[] = [
   },
   {
     id: "upd-03",
-    title: "MHHDC Allocates Training Seats Across 9 Traditional Trades Under PM VIKAS Scheme Quota",
+    title: "MHHDC Opens Training Seats Across 9 Traditional Trades Under PM VIKAS Scheme",
     date: "05 Nov 2026",
-    tag: "Quota Allocation",
+    tag: "Training Seats",
     content:
-      "Under its allocated quota for the PM VIKAS Scheme, Manipur Handloom & Handicrafts Development Corporation Ltd. (MHHDC) is conducting online admissions across 9 traditional handloom and craft disciplines with monthly stipend assistance.",
+      "Under the PM VIKAS Scheme, Manipur Handloom & Handicrafts Development Corporation Ltd. (MHHDC) is conducting online admissions across 9 traditional handloom and craft disciplines with monthly stipend assistance.",
     author: "MHHDC Admissions Desk",
   },
   {
@@ -173,7 +173,7 @@ export function generateOfficialNoticePDF(notice: ProjectNotice) {
 
   doc.setTextColor(slate[0], slate[1], slate[2]);
   doc.setFontSize(8.5);
-  doc.text("REGISTRATION & ADMISSION PORTAL • SKILL TRAINING UNDER PM VIKAS SCHEME QUOTA", pageWidth / 2, 28, { align: "center" });
+  doc.text("REGISTRATION & ADMISSION PORTAL • SKILL TRAINING UNDER PM VIKAS SCHEME", pageWidth / 2, 28, { align: "center" });
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
