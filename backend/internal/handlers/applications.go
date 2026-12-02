@@ -10,6 +10,7 @@ import (
 	"log"
 	"mime/multipart"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -77,6 +78,45 @@ func uploadToSkynet(ctx context.Context, uploadURL, token string, fileHeader *mu
 		return "", fmt.Errorf("skynet upload failed (status %d): %s", resp.StatusCode, parsed.Error)
 	}
 	return parsed.Result, nil
+}
+
+func (h *ApplicationHandler) serveFromSkynet(c *gin.Context, filename, fallbackContentType string) bool {
+	base := "https://skynet.codexp.in"
+	if h.SkynetUploadURL != "" {
+		if u, err := url.Parse(h.SkynetUploadURL); err == nil && u.Scheme != "" && u.Host != "" {
+			base = u.Scheme + "://" + u.Host
+		}
+	}
+	retrieveURL := fmt.Sprintf("%s/mhhdcl-handloon/%s", base, url.PathEscape(filename))
+
+	req, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, retrieveURL, nil)
+	if err != nil {
+		return false
+	}
+	if h.SkynetUploadToken != "" {
+		req.Header.Set("Authorization", h.SkynetUploadToken)
+	}
+
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return false
+	}
+
+	ct := resp.Header.Get("Content-Type")
+	if ct == "" {
+		ct = fallbackContentType
+	}
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("Cache-Control", "private, no-store")
+	c.Header("Content-Disposition", fmt.Sprintf(`inline; filename="%s"`, filename))
+	c.DataFromReader(http.StatusOK, resp.ContentLength, ct, resp.Body, nil)
+	return true
 }
 
 func generateRegistrationNo(categoryCode string) string {
@@ -929,11 +969,6 @@ func (h *ApplicationHandler) ServeUploadedFile(c *gin.Context) {
 		return
 	}
 
-	if _, err := os.Stat(absTarget); err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Uploaded document not found"})
-		return
-	}
-
 	ext := strings.ToLower(filepath.Ext(filename))
 	contentType := "application/octet-stream"
 	switch ext {
@@ -945,6 +980,14 @@ func (h *ApplicationHandler) ServeUploadedFile(c *gin.Context) {
 		contentType = "image/webp"
 	case ".pdf":
 		contentType = "application/pdf"
+	}
+
+	if _, err := os.Stat(absTarget); err != nil {
+		if h.SkynetUploadToken != "" && h.serveFromSkynet(c, filename, contentType) {
+			return
+		}
+		c.JSON(http.StatusNotFound, gin.H{"error": "Uploaded document not found"})
+		return
 	}
 
 	c.Header("X-Content-Type-Options", "nosniff")

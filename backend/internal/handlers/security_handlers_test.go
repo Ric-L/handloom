@@ -396,6 +396,42 @@ func TestUploadFileSkynetIntegration(t *testing.T) {
 	}
 }
 
+func TestServeUploadedFileSkynetFallback(t *testing.T) {
+	mockSkynet := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/mhhdcl-handloon/skynet999.png" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write([]byte("PNGDATA"))
+	}))
+	defer mockSkynet.Close()
+
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	h := &ApplicationHandler{
+		UploadDir:         t.TempDir(),
+		SkynetUploadURL:   mockSkynet.URL + "/api/v1/upload?project=mhhdcl-handloon",
+		SkynetUploadToken: "test-skynet-token",
+	}
+	r.GET("/uploads/:filename", func(c *gin.Context) {
+		c.Set("user_id", "admin-1")
+		c.Set("role", "SUPER_ADMIN")
+		h.ServeUploadedFile(c)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/uploads/skynet999.png", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK, got %d (%s)", w.Code, w.Body.String())
+	}
+	if w.Body.String() != "PNGDATA" {
+		t.Fatalf("expected PNGDATA, got %q", w.Body.String())
+	}
+}
+
 func TestValidateMandatoryGovIDAndBank(t *testing.T) {
 	validBase := func() SubmitApplicationPayload {
 		return SubmitApplicationPayload{
