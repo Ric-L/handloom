@@ -189,8 +189,8 @@ export default function TrackStatusDetailPage() {
               {data.status === "PENDING"
                 ? "Under Review"
                 : data.status === "APPROVED"
-                ? "Approved"
-                : "Rejected"}
+                  ? "Approved"
+                  : "Rejected"}
             </span>
             {data.registration_no && (
               <div className="inline-flex items-center gap-2 bg-[#2A211B] border border-[#D9C5A3]/30 px-3 py-1.5 rounded-lg">
@@ -222,9 +222,8 @@ export default function TrackStatusDetailPage() {
 
             <div className="flex flex-col items-center gap-1.5">
               <span
-                className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center ${
-                  data.status === "PENDING" ? "bg-[#8B5E3C] text-[#F5EFE3]" : "bg-[#5C6B45] text-[#F5EFE3]"
-                }`}
+                className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center ${data.status === "PENDING" ? "bg-[#8B5E3C] text-[#F5EFE3]" : "bg-[#5C6B45] text-[#F5EFE3]"
+                  }`}
               >
                 {data.status === "PENDING" ? "2" : "✓"}
               </span>
@@ -236,13 +235,12 @@ export default function TrackStatusDetailPage() {
 
             <div className="flex flex-col items-center gap-1.5">
               <span
-                className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center ${
-                  data.status === "APPROVED"
+                className={`w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center ${data.status === "APPROVED"
                     ? "bg-[#5C6B45] text-[#F5EFE3]"
                     : data.status === "REJECTED"
-                    ? "bg-[#A9442A] text-[#F5EFE3]"
-                    : "bg-[#D9C5A3] text-[#3B3028]"
-                }`}
+                      ? "bg-[#A9442A] text-[#F5EFE3]"
+                      : "bg-[#D9C5A3] text-[#3B3028]"
+                  }`}
               >
                 {data.status === "APPROVED" ? "✓" : data.status === "REJECTED" ? "!" : "3"}
               </span>
@@ -274,8 +272,8 @@ export default function TrackStatusDetailPage() {
                       ? `/apply?category=${data.category_id}`
                       : "/apply"
                     : data.category_id
-                    ? `/login?redirect=${encodeURIComponent(`/apply?category=${data.category_id}`)}`
-                    : "/login?redirect=%2Fapply"
+                      ? `/login?redirect=${encodeURIComponent(`/apply?category=${data.category_id}`)}`
+                      : "/login?redirect=%2Fapply"
                 }
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] text-xs font-semibold transition"
               >
@@ -384,11 +382,10 @@ export default function TrackStatusDetailPage() {
                 return (
                   <div
                     key={doc.key}
-                    className={`p-3.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${
-                      uploaded
+                    className={`p-3.5 rounded-xl border flex items-center justify-between gap-2 text-xs ${uploaded
                         ? "bg-[#EEF2E7]/70 border-[#5C6B45]/35 text-[#3B3028]"
                         : "bg-[#FAF6EE] border-[#D9C5A3] text-[#6E5D50]"
-                    }`}
+                      }`}
                   >
                     <span className="font-semibold">{doc.label}</span>
                     {uploaded ? (
@@ -450,9 +447,8 @@ function DetailTile({
         {label}
       </span>
       <span
-        className={`text-sm font-semibold text-[#3B3028] mt-1 block break-words ${
-          mono ? "font-mono" : ""
-        }`}
+        className={`text-sm font-semibold text-[#3B3028] mt-1 block break-words ${mono ? "font-mono" : ""
+          }`}
       >
         {value}
       </span>

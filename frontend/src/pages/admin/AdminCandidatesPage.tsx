@@ -239,9 +239,9 @@ export default function AdminCandidatesPage() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              label="Search candidates by name, mobile, or email"
-              placeholder="Search name, mobile, email..."
-              className="w-full sm:w-64"
+              label="Search candidates by name, phone number, father's name, or mother's name"
+              placeholder="Search name, phone, father/mother name..."
+              className="w-full sm:w-80"
               inputClassName="bg-white text-xs py-2"
             />
             <Button

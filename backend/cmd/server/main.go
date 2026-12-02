@@ -45,6 +45,10 @@ func main() {
 		log.Printf("Warning: seed default admins failed: %v", err)
 	}
 
+	if err := db.SeedInitialCandidate(context.Background(), pool); err != nil {
+		log.Printf("Warning: seed initial candidate failed: %v", err)
+	}
+
 	r := NewRouter(pool, cfg)
 
 	port := os.Getenv("PORT")

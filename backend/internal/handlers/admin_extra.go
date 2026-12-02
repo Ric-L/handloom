@@ -69,12 +69,12 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 		argIdx++
 	}
 
-	// 2. Global search
+	// 2. Global search (name, phone number, father's name, mother's name, email, ID)
 	if search != "" {
 		sPattern := "%" + search + "%"
 		whereClauses = append(whereClauses, fmt.Sprintf(
-			"(mobile_number ILIKE $%d OR full_name ILIKE $%d OR email ILIKE $%d OR id::text ILIKE $%d)",
-			argIdx, argIdx, argIdx, argIdx,
+			"(mobile_number ILIKE $%d OR full_name ILIKE $%d OR father_name ILIKE $%d OR mother_name ILIKE $%d OR email ILIKE $%d OR id::text ILIKE $%d)",
+			argIdx, argIdx, argIdx, argIdx, argIdx, argIdx,
 		))
 		args = append(args, sPattern)
 		argIdx++
@@ -150,6 +150,8 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 				COALESCE(u.email, '') AS email, 
 				u.created_at,
 				COALESCE(NULLIF(u.full_name, ''), NULLIF(latest_app.full_name, ''), '') AS full_name,
+				COALESCE(u.father_name, '') AS father_name,
+				COALESCE(u.mother_name, '') AS mother_name,
 				COUNT(a.id)::int AS application_count,
 				COALESCE(latest_app.status, 'NONE') AS latest_status,
 				COALESCE(latest_app.social_category, 'NONE') AS social_category
@@ -161,7 +163,7 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 				ORDER BY user_id, submitted_at DESC
 			) latest_app ON latest_app.user_id = u.id
 			WHERE u.role = 'APPLICANT'
-			GROUP BY u.id, u.mobile_number, u.email, u.created_at, u.full_name, latest_app.full_name, latest_app.status, latest_app.social_category
+			GROUP BY u.id, u.mobile_number, u.email, u.created_at, u.full_name, u.father_name, u.mother_name, latest_app.full_name, latest_app.status, latest_app.social_category
 		)
 	`
 
