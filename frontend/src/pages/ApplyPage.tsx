@@ -160,10 +160,10 @@ export default function ApplyPage() {
   const hasFailedUploads = Object.values(uploadStates).some((s) => s === "error");
   const allMandatoryDocsUploaded = Boolean(
     photographUrl &&
-      documents.category_disability_cert &&
-      documents.address_proof &&
-      documents.edu_cert &&
-      documents.id_proof
+    documents.category_disability_cert &&
+    documents.address_proof &&
+    documents.edu_cert &&
+    documents.id_proof
   );
 
   // Step 4: Declaration & Submit
@@ -238,16 +238,24 @@ export default function ApplyPage() {
     registrationNo?: string;
   } | null>(null);
 
+  const lastAppliedParamRef = React.useRef<string>("");
+
   useEffect(() => {
     if (initialCatParam) {
-      setSelectedRoleId(initialCatParam);
-    } else if (categories && categories.length > 0 && !selectedRoleId) {
-      const firstAvailable =
-        categories.find((c) => c.is_approval_open && !activeAppByCategory.has(c.id)) ||
-        categories.find((c) => c.is_approval_open) ||
-        categories[0];
-      if (firstAvailable) {
-        setSelectedRoleId(firstAvailable.id);
+      if (lastAppliedParamRef.current !== initialCatParam) {
+        lastAppliedParamRef.current = initialCatParam;
+        setSelectedRoleId(initialCatParam);
+      }
+    } else {
+      lastAppliedParamRef.current = "";
+      if (categories && categories.length > 0 && !selectedRoleId) {
+        const firstAvailable =
+          categories.find((c) => c.is_approval_open && !activeAppByCategory.has(c.id)) ||
+          categories.find((c) => c.is_approval_open) ||
+          categories[0];
+        if (firstAvailable) {
+          setSelectedRoleId(firstAvailable.id);
+        }
       }
     }
   }, [initialCatParam, categories, selectedRoleId, activeAppByCategory]);
@@ -593,20 +601,20 @@ export default function ApplyPage() {
                   >
                     <span
                       className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 transition ${done
-                          ? "bg-[#5C6B45] text-[#F5EFE3]"
-                          : current
-                            ? "bg-[#8B5E3C] text-[#F5EFE3]"
-                            : "bg-[#FAF6EE] text-[#6E5D50] border border-[#D9C5A3]"
+                        ? "bg-[#5C6B45] text-[#F5EFE3]"
+                        : current
+                          ? "bg-[#8B5E3C] text-[#F5EFE3]"
+                          : "bg-[#FAF6EE] text-[#6E5D50] border border-[#D9C5A3]"
                         }`}
                     >
                       {done ? "✓" : s.id}
                     </span>
                     <span
                       className={`text-xs truncate hidden sm:inline ${current
-                          ? "font-bold text-[#3B3028]"
-                          : done
-                            ? "font-semibold text-[#5C6B45]"
-                            : "text-[#6E5D50]"
+                        ? "font-bold text-[#3B3028]"
+                        : done
+                          ? "font-semibold text-[#5C6B45]"
+                          : "text-[#6E5D50]"
                         }`}
                     >
                       {s.short}
@@ -665,8 +673,8 @@ export default function ApplyPage() {
                     type="button"
                     onClick={() => setShowErrorModal(false)}
                     className={`inline-flex items-center justify-center px-6 py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${isDuplicateError
-                        ? "bg-[#EDE3D2] hover:bg-[#D9C5A3] text-[#3B3028]"
-                        : "bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] w-full"
+                      ? "bg-[#EDE3D2] hover:bg-[#D9C5A3] text-[#3B3028]"
+                      : "bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] w-full"
                       }`}
                   >
                     OK, Got It
@@ -1361,8 +1369,8 @@ export default function ApplyPage() {
                     {hasUploadingFiles
                       ? "Please wait for all file uploads to finish before submitting."
                       : hasFailedUploads
-                      ? "One or more file uploads failed. Please retry or re-upload them before submitting."
-                      : "All 5 mandatory documents must be uploaded before submitting."}
+                        ? "One or more file uploads failed. Please retry or re-upload them before submitting."
+                        : "All 5 mandatory documents must be uploaded before submitting."}
                   </span>
                 </div>
               )}
@@ -1388,8 +1396,8 @@ export default function ApplyPage() {
                     {loading
                       ? "Submitting..."
                       : hasUploadingFiles
-                      ? "Uploading files..."
-                      : "Submit Application"}
+                        ? "Uploading files..."
+                        : "Submit Application"}
                   </span>
                 </button>
               </div>
