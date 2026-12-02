@@ -1,0 +1,1616 @@
+[
+  {
+    "bank": "Axis Bank",
+    "branch": "BISHNUPUR",
+    "district": "BISHNUPUR",
+    "ifsc": "UTIB0002836"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "UTIB0001868"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "CHINGMEIRONG",
+    "district": "IMPHAL",
+    "ifsc": "UTIB0003210"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "IMPHAL ,MANIPUR",
+    "district": "IMPHAL",
+    "ifsc": "UTIB0000657"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "KWAKEITHEL BRANCH",
+    "district": "IMPHAL",
+    "ifsc": "UTIB0003978"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "PAONA BAZAR, IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "UTIB0001222"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "POROMPAT",
+    "district": "IMPHAL",
+    "ifsc": "UTIB0001866"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "KAKCHING",
+    "district": "KAKCHING",
+    "ifsc": "UTIB0002208"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "MOREH",
+    "district": "MOREH",
+    "ifsc": "UTIB0003071"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "SENAPATI",
+    "district": "SENAPATI",
+    "ifsc": "UTIB0003777"
+  },
+  {
+    "bank": "Axis Bank",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "UTIB0004522"
+  },
+  {
+    "bank": "Bandhan Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "BDBL0001627"
+  },
+  {
+    "bank": "Bandhan Bank",
+    "branch": "PAONA BAZAR,IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "BDBL0002657"
+  },
+  {
+    "bank": "Bandhan Bank",
+    "branch": "JIRIBAM",
+    "district": "JIRIBAM",
+    "ifsc": "BDBL0001918"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "MANIPUR UNIVERSITY,MANIPUR",
+    "district": "CANCHIPUR",
+    "ifsc": "BARB0UNIMAN"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "CHURCHANDAPUR",
+    "district": "HIANGTAM LAMKA",
+    "ifsc": "BARB0VJCHCH"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "BRANCH",
+    "district": "IMPHAL",
+    "ifsc": "BARB0RIMIMP"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "CHANGANGAI BR, IMPHAL, MANIPUR",
+    "district": "IMPHAL",
+    "ifsc": "BARB0CHANGA"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "FCS MANIPUR",
+    "district": "IMPHAL",
+    "ifsc": "BARB0FCSGOD"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "GOVERNORS ROAD IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "BARB0VJIMGR"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "BARB0VJIMPH"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "IMPHAL BRANCH",
+    "district": "IMPHAL",
+    "ifsc": "BARB0IMPHAL"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "KONGBA,MANIPUR",
+    "district": "IMPHAL",
+    "ifsc": "BARB0KONGBA"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "LEIMAKHONG",
+    "district": "IMPHAL",
+    "ifsc": "BARB0LEIMAK"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "M G AVENUE, IMPHAL CITY",
+    "district": "IMPHAL",
+    "ifsc": "BARB0VJMGAV"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "MACHI MANIPUR",
+    "district": "IMPHAL",
+    "ifsc": "BARB0MACHIX"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "IMPHAL",
+    "district": "IMPHAL WEST",
+    "ifsc": "BARB0DBIMPH"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "KHANGABOK",
+    "district": "KHANGABOK",
+    "ifsc": "BARB0KHANGA"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "BRANCH",
+    "district": "MANIPUR",
+    "ifsc": "BARB0NITMAN"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "SAIKUL-PENGEI ROAD",
+    "district": "NEW SAIKUL",
+    "ifsc": "BARB0VJSAPR"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "SOMDAL",
+    "district": "SOMDAL",
+    "ifsc": "BARB0SOMDAL"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "LEISANGTHEM",
+    "district": "THOUBAL",
+    "ifsc": "BARB0LEISHA"
+  },
+  {
+    "bank": "Bank of Baroda",
+    "branch": "YUREMBAM, MANIPUR",
+    "district": "YUREMBAM",
+    "ifsc": "BARB0YUREMB"
+  },
+  {
+    "bank": "Bank of India",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "BKID0005145"
+  },
+  {
+    "bank": "Bank of India",
+    "branch": "IMPHAL",
+    "district": "IMPHAL          MANIPUR",
+    "ifsc": "BKID0005042"
+  },
+  {
+    "bank": "Bank of India",
+    "branch": "SAINIK SCHOOL",
+    "district": "IMPHAL          MANIPUR",
+    "ifsc": "BKID0005064"
+  },
+  {
+    "bank": "Bank of India",
+    "branch": "KWAKTA",
+    "district": "MOIRANG",
+    "ifsc": "BKID0005187"
+  },
+  {
+    "bank": "Bank of India",
+    "branch": "OINAM NAGAR",
+    "district": "NAMBOL",
+    "ifsc": "BKID0005099"
+  },
+  {
+    "bank": "Bank of India",
+    "branch": "SAMUROU",
+    "district": "SAMUROU MAYAI LEIKAI",
+    "ifsc": "BKID0005188"
+  },
+  {
+    "bank": "Bank of India",
+    "branch": "SENAPATI TOWN",
+    "district": "SENAPATI",
+    "ifsc": "BKID0005097"
+  },
+  {
+    "bank": "Bank of India",
+    "branch": "THOUBAL",
+    "district": "THOUBALMANIPUR",
+    "ifsc": "BKID0005053"
+  },
+  {
+    "bank": "Bank of Maharashtra",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "MAHB0001640"
+  },
+  {
+    "bank": "Bank of Maharashtra",
+    "branch": "NAMBOL",
+    "district": "NAMBOL",
+    "ifsc": "MAHB0002351"
+  },
+  {
+    "bank": "Canara Bank",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "CNRB0004768"
+  },
+  {
+    "bank": "Canara Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "CNRB0003955"
+  },
+  {
+    "bank": "Canara Bank",
+    "branch": "IMPHAL NEW CHECKON ROAD",
+    "district": "IMPHAL",
+    "ifsc": "CNRB0017951"
+  },
+  {
+    "bank": "Canara Bank",
+    "branch": "NONEY BAZAR BRANCH",
+    "district": "NONEY",
+    "ifsc": "CNRB0007296"
+  },
+  {
+    "bank": "Canara Bank",
+    "branch": "POROMPAT",
+    "district": "POROMPAT",
+    "ifsc": "CNRB0005414"
+  },
+  {
+    "bank": "Canara Bank",
+    "branch": "TAMENGLONG",
+    "district": "TAMENGLONG",
+    "ifsc": "CNRB0006720"
+  },
+  {
+    "bank": "Canara Bank",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "CNRB0004723"
+  },
+  {
+    "bank": "Central Bank of India",
+    "branch": "BISHNUPUR",
+    "district": "BISHENPUR",
+    "ifsc": "CBIN0284611"
+  },
+  {
+    "bank": "Central Bank of India",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "CBIN0284802"
+  },
+  {
+    "bank": "Central Bank of India",
+    "branch": "SINGNGAT",
+    "district": "CHURACHANDPUR",
+    "ifsc": "CBIN0284383"
+  },
+  {
+    "bank": "Central Bank of India",
+    "branch": "CHECKON BAZAR IMPHAL ,POANA BAZAR",
+    "district": "IMPHAL",
+    "ifsc": "CBIN0283160"
+  },
+  {
+    "bank": "Central Bank of India",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "CBIN0281680"
+  },
+  {
+    "bank": "Central Bank of India",
+    "branch": "PHUNGYAR",
+    "district": "PHUNGYAR",
+    "ifsc": "CBIN0285137"
+  },
+  {
+    "bank": "Central Bank of India",
+    "branch": "POROMPAT",
+    "district": "POROMPAT",
+    "ifsc": "CBIN0284916"
+  },
+  {
+    "bank": "Central Bank of India",
+    "branch": "SENAPATI",
+    "district": "SENAPATI",
+    "ifsc": "CBIN0284638"
+  },
+  {
+    "bank": "Central Bank of India",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "CBIN0284801"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "HDFC0002269"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "HAOCHONG",
+    "district": "HAOCHONG",
+    "ifsc": "HDFC0008021"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "BISHNUPUR BRANCH",
+    "district": "IMPHAL",
+    "ifsc": "HDFC0009667"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "CHINGMEIRONG",
+    "district": "IMPHAL",
+    "ifsc": "HDFC0004744"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "HDFC0001999"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "KWAKEITHEL",
+    "district": "IMPHAL",
+    "ifsc": "HDFC0006717"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "LAMPHELPAT",
+    "district": "IMPHAL",
+    "ifsc": "HDFC0009466"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "MANIPUR UNIVERSITY",
+    "district": "IMPHAL",
+    "ifsc": "HDFC0006528"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "PAONABAZAR",
+    "district": "IMPHAL",
+    "ifsc": "HDFC0004475"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "SINGJAMEI",
+    "district": "IMPHAL",
+    "ifsc": "HDFC0005051"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "KAKCHING",
+    "district": "KAKCHING KHUNOU",
+    "ifsc": "HDFC0002247"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "KANGPOKPI",
+    "district": "KANGPOKPI",
+    "ifsc": "HDFC0003203"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "SENAPATI",
+    "district": "SENAPATI",
+    "ifsc": "HDFC0002337"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "HDFC0002336"
+  },
+  {
+    "bank": "HDFC Bank",
+    "branch": "YAIRIPOK",
+    "district": "YAIRIPOK",
+    "ifsc": "HDFC0003793"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "NAMBOL",
+    "district": "BISSENPUR",
+    "ifsc": "ICIC0005139"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "SAIBOL JOUPI",
+    "district": "CHAKPIKARONG",
+    "ifsc": "ICIC0003444"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "CHURACHANPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "ICIC0002170"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "IMPHAL WEST",
+    "district": "IMPHAL",
+    "ifsc": "ICIC0000959"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "KEISHAMPAT",
+    "district": "IMPHAL",
+    "ifsc": "ICIC0002463"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "LAMPHELPAT",
+    "district": "IMPHAL",
+    "ifsc": "ICIC0002583"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "MANTRIPUKHRI",
+    "district": "IMPHAL",
+    "ifsc": "ICIC0003329"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "MOIRANG",
+    "district": "MOIRANG",
+    "ifsc": "ICIC0004986"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "PAROMPAT",
+    "district": "POROMPAT",
+    "ifsc": "ICIC0002643"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "MAYANGKHANG-SENAPATI",
+    "district": "SENAPATI",
+    "ifsc": "ICIC0005142"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "SINGJAMEI",
+    "district": "SINGJAMEI",
+    "ifsc": "ICIC0004318"
+  },
+  {
+    "bank": "ICICI Bank",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "ICIC0002040"
+  },
+  {
+    "bank": "IDBI",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "IBKL0002126"
+  },
+  {
+    "bank": "IDBI",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "IBKL0001219"
+  },
+  {
+    "bank": "IDBI",
+    "branch": "KANGPOKPI",
+    "district": "KANGPOKPI",
+    "ifsc": "IBKL0002263"
+  },
+  {
+    "bank": "IDBI",
+    "branch": "IDBI BANK LTD  POROMPAT",
+    "district": "POROMPAT",
+    "ifsc": "IBKL0002177"
+  },
+  {
+    "bank": "IDBI",
+    "branch": "SENAPATI",
+    "district": "SENAPATI",
+    "ifsc": "IBKL0002221"
+  },
+  {
+    "bank": "Indian Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "IDIB000I519"
+  },
+  {
+    "bank": "Indian Bank",
+    "branch": "KAKCHING",
+    "district": "KAKCHING",
+    "ifsc": "IDIB000K523"
+  },
+  {
+    "bank": "Indian Bank",
+    "branch": "KONGPOKPI",
+    "district": "KANGPOKPI",
+    "ifsc": "IDIB000K569"
+  },
+  {
+    "bank": "Indian Bank",
+    "branch": "POROMPAT",
+    "district": "KHURAI CHINGAGBAM LEIKAI",
+    "ifsc": "IDIB000P669"
+  },
+  {
+    "bank": "Indian Bank",
+    "branch": "LAMSHANG",
+    "district": "TAOTHONG KHUNOU",
+    "ifsc": "IDIB000L034"
+  },
+  {
+    "bank": "Indian Bank",
+    "branch": "URIPOK IMPHAL",
+    "district": "URIPOK IMPHAL",
+    "ifsc": "IDIB000U040"
+  },
+  {
+    "bank": "Indian Overseas Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "IOBA0000732"
+  },
+  {
+    "bank": "Indian Overseas Bank",
+    "branch": "THONGKHONG LAXMI",
+    "district": "IMPHAL",
+    "ifsc": "IOBA0004119"
+  },
+  {
+    "bank": "Indian Overseas Bank",
+    "branch": "CHANPAI ISLAND",
+    "district": "SAIKUL",
+    "ifsc": "IOBA0003764"
+  },
+  {
+    "bank": "Indian Overseas Bank",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "IOBA0002929"
+  },
+  {
+    "bank": "Indusind Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "INDB0000512"
+  },
+  {
+    "bank": "Indusind Bank",
+    "branch": "POROMPAT, IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "INDB0001640"
+  },
+  {
+    "bank": "Indusind Bank",
+    "branch": "SENAPATI BRANCH",
+    "district": "SENAPATI",
+    "ifsc": "INDB0002007"
+  },
+  {
+    "bank": "Indusind Bank",
+    "branch": "SINGJAMEI",
+    "district": "SINGJAMEI",
+    "ifsc": "INDB0001338"
+  },
+  {
+    "bank": "North East Small Finance Bank",
+    "branch": "BISHNUPUR",
+    "district": "BISHNUPUR",
+    "ifsc": "NESF0000229"
+  },
+  {
+    "bank": "North East Small Finance Bank",
+    "branch": "LAMPHELPAT",
+    "district": "LAMPHELPAT",
+    "ifsc": "NESF0000149"
+  },
+  {
+    "bank": "North East Small Finance Bank",
+    "branch": "POROMPAT",
+    "district": "POROMPAT",
+    "ifsc": "NESF0000150"
+  },
+  {
+    "bank": "North East Small Finance Bank",
+    "branch": "SENAPATI",
+    "district": "SENAPATI",
+    "ifsc": "NESF0000230"
+  },
+  {
+    "bank": "North East Small Finance Bank",
+    "branch": "SINGJAMEI",
+    "district": "SINGJAMEI",
+    "ifsc": "NESF0000167"
+  },
+  {
+    "bank": "North East Small Finance Bank",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "NESF0000231"
+  },
+  {
+    "bank": "Punjab & Sind Bank",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "PSIB0021590"
+  },
+  {
+    "bank": "Punjab & Sind Bank",
+    "branch": "DEULAH LAND MANIPUR",
+    "district": "IMPHAL",
+    "ifsc": "PSIB0000675"
+  },
+  {
+    "bank": "Punjab & Sind Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "PSIB0000346"
+  },
+  {
+    "bank": "Punjab & Sind Bank",
+    "branch": "KHURAI SAJOR",
+    "district": "IMPHAL EAST II",
+    "ifsc": "PSIB0021092"
+  },
+  {
+    "bank": "Punjab & Sind Bank",
+    "branch": "LAIPHAM SIPHAI",
+    "district": "IMPHAL EAST II",
+    "ifsc": "PSIB0021091"
+  },
+  {
+    "bank": "Punjab & Sind Bank",
+    "branch": "KHEKMAN",
+    "district": "THOUBAL",
+    "ifsc": "PSIB0021560"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "A.T.LINES",
+    "district": "ATLINES BOC POINT",
+    "ifsc": "PUNB0101820"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "PUNB0025520"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "CCHEST CHURACHANDPUR",
+    "district": "GUWAHATI",
+    "ifsc": "PUNB0896200"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "CCHEST TAMENGLONG",
+    "district": "GUWAHATI",
+    "ifsc": "PUNB0896700"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "CCHEST UKHRUL",
+    "district": "GUWAHATI",
+    "ifsc": "PUNB0896800"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "CIRCLE OFFICE IMPHAL",
+    "district": "GUWAHATI",
+    "ifsc": "PUNB0899300"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "CURRENCY CHEST IMPHAL",
+    "district": "GUWAHATI",
+    "ifsc": "PUNB0896300"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "CURRENCY CHEST MOREH",
+    "district": "GUWAHATI",
+    "ifsc": "PUNB0896500"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "UKHRUL MINI SECRETARTIAT",
+    "district": "HUNDUNG",
+    "ifsc": "PUNB0171920"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "CIRCLE SASTRA IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0946700"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0025420"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0106700"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "IRILBUNG",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0277500"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "LAMPHELPAT RIMS",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0065220"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "MANTRIPUKHURI",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0101920"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "NONEY",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0950100"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "PAONABAZAR",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0048420"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "PLP RAM IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0922100"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "SAMAULAMLAN",
+    "district": "IMPHAL",
+    "ifsc": "PUNB0634800"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "CURRENCY CHEST JIRIBAM",
+    "district": "JIRIBAM",
+    "ifsc": "PUNB0942900"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "JIRIBAM",
+    "district": "JIRIBAM",
+    "ifsc": "PUNB0032520"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "LDM JIRIBAM",
+    "district": "JIRIBAM",
+    "ifsc": "PUNB0935800"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "KAKCHING",
+    "district": "KAKCHING",
+    "ifsc": "PUNB0025620"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "KANGPOKPI",
+    "district": "KANGPOKPI",
+    "ifsc": "PUNB0950000"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "MAO",
+    "district": "MAO",
+    "ifsc": "PUNB0075320"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "MOIRANG",
+    "district": "MOIRANG",
+    "ifsc": "PUNB0038720"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "MOREH",
+    "district": "MOREH",
+    "ifsc": "PUNB0079120"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "KANGLATONGBI",
+    "district": "SEKMA",
+    "ifsc": "PUNB0974000"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "SENAPATI",
+    "district": "SENAPATI",
+    "ifsc": "PUNB0216920"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "SENVON",
+    "district": "SENVO",
+    "ifsc": "PUNB0015230"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "SINGJAMEI",
+    "district": "SINGJAMEI",
+    "ifsc": "PUNB0065120"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "TAMENGLONG",
+    "district": "TAMENGLONG",
+    "ifsc": "PUNB0065320"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "TAMENGLONG BAZAR",
+    "district": "TAMENLONG BAZAR",
+    "ifsc": "PUNB0171220"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "PUNB0035320"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "PUNB0876100"
+  },
+  {
+    "bank": "Punjab National Bank",
+    "branch": "UKHRUL",
+    "district": "UKHRUL",
+    "ifsc": "PUNB0025720"
+  },
+  {
+    "bank": "Reserve Bank of India",
+    "branch": "RBI, IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "RBIS0IMPA01"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "MINI RACPC IMPHAL",
+    "district": "BABUPARA",
+    "ifsc": "SBIN0064120"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "BISHNUPUR",
+    "district": "BISHNUPUR",
+    "ifsc": "SBIN0005246"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "CHAKPIKARONG",
+    "district": "CHAKPIKARONG",
+    "ifsc": "SBIN0005834"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "CHANDEL",
+    "district": "CHANDEL",
+    "ifsc": "SBIN0004938"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "MOREH",
+    "district": "CHANDEL",
+    "ifsc": "SBIN0016905"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "CHIENGKONPANG",
+    "district": "CHIENGKONPANG",
+    "ifsc": "SBIN0064358"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "HIGH COURT COMPLEX",
+    "district": "CHINGMEIRONG",
+    "ifsc": "SBIN0016013"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "SBIN0006182"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "DIGITAL BANKING UNIT DBU KAKCHING",
+    "district": "DBU KAKCHING",
+    "ifsc": "SBIN0064046"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "IMA MARKET",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0017395"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0000092"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "IMPHAL SECRETARIAT",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0004562"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "M U CAMPUS",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0005320"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "MANTRIPUKHRI",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0011794"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "MOIRANG",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0012265"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "NAMBOL",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0018497"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "NINGTHOUKHONG",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0018749"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "PAONA BAZAR",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0007440"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "POROMPAT",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0011626"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "RACC CHURCHANDPUR",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0063276"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "RACC IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0063277"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "RACC SENAPATI",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0063275"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "SINGJAMEI",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0017403"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "TERRA BAZAR",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0018546"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "URIPOK",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0018390"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "WANGOI",
+    "district": "IMPHAL",
+    "ifsc": "SBIN0017201"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "JESSAMI",
+    "district": "JESSAMI",
+    "ifsc": "SBIN0065317"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "JIRIBAM",
+    "district": "JIRIBAM",
+    "ifsc": "SBIN0063958"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "JNIMS,POROMPAT",
+    "district": "JNIMS POROMPAT",
+    "ifsc": "SBIN0063860"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "KAKCHING KHUNOU",
+    "district": "KAKCHING KHUNOU",
+    "ifsc": "SBIN0064743"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "KAMJONG",
+    "district": "KAMJONG",
+    "ifsc": "SBIN0015719"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "KANGCHUP GELJANG",
+    "district": "KANGCHUP GELJANG",
+    "ifsc": "SBIN0064015"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "KANPOKPI",
+    "district": "KANGPOKPI",
+    "ifsc": "SBIN0006484"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "KOIRENGEI",
+    "district": "KOIRENGEI",
+    "ifsc": "SBIN0064379"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "KONGBA",
+    "district": "KONGBA",
+    "ifsc": "SBIN0064378"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "LAIROUCHING",
+    "district": "LAIROUCHING",
+    "ifsc": "SBIN0009160"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "LAMLAI",
+    "district": "LAMLAI",
+    "ifsc": "SBIN0064728"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "LAMLONG KEITHEL",
+    "district": "LAMLONG KEITHEL",
+    "ifsc": "SBIN0061673"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "LEIMAKHONG",
+    "district": "LEIMAKHONG",
+    "ifsc": "SBIN0008739"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "LILONG",
+    "district": "LILONG",
+    "ifsc": "SBIN0018971"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "LOKTAK HEPA",
+    "district": "LOKTOK",
+    "ifsc": "SBIN0005329"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "MARAM",
+    "district": "MARAM",
+    "ifsc": "SBIN0009153"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "MAYANG IMPHAL",
+    "district": "MAYANG IMPHAL",
+    "ifsc": "SBIN0016014"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "MOTBUNG",
+    "district": "MOTBUNG",
+    "ifsc": "SBIN0063951"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "NEW LAMKA",
+    "district": "NEW LAMKA",
+    "ifsc": "SBIN0061671"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "NONEY",
+    "district": "NONEY",
+    "ifsc": "SBIN0015718"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "BSF KANGSANG",
+    "district": "PALLEL",
+    "ifsc": "SBIN0009990"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "PAOMATA",
+    "district": "PAOMATA",
+    "ifsc": "SBIN0064726"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "PARBUNG",
+    "district": "PARBUNG",
+    "ifsc": "SBIN0065313"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "PATSOI",
+    "district": "PATSOI",
+    "ifsc": "SBIN0065312"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "PEARSONMUN",
+    "district": "PEARSON",
+    "ifsc": "SBIN0015428"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "RBO IMPHAL EAST",
+    "district": "RBO IMPHAL EAST",
+    "ifsc": "SBIN0065109"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "PANGEI",
+    "district": "RURAL",
+    "ifsc": "SBIN0064674"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "SAIKUL",
+    "district": "SAIKUL",
+    "ifsc": "SBIN0064357"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "SALBUNG",
+    "district": "SALBUNG",
+    "ifsc": "SBIN0064016"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "GAMNOM SAPORMEINA",
+    "district": "SAPORMEINA",
+    "ifsc": "SBIN0016015"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "SEKMAI",
+    "district": "SEKMAI",
+    "ifsc": "SBIN0003777"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "TAMENGLONG",
+    "district": "SEMI URBAN",
+    "ifsc": "SBIN0064675"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "MAO GATE",
+    "district": "SENAPATI",
+    "ifsc": "SBIN0018721"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "SENAPATI",
+    "district": "SENAPATI",
+    "ifsc": "SBIN0004522"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "SENAPATI TOWN",
+    "district": "SENAPATI",
+    "ifsc": "SBIN0061135"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "SBIINTOUCH, IMPHAL",
+    "district": "SHILLONG",
+    "ifsc": "SBIN0019133"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "SUGNU",
+    "district": "SUGNU",
+    "ifsc": "SBIN0061134"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "TADUBI",
+    "district": "TADUBI",
+    "ifsc": "SBIN0015163"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "TAMEI",
+    "district": "TAMEI",
+    "ifsc": "SBIN0061207"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "THANLON",
+    "district": "THANLON",
+    "ifsc": "SBIN0015429"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "SBIN0004461"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "KAKCHING",
+    "district": "THOUBAL DIST",
+    "ifsc": "SBIN0010757"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "TUIBUONG",
+    "district": "TUIBUONG",
+    "ifsc": "SBIN0015027"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "UKHRUL",
+    "district": "UKHRUL",
+    "ifsc": "SBIN0014179"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "UKHRUL TOWN",
+    "district": "UKHRUL",
+    "ifsc": "SBIN0064406"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "LAMPHEL",
+    "district": "URBAN",
+    "ifsc": "SBIN0065168"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "WANGJING",
+    "district": "WANGJING",
+    "ifsc": "SBIN0061675"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "YAIRIPOK",
+    "district": "YAIRIPOK",
+    "ifsc": "SBIN0063950"
+  },
+  {
+    "bank": "State Bank of India",
+    "branch": "YANGANGPOKPI",
+    "district": "YANGANGPOKPI",
+    "ifsc": "SBIN0064380"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "BISHENPUR LOKTAK",
+    "district": "BISSENPUR",
+    "ifsc": "UCBA0000854"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "PHUBALA",
+    "district": "BISSENPUR",
+    "ifsc": "UCBA0002653"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "THINUNGEI",
+    "district": "BISSENPUR",
+    "ifsc": "UCBA0002654"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "CHANDEL BAZAR",
+    "district": "CHANDEL",
+    "ifsc": "UCBA0002998"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "UCBA0002557"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "UCBA0000551"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "LAMLONG BAZAR",
+    "district": "IMPHAL",
+    "ifsc": "UCBA0002997"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "MANTRIPUKHRI",
+    "district": "IMPHAL",
+    "ifsc": "UCBA0002996"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "KAKCHING BAZAR",
+    "district": "KAKCHING",
+    "ifsc": "UCBA0002999"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "KHOUPUM",
+    "district": "KHOUPUM",
+    "ifsc": "UCBA0003366"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "MOREH",
+    "district": "MOREH",
+    "ifsc": "UCBA0003273"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "PHAIBUNG KHULLEN",
+    "district": "PHAIBUNG KHULLEN",
+    "ifsc": "UCBA0003392"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "SENAPATI BAZAR",
+    "district": "SENAPATI",
+    "ifsc": "UCBA0003001"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "SINGJAMEI",
+    "district": "SINGJAMEI",
+    "ifsc": "UCBA0002995"
+  },
+  {
+    "bank": "UCO Bank",
+    "branch": "UKHRUL MAIN BAZAR",
+    "district": "UKHRUL",
+    "ifsc": "UCBA0003002"
+  },
+  {
+    "bank": "Union Bank of India",
+    "branch": "CHANDEL",
+    "district": "CHANDEL",
+    "ifsc": "UBIN0593290"
+  },
+  {
+    "bank": "Union Bank of India",
+    "branch": "CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "UBIN0593036"
+  },
+  {
+    "bank": "Union Bank of India",
+    "branch": "IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "UBIN0573108"
+  },
+  {
+    "bank": "Union Bank of India",
+    "branch": "KEISHAMPAT",
+    "district": "IMPHAL",
+    "ifsc": "UBIN0593109"
+  },
+  {
+    "bank": "Union Bank of India",
+    "branch": "KANGPOKPI",
+    "district": "KANGPOKPI",
+    "ifsc": "UBIN0593133"
+  },
+  {
+    "bank": "Union Bank of India",
+    "branch": "UKHRUL",
+    "district": "UKHRUL",
+    "ifsc": "UBIN0591092"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB BISHNUPUR",
+    "district": "BISSENPUR",
+    "ifsc": "YESB0MSCB03"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB CHURACHANDPUR",
+    "district": "CHURACHANDPUR",
+    "ifsc": "YESB0MSCB08"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB SAIKOT",
+    "district": "CHURACHANDPUR",
+    "ifsc": "YESB0MSCB13"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "IMPHAL, MANIPUR",
+    "district": "IMPHAL",
+    "ifsc": "YESB0000541"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB IMPHAL EAST",
+    "district": "IMPHAL",
+    "ifsc": "YESB0MSCB02"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB MAYANG IMPHAL",
+    "district": "IMPHAL",
+    "ifsc": "YESB0MSCB17"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB NAMBOL",
+    "district": "IMPHAL",
+    "ifsc": "YESB0MSCB04"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB YAINGANGPOKPI",
+    "district": "IMPHAL",
+    "ifsc": "YESB0MSCB19"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB JIRIBAM",
+    "district": "JIRIBAM",
+    "ifsc": "YESB0MSCB12"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB KAKCHING",
+    "district": "KAKCHING",
+    "ifsc": "YESB0MSCB06"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB KANGPOKPI",
+    "district": "KANGPOKPI",
+    "ifsc": "YESB0MSCB07"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB MOIRANG",
+    "district": "MOIRANG",
+    "ifsc": "YESB0MSCB18"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB PAOMATA",
+    "district": "PAOMATA",
+    "ifsc": "YESB0MSCB16"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB SENAPATI",
+    "district": "SENAPATI",
+    "ifsc": "YESB0MSCB15"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB TAMENGLONG",
+    "district": "TAMENGLONG",
+    "ifsc": "YESB0MSCB10"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB THOUBAL",
+    "district": "THOUBAL",
+    "ifsc": "YESB0MSCB05"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB L M BLOCK",
+    "district": "UKHRUL",
+    "ifsc": "YESB0MSCB14"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB UKHRUL",
+    "district": "UKHRUL",
+    "ifsc": "YESB0MSCB09"
+  },
+  {
+    "bank": "Yes Bank",
+    "branch": "MANIPUR SCB YAIRIPOK",
+    "district": "YAIRIPOK",
+    "ifsc": "YESB0MSCB11"
+  }
+]

@@ -132,12 +132,17 @@ export const approveApplication = (id: string) =>
 export const rejectApplication = (id: string, reason: string) =>
   client.patch<{ message: string }>(`/admin/applications/${id}/reject`, { reason }).then(r => r.data);
 
-// File Upload API with size and extension validation
-export const uploadDocument = async (file: File) => {
+// File Upload API with size, extension validation, and real-time progress callback
+export const uploadDocument = async (file: File, onProgress?: (percent: number) => void) => {
   const formData = new FormData();
   formData.append("file", file);
   const res = await client.post<{ url: string; filename: string; size: number; message: string }>("/upload", formData, {
     headers: { "Content-Type": "multipart/form-data" },
+    onUploadProgress: (evt) => {
+      if (evt.total && onProgress) {
+        onProgress(Math.min(100, Math.round((evt.loaded * 100) / evt.total)));
+      }
+    },
   });
   return res.data;
 };

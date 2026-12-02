@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCategories, submitApplication, getCurrentUser, getMyApplications } from "../api";
 import { MANIPUR_DISTRICTS } from "../lib/constants";
-import FileUploadField from "../components/FileUploadField";
+import FileUploadField, { type FileUploadStatus } from "../components/FileUploadField";
 import CandidateWorkspaceShell from "../components/CandidateWorkspaceShell";
 import DateOfBirthPicker from "../components/DateOfBirthPicker";
 import GuidedTutorial from "../components/GuidedTutorial";
+import { Modal, Button } from "../components/ui";
 import { validateEligibleDob } from "../lib/dob";
 import { APPLY_TUTORIAL_STEPS, APPLY_TUTORIAL_STORAGE_KEY } from "../data/tutorials";
+import manipurBanksData from "../data/manipurBanks.json";
 import type { User, Application } from "../types";
 import {
   CheckCircle2,
@@ -22,6 +24,16 @@ import {
   RotateCcw,
   HelpCircle,
 } from "lucide-react";
+
+type ManipurBankEntry = {
+  bank: string;
+  branch: string;
+  district: string;
+  ifsc: string;
+};
+
+const MANIPUR_BANKS = manipurBanksData as ManipurBankEntry[];
+const OTHER_BANK_OPTION = "__OTHER__";
 
 const STEPS = [
   { id: 1, title: "Personal, course & address details", short: "Personal & course" },
@@ -115,18 +127,50 @@ export default function ApplyPage() {
   const [govIdType, setGovIdType] = useState("Aadhaar");
   const [govIdLast4, setGovIdLast4] = useState("");
   const [bankHolderName, setBankHolderName] = useState("");
+  const [selectedBank, setSelectedBank] = useState("");
+  const [selectedBranchIfsc, setSelectedBranchIfsc] = useState("");
   const [bankNameBranch, setBankNameBranch] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [ifscCode, setIfscCode] = useState("");
+
+  const uniqueBanks = React.useMemo(
+    () => Array.from(new Set(MANIPUR_BANKS.map((b) => b.bank))),
+    []
+  );
+
+  const branchesForSelectedBank = React.useMemo(
+    () =>
+      selectedBank && selectedBank !== OTHER_BANK_OPTION
+        ? MANIPUR_BANKS.filter((b) => b.bank === selectedBank)
+        : [],
+    [selectedBank]
+  );
 
   // Step 3: Documents
   const [photographUrl, setPhotographUrl] = useState("");
   const [documents, setDocuments] = useState<Record<string, string>>({});
   const [otherDocLabel, setOtherDocLabel] = useState("");
+  const [uploadStates, setUploadStates] = useState<Record<string, FileUploadStatus>>({});
+
+  const setUploadState = (key: string, status: FileUploadStatus) => {
+    setUploadStates((prev) => ({ ...prev, [key]: status }));
+  };
+
+  const hasUploadingFiles = Object.values(uploadStates).some((s) => s === "uploading");
+  const hasFailedUploads = Object.values(uploadStates).some((s) => s === "error");
+  const allMandatoryDocsUploaded = Boolean(
+    photographUrl &&
+      documents.category_disability_cert &&
+      documents.address_proof &&
+      documents.edu_cert &&
+      documents.id_proof
+  );
 
   // Step 4: Declaration & Submit
   const [confirmedReview, setConfirmedReview] = useState(false);
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [isDuplicateError, setIsDuplicateError] = useState(false);
@@ -326,7 +370,16 @@ export default function ApplyPage() {
   };
 
   const handleFinalSubmit = async () => {
+    if (submittingRef.current) return;
     setError(null);
+    if (hasUploadingFiles) {
+      triggerError("Please wait until all document uploads finish before submitting.");
+      return;
+    }
+    if (hasFailedUploads) {
+      triggerError("One or more document uploads failed. Please retry or replace them before submitting.");
+      return;
+    }
     if (activeAppForSelected) {
       triggerError(
         `You already have a ${activeAppForSelected.status.toLowerCase()} application for this trade. A new application under the same category is only allowed if your previous application was rejected.`,
@@ -334,13 +387,7 @@ export default function ApplyPage() {
       );
       return;
     }
-    if (
-      !photographUrl ||
-      !documents.id_proof ||
-      !documents.address_proof ||
-      !documents.edu_cert ||
-      !documents.category_disability_cert
-    ) {
+    if (!allMandatoryDocsUploaded) {
       triggerError("All 5 mandatory documents must be uploaded before submitting.");
       return;
     }
@@ -349,6 +396,7 @@ export default function ApplyPage() {
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     try {
       const mergedDocs = { ...documents };
@@ -395,8 +443,10 @@ export default function ApplyPage() {
         id: res.id,
         registrationNo: res.registration_no,
       });
+      setConfirmSubmitOpen(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: any) {
+      setConfirmSubmitOpen(false);
       if (err.response?.status === 409) {
         triggerError(
           err.response?.data?.error ||
@@ -410,6 +460,7 @@ export default function ApplyPage() {
         );
       }
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -757,6 +808,7 @@ export default function ApplyPage() {
                     label="Passport-Size Photograph"
                     value={photographUrl}
                     onChange={setPhotographUrl}
+                    onStatusChange={(s) => setUploadState("photograph", s)}
                     buttonText="Upload Photo"
                     compact
                     required
@@ -788,6 +840,7 @@ export default function ApplyPage() {
                     onChange={(url) =>
                       setDocuments((prev) => ({ ...prev, category_disability_cert: url }))
                     }
+                    onStatusChange={(s) => setUploadState("category_disability_cert", s)}
                     buttonText="Upload Certificate"
                     compact
                     required
@@ -865,6 +918,7 @@ export default function ApplyPage() {
                     label="Address Proof"
                     value={documents.address_proof}
                     onChange={(url) => setDocuments((prev) => ({ ...prev, address_proof: url }))}
+                    onStatusChange={(s) => setUploadState("address_proof", s)}
                     buttonText="Upload Proof"
                     compact
                     required
@@ -877,9 +931,10 @@ export default function ApplyPage() {
                 <button
                   type="button"
                   onClick={handleNextFromStep1}
-                  className="inline-flex items-center gap-2 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold px-7 py-3 rounded-lg text-sm transition cursor-pointer"
+                  disabled={hasUploadingFiles}
+                  className="inline-flex items-center gap-2 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold px-7 py-3 rounded-lg text-sm transition disabled:opacity-50 cursor-pointer"
                 >
-                  <span>Continue to Education &amp; Bank Details</span>
+                  <span>{hasUploadingFiles ? "Uploading files..." : "Continue to Education & Bank Details"}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -914,6 +969,7 @@ export default function ApplyPage() {
                     label={`Education Certificate (${QUAL_LABELS[highestQual] || "Qualification"})`}
                     value={documents.edu_cert}
                     onChange={(url) => setDocuments((prev) => ({ ...prev, edu_cert: url }))}
+                    onStatusChange={(s) => setUploadState("edu_cert", s)}
                     buttonText="Upload Certificate"
                     compact
                     required
@@ -990,6 +1046,7 @@ export default function ApplyPage() {
                       label={`${GOV_ID_LABELS[govIdType] || govIdType} Upload`}
                       value={documents.id_proof}
                       onChange={(url) => setDocuments((prev) => ({ ...prev, id_proof: url }))}
+                      onStatusChange={(s) => setUploadState("id_proof", s)}
                       buttonText="Upload ID"
                       compact
                       required
@@ -1024,6 +1081,65 @@ export default function ApplyPage() {
                     />
                   </div>
                   <div>
+                    <label htmlFor="bank-select" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                      Bank Name <span className="text-[#8B5E3C]">*</span>
+                    </label>
+                    <select
+                      id="bank-select"
+                      required
+                      value={selectedBank}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSelectedBank(val);
+                        setSelectedBranchIfsc("");
+                        setBankNameBranch("");
+                        setIfscCode("");
+                      }}
+                      className={fieldCls}
+                    >
+                      <option value="">Select bank</option>
+                      {uniqueBanks.map((bank) => (
+                        <option key={bank} value={bank}>
+                          {bank}
+                        </option>
+                      ))}
+                      <option value={OTHER_BANK_OPTION}>Other (Enter manually)</option>
+                    </select>
+                  </div>
+                  {selectedBank !== OTHER_BANK_OPTION && (
+                    <div>
+                      <label htmlFor="bank-branch-select" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                        Branch <span className="text-[#8B5E3C]">*</span>
+                      </label>
+                      <select
+                        id="bank-branch-select"
+                        required
+                        disabled={!selectedBank}
+                        value={selectedBranchIfsc}
+                        onChange={(e) => {
+                          const ifsc = e.target.value;
+                          setSelectedBranchIfsc(ifsc);
+                          const match = branchesForSelectedBank.find((b) => b.ifsc === ifsc);
+                          if (match) {
+                            setBankNameBranch(`${match.bank} - ${match.branch} (${match.district})`);
+                            setIfscCode(match.ifsc);
+                          } else {
+                            setBankNameBranch("");
+                            setIfscCode("");
+                          }
+                        }}
+                        className={fieldCls}
+                      >
+                        <option value="">{selectedBank ? "Select branch" : "Select a bank first"}</option>
+                        {branchesForSelectedBank.map((b) => (
+                          <option key={b.ifsc} value={b.ifsc}>
+                            {b.branch} ({b.district})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                  <div>
                     <label htmlFor="bank-name" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
                       Bank &amp; Branch Name <span className="text-[#8B5E3C]">*</span>
                     </label>
@@ -1031,9 +1147,14 @@ export default function ApplyPage() {
                       id="bank-name"
                       type="text"
                       required
+                      readOnly={selectedBank !== OTHER_BANK_OPTION}
                       value={bankNameBranch}
                       onChange={(e) => setBankNameBranch(e.target.value)}
-                      placeholder="e.g. SBI Imphal Main Branch"
+                      placeholder={
+                        selectedBank === OTHER_BANK_OPTION
+                          ? "e.g. SBI Imphal Main Branch"
+                          : "Auto-filled from selected branch"
+                      }
                       className={fieldCls}
                     />
                   </div>
@@ -1062,11 +1183,16 @@ export default function ApplyPage() {
                       type="text"
                       maxLength={11}
                       required
+                      readOnly={selectedBank !== OTHER_BANK_OPTION}
                       value={ifscCode}
                       onChange={(e) =>
                         setIfscCode(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 11).toUpperCase())
                       }
-                      placeholder="e.g. SBIN0000123"
+                      placeholder={
+                        selectedBank === OTHER_BANK_OPTION
+                          ? "e.g. SBIN0000123"
+                          : "Auto-filled from selected branch"
+                      }
                       className={`${fieldCls} uppercase`}
                     />
                   </div>
@@ -1092,6 +1218,7 @@ export default function ApplyPage() {
                       label="Upload Other Document"
                       value={documents.other_doc}
                       onChange={(url) => setDocuments((prev) => ({ ...prev, other_doc: url }))}
+                      onStatusChange={(s) => setUploadState("other_doc", s)}
                       compact
                     />
                   </div>
@@ -1110,9 +1237,10 @@ export default function ApplyPage() {
                 <button
                   type="button"
                   onClick={handleNextFromStep2}
-                  className="inline-flex items-center gap-2 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold px-7 py-2.5 rounded-lg text-sm transition cursor-pointer"
+                  disabled={hasUploadingFiles}
+                  className="inline-flex items-center gap-2 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold px-7 py-2.5 rounded-lg text-sm transition disabled:opacity-50 cursor-pointer"
                 >
-                  <span>Review Application</span>
+                  <span>{hasUploadingFiles ? "Uploading files..." : "Review Application"}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -1226,28 +1354,93 @@ export default function ApplyPage() {
                 </span>
               </label>
 
+              {(hasUploadingFiles || hasFailedUploads || !allMandatoryDocsUploaded) && (
+                <div className="p-3.5 rounded-xl bg-[#FDF2EE] border border-[#8B5E3C]/40 text-xs text-[#632919] flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-[#8B5E3C] shrink-0" />
+                  <span>
+                    {hasUploadingFiles
+                      ? "Please wait for all file uploads to finish before submitting."
+                      : hasFailedUploads
+                      ? "One or more file uploads failed. Please retry or re-upload them before submitting."
+                      : "All 5 mandatory documents must be uploaded before submitting."}
+                  </span>
+                </div>
+              )}
+
               <div className="flex items-center justify-between pt-4 border-t border-[#E9DEC8]">
                 <button
                   type="button"
                   onClick={() => goToStep(2)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-[#3B3028] bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] transition cursor-pointer"
+                  disabled={loading}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-[#3B3028] bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] transition disabled:opacity-50 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back</span>
                 </button>
                 <button
                   type="button"
-                  onClick={handleFinalSubmit}
-                  disabled={loading}
-                  className="inline-flex items-center gap-2 bg-[#5C6B45] hover:bg-[#4A5737] text-[#F5EFE3] font-semibold px-8 py-3 rounded-lg text-sm shadow-sm transition disabled:opacity-50 cursor-pointer"
+                  onClick={() => setConfirmSubmitOpen(true)}
+                  disabled={loading || hasUploadingFiles || hasFailedUploads || !allMandatoryDocsUploaded || !confirmedReview}
+                  className="inline-flex items-center gap-2 bg-[#5C6B45] hover:bg-[#4A5737] text-[#F5EFE3] font-semibold px-8 py-3 rounded-lg text-sm shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>{loading ? "Submitting..." : "Submit Application"}</span>
+                  <span>
+                    {loading
+                      ? "Submitting..."
+                      : hasUploadingFiles
+                      ? "Uploading files..."
+                      : "Submit Application"}
+                  </span>
                 </button>
               </div>
             </div>
           )}
         </div>
+
+        <Modal
+          isOpen={confirmSubmitOpen}
+          onClose={() => !loading && setConfirmSubmitOpen(false)}
+          size="md"
+          eyebrow="FINAL CONFIRMATION"
+          title="Submit Your Application?"
+          subtitle="Please confirm before sending your application for official review."
+          headerIcon={<CheckCircle2 className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
+          bodyClassName="p-5 sm:p-6 space-y-4"
+          footer={
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmSubmitOpen(false)}
+                disabled={loading}
+              >
+                Review Again
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                loading={loading}
+                disabled={loading || hasUploadingFiles || hasFailedUploads || !allMandatoryDocsUploaded}
+                onClick={handleFinalSubmit}
+              >
+                {loading ? "Submitting Application..." : "Confirm & Submit"}
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-3 text-sm text-[#3B3028]">
+            <p className="text-[#6E5D50]">
+              Once submitted, your application for{" "}
+              <strong className="text-[#3B3028]">{selectedCategory?.title || "the selected trade"}</strong>{" "}
+              will be locked for verification by MHHDC administrators.
+            </p>
+            <div className="p-3.5 rounded-xl bg-[#FAF6EE] border border-[#D9C5A3] text-xs space-y-1.5">
+              <div><span className="text-[#6E5D50]">Applicant:</span> <strong>{fullName}</strong></div>
+              <div><span className="text-[#6E5D50]">Bank IFSC:</span> <strong className="font-mono">{ifscCode}</strong></div>
+              <div className="text-[#3E492D] font-semibold">All 5 mandatory documents verified and uploaded</div>
+            </div>
+          </div>
+        </Modal>
 
         <GuidedTutorial
           title="Application Guide"

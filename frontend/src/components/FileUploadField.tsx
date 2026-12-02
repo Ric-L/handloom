@@ -1,11 +1,14 @@
 import React, { useState, useRef, useId } from "react";
 import { uploadDocument, fetchAuthenticatedDocument } from "../api";
-import { Upload, CheckCircle2, AlertCircle, FileText, X, Eye, Loader2 } from "lucide-react";
+import { Upload, CheckCircle2, AlertCircle, FileText, X, Eye, Loader2, RotateCcw } from "lucide-react";
+
+export type FileUploadStatus = "idle" | "uploading" | "uploaded" | "error";
 
 interface FileUploadFieldProps {
   label: string;
   value?: string;
   onChange: (url: string) => void;
+  onStatusChange?: (status: FileUploadStatus) => void;
   required?: boolean;
   compact?: boolean;
   readOnly?: boolean;
@@ -18,6 +21,7 @@ export default function FileUploadField({
   label,
   value,
   onChange,
+  onStatusChange,
   required = false,
   compact = false,
   readOnly = false,
@@ -27,10 +31,36 @@ export default function FileUploadField({
 }: FileUploadFieldProps) {
   const inputId = useId();
   const [isUploading, setIsUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [isOpening, setIsOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [lastFile, setLastFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const performUpload = async (file: File) => {
+    setError(null);
+    setProgress(0);
+    setIsUploading(true);
+    setFileName(file.name);
+    setLastFile(file);
+    onStatusChange?.("uploading");
+
+    try {
+      const res = await uploadDocument(file, (pct) => setProgress(pct));
+      setProgress(100);
+      onChange(res.url);
+      onStatusChange?.("uploaded");
+    } catch (err: any) {
+      setError(
+        err.response?.data?.error || "Upload failed. Please check your internet connection and try again."
+      );
+      onChange("");
+      onStatusChange?.("error");
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -41,6 +71,8 @@ export default function FileUploadField({
     const maxBytes = 5 * 1024 * 1024;
     if (file.size <= 0 || file.size >= maxBytes) {
       setError("File size must be strictly below 5 MB. Please choose a smaller photo or PDF.");
+      setLastFile(null);
+      onStatusChange?.("error");
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
@@ -48,30 +80,27 @@ export default function FileUploadField({
     const validTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
     if (!validTypes.includes(file.type)) {
       setError("Unsupported file type. Please upload a JPG, PNG, WEBP image, or a PDF.");
+      setLastFile(null);
+      onStatusChange?.("error");
       if (fileInputRef.current) fileInputRef.current.value = "";
       return;
     }
 
-    try {
-      setIsUploading(true);
-      setFileName(file.name);
-      const res = await uploadDocument(file);
-      onChange(res.url);
-    } catch (err: any) {
-      setError(
-        err.response?.data?.error || "Upload failed. Please check your internet connection and try again."
-      );
-      onChange("");
-      setFileName(null);
-    } finally {
-      setIsUploading(false);
-    }
+    await performUpload(file);
+  };
+
+  const handleRetry = async () => {
+    if (!lastFile || isUploading) return;
+    await performUpload(lastFile);
   };
 
   const handleClear = () => {
     onChange("");
     setFileName(null);
+    setLastFile(null);
+    setProgress(0);
     setError(null);
+    onStatusChange?.("idle");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -91,6 +120,24 @@ export default function FileUploadField({
     }
   };
 
+  const progressBar = isUploading && (
+    <div className="space-y-1">
+      <div
+        role="progressbar"
+        aria-valuenow={progress}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${label} upload progress`}
+        className="w-full h-1.5 bg-[#E9DEC8] rounded-full overflow-hidden"
+      >
+        <div
+          className="h-full bg-[#5C6B45] transition-all duration-150"
+          style={{ width: `${Math.max(progress, 8)}%` }}
+        />
+      </div>
+    </div>
+  );
+
   if (compact) {
     return (
       <div className="space-y-1.5">
@@ -98,11 +145,15 @@ export default function FileUploadField({
           <span>
             {label} {required && <span className="text-[#8B5E3C]">*</span>}
           </span>
-          {value && (
+          {isUploading ? (
+            <span className="text-xs font-semibold text-[#8B5E3C] shrink-0">
+              {progress}%
+            </span>
+          ) : value ? (
             <span className="text-xs font-semibold text-[#5C6B45] flex items-center gap-1 shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Uploaded
             </span>
-          )}
+          ) : null}
         </label>
 
         {!readOnly && (
@@ -140,7 +191,7 @@ export default function FileUploadField({
             />
             <span className="truncate font-medium">
               {isUploading
-                ? "Uploading..."
+                ? `Uploading ${fileName || "file"}... ${progress}%`
                 : value
                 ? fileName || "File attached"
                 : readOnly
@@ -192,12 +243,26 @@ export default function FileUploadField({
           </div>
         </div>
 
+        {progressBar}
+
         {error ? (
-          <p role="alert" className="text-xs text-[#A9442A] font-medium flex items-center gap-1">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </p>
-        ) : !value && !readOnly ? (
+          <div role="alert" className="flex items-center justify-between gap-2 text-xs text-[#A9442A] font-medium">
+            <span className="flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </span>
+            {lastFile && !isUploading && (
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-[#A9442A]/40 text-[#A9442A] hover:bg-[#FDF2EE] font-semibold shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+            )}
+          </div>
+        ) : !value && !readOnly && !isUploading ? (
           <p className="text-[11px] text-[#6E5D50]">{helperText}</p>
         ) : null}
       </div>
@@ -210,7 +275,9 @@ export default function FileUploadField({
         <label htmlFor={inputId} className="text-sm font-semibold text-[#3B3028]">
           {label} {required && <span className="text-[#8B5E3C]">*</span>}
         </label>
-        {value ? (
+        {isUploading ? (
+          <span className="text-xs font-semibold text-[#8B5E3C]">Uploading {progress}%</span>
+        ) : value ? (
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#3E492D] bg-[#EEF2E7] px-2.5 py-0.5 rounded-full border border-[#5C6B45]/40">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#5C6B45]" aria-hidden="true" /> Uploaded
           </span>
@@ -281,12 +348,15 @@ export default function FileUploadField({
           type="button"
           onClick={() => !isUploading && fileInputRef.current?.click()}
           disabled={isUploading}
-          className="w-full border-2 border-dashed border-[#D9C5A3] hover:border-[#8B5E3C] rounded-lg p-4 text-center cursor-pointer transition bg-white hover:bg-[#F5EFE3]/70"
+          className="w-full border-2 border-dashed border-[#D9C5A3] hover:border-[#8B5E3C] rounded-lg p-4 text-center cursor-pointer transition bg-white hover:bg-[#F5EFE3]/70 disabled:cursor-wait"
         >
           {isUploading ? (
-            <div className="flex items-center justify-center gap-2 text-sm text-[#8B5E3C] font-semibold">
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              <span>Uploading file...</span>
+            <div className="space-y-2">
+              <div className="flex items-center justify-center gap-2 text-sm text-[#8B5E3C] font-semibold">
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <span>Uploading {fileName || "file"}... {progress}%</span>
+              </div>
+              {progressBar}
             </div>
           ) : (
             <div className="space-y-1">
@@ -301,10 +371,22 @@ export default function FileUploadField({
       )}
 
       {error && (
-        <p role="alert" className="text-xs text-[#A9442A] font-medium flex items-center gap-1.5">
-          <AlertCircle className="w-4 h-4 text-[#A9442A] shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </p>
+        <div role="alert" className="flex items-center justify-between gap-2 text-xs text-[#A9442A] font-medium">
+          <span className="flex items-center gap-1.5">
+            <AlertCircle className="w-4 h-4 text-[#A9442A] shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </span>
+          {lastFile && !isUploading && (
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-[#A9442A]/40 text-[#A9442A] hover:bg-[#FDF2EE] font-semibold shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
