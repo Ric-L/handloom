@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Play, Clock, Sparkles, Award, MapPin } from "lucide-react";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Play, Clock, Sparkles, Award, MapPin, RotateCcw, ArrowRight } from "lucide-react";
 import { DOCUMENTARY_POSTER_URL, DOCUMENTARY_VIDEO_URL } from "../lib/constants";
 
 const HIGHLIGHTS = [
@@ -11,11 +12,32 @@ const HIGHLIGHTS = [
 
 /**
  * Full-bleed documentary showcase placed immediately below the homepage hero.
- * Matches the hero's full-width, full-viewport-height proportions; clicking Play
- * removes the overlay and plays the HTML5 video inline.
+ * Displays an editorial poster overlay before playback, plays inline on click,
+ * and shows a warm Replay + Apply end-screen when the video finishes.
  */
 export function DocumentaryShowcase() {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [hasEnded, setHasEnded] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const hasToken = Boolean(typeof window !== "undefined" && localStorage.getItem("token"));
+
+  const handleStartPlay = () => {
+    setHasEnded(false);
+    setIsPlaying(true);
+  };
+
+  const handleReplay = () => {
+    setHasEnded(false);
+    if (videoRef.current) {
+      videoRef.current.currentTime = 0;
+      void videoRef.current.play();
+    }
+  };
+
+  const handleResetCover = () => {
+    setHasEnded(false);
+    setIsPlaying(false);
+  };
 
   return (
     <section
@@ -26,7 +48,7 @@ export function DocumentaryShowcase() {
       {!isPlaying ? (
         <button
           type="button"
-          onClick={() => setIsPlaying(true)}
+          onClick={handleStartPlay}
           aria-label="Watch the Documentary: Stories Woven Into Our Heritage"
           className="group relative w-full min-h-[calc(100vh-6.25rem)] flex flex-col justify-between cursor-pointer text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D9C5A3]"
         >
@@ -92,14 +114,17 @@ export function DocumentaryShowcase() {
           </div>
         </button>
       ) : (
-        <div className="w-full h-[calc(100vh-6.25rem)] bg-black flex items-center justify-center">
+        <div className="relative w-full h-[calc(100vh-6.25rem)] bg-black flex items-center justify-center">
           <video
+            ref={videoRef}
             src={DOCUMENTARY_VIDEO_URL}
             poster={DOCUMENTARY_POSTER_URL}
             controls
             autoPlay
             playsInline
             preload="metadata"
+            onEnded={() => setHasEnded(true)}
+            onPlay={() => setHasEnded(false)}
             className="w-full h-full object-contain"
             aria-label="Stories Woven Into Our Heritage documentary video"
           >
@@ -109,6 +134,63 @@ export function DocumentaryShowcase() {
             </a>
             .
           </video>
+
+          {hasEnded && (
+            <div className="absolute inset-0 z-20 flex items-center justify-center p-6 text-center">
+              <img
+                src={DOCUMENTARY_POSTER_URL}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-[#1C1612]/80 backdrop-blur-[2px]"
+              />
+              <div className="relative z-10 max-w-xl mx-auto space-y-5">
+                <div className="flex items-center justify-center gap-2.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#D9C5A3]">
+                  <span className="w-5 h-[1px] bg-[#D9C5A3]/70" aria-hidden="true" />
+                  <span>THANK YOU FOR WATCHING</span>
+                  <span className="w-5 h-[1px] bg-[#D9C5A3]/70" aria-hidden="true" />
+                </div>
+
+                <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#F5EFE3] leading-tight">
+                  Ready to Begin Your Craft Journey?
+                </h2>
+
+                <p className="text-sm sm:text-base text-[#E6DAC3]/90 leading-relaxed">
+                  Apply for residential skill training under MHHDC or replay the documentary anytime.
+                </p>
+
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={handleReplay}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg border border-[#D9C5A3]/60 bg-[#2A211B]/80 hover:bg-[#3B3028] text-[#F5EFE3] font-semibold text-sm transition cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                    <span>Replay Documentary</span>
+                  </button>
+
+                  <Link
+                    to={hasToken ? "/dashboard" : "/apply"}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold text-sm shadow-md transition"
+                  >
+                    <span>{hasToken ? "Open Candidate Portal" : "Register & Apply Now"}</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleResetCover}
+                  className="text-xs text-[#D9C5A3]/80 hover:text-[#F5EFE3] underline underline-offset-4 transition cursor-pointer"
+                >
+                  Return to documentary cover
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>
