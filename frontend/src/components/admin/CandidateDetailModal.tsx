@@ -1,0 +1,339 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  User,
+  Phone,
+  Mail,
+  MapPin,
+  FileText,
+  Calendar,
+  Eye,
+  ExternalLink,
+} from "lucide-react";
+import client from "../../api/client";
+import { fetchAuthenticatedDocument } from "../../api";
+import { formatDate, statusBadgeColor } from "../../lib/utils";
+import { Modal, Badge, Button, LoadingState, ErrorState } from "../ui";
+import AdminDocumentLightbox from "./AdminDocumentLightbox";
+
+interface CandidateDetailModalProps {
+  candidateId: string | null;
+  onClose: () => void;
+}
+
+interface CandidateProfile {
+  id: string;
+  mobile_number: string;
+  email: string;
+  full_name: string;
+  father_name: string;
+  mother_name: string;
+  dob: string;
+  country: string;
+  state: string;
+  district: string;
+  address_line1: string;
+  address_line2: string;
+  address_line3: string;
+  created_at: string;
+  is_disabled: boolean;
+}
+
+interface CandidateApplicationSummary {
+  id: string;
+  registration_no: string;
+  category_id: number;
+  category_code: string;
+  category_title: string;
+  status: string;
+  rejection_reason: string;
+  submitted_at: string;
+  reviewed_at?: string | null;
+  full_name: string;
+  guardian_name: string;
+  dob: string;
+  gender: string;
+  alt_mobile: string;
+  social_category: string;
+  district: string;
+  address_full: string;
+  highest_qual: string;
+  gov_id_type: string;
+  gov_id_last4: string;
+  documents: Record<string, string>;
+}
+
+interface CandidateDetailResponse {
+  candidate: CandidateProfile;
+  applications: CandidateApplicationSummary[];
+}
+
+const DOC_LABELS: Record<string, string> = {
+  photograph: "Passport-Size Photograph",
+  category_disability_cert: "Social / Category Certificate",
+  address_proof: "Address Proof",
+  edu_cert: "Education Certificate",
+  id_proof: "Government-Issued ID",
+  other_doc: "Other Supporting Document",
+};
+
+/**
+ * Read-only modal displaying a candidate's complete registered profile,
+ * submitted applications, and authenticated document previews.
+ */
+export default function CandidateDetailModal({
+  candidateId,
+  onClose,
+}: CandidateDetailModalProps) {
+  const [previewDoc, setPreviewDoc] = useState<{
+    title: string;
+    url: string;
+    mimeType?: string;
+  } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  const { data, isLoading, error, refetch } = useQuery<CandidateDetailResponse>({
+    queryKey: ["adminCandidateDetail", candidateId],
+    queryFn: async () => {
+      const r = await client.get(`/admin/candidates/${candidateId}`);
+      return r.data;
+    },
+    enabled: Boolean(candidateId),
+  });
+
+  const closePreview = () => {
+    if (previewDoc?.url.startsWith("blob:")) {
+      URL.revokeObjectURL(previewDoc.url);
+    }
+    setPreviewDoc(null);
+    setPreviewError(null);
+  };
+
+  const openDocumentPreview = async (title: string, docUrl?: string) => {
+    if (!docUrl) {
+      setPreviewError("This document was not uploaded.");
+      setPreviewDoc({ title, url: "" });
+      return;
+    }
+    setPreviewError(null);
+    setPreviewLoading(true);
+    setPreviewDoc({ title, url: "" });
+    try {
+      const { objectUrl, mimeType } = await fetchAuthenticatedDocument(docUrl);
+      setPreviewDoc({ title, url: objectUrl, mimeType });
+    } catch {
+      setPreviewError("Failed to load document securely.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const cand = data?.candidate;
+  const apps = data?.applications || [];
+  const addressParts = [
+    cand?.address_line1,
+    cand?.address_line2,
+    cand?.address_line3,
+    cand?.district,
+    cand?.state,
+    cand?.country,
+  ].filter(Boolean);
+
+  return (
+    <>
+      <Modal
+        isOpen={Boolean(candidateId)}
+        onClose={onClose}
+        size="4xl"
+        eyebrow="CANDIDATE RECORD (READ-ONLY)"
+        title={cand?.full_name || "Candidate Details"}
+        subtitle={cand ? `Mobile: ${cand.mobile_number} • Registered ${formatDate(cand.created_at)}` : undefined}
+        headerIcon={<User className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
+        bodyClassName="p-5 sm:p-6 space-y-6 bg-[#FAF6EE]/40"
+        footer={
+          <div className="flex justify-end">
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              Close
+            </Button>
+          </div>
+        }
+      >
+        {isLoading ? (
+          <LoadingState message="Loading candidate details..." />
+        ) : error ? (
+          <ErrorState
+            title="Could not load candidate details"
+            description={(error as any)?.response?.data?.error || "Please verify your permissions and try again."}
+            onRetry={() => refetch()}
+          />
+        ) : cand ? (
+          <div className="space-y-6">
+            {/* Personal & Contact Details */}
+            <div className="bg-white border border-[#D9C5A3] rounded-xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E9DEC8] pb-2.5">
+                <h3 className="font-serif text-lg text-[#3B3028] flex items-center gap-2">
+                  <User className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                  <span>Personal &amp; Contact Information</span>
+                </h3>
+                {cand.is_disabled && <Badge variant="danger">Account Disabled</Badge>}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                <div>
+                  <span className="text-xs text-[#6E5D50] block">Full Name</span>
+                  <strong className="text-[#3B3028]">{cand.full_name || "—"}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-[#6E5D50] flex items-center gap-1">
+                    <Phone className="w-3 h-3" aria-hidden="true" /> Mobile Number
+                  </span>
+                  <strong className="font-mono text-[#3B3028]">{cand.mobile_number}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-[#6E5D50] flex items-center gap-1">
+                    <Mail className="w-3 h-3" aria-hidden="true" /> Email
+                  </span>
+                  <strong className="text-[#3B3028] break-all">{cand.email || "—"}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-[#6E5D50] flex items-center gap-1">
+                    <Calendar className="w-3 h-3" aria-hidden="true" /> Date of Birth
+                  </span>
+                  <strong className="text-[#3B3028]">{cand.dob ? formatDate(cand.dob) : "—"}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-[#6E5D50] block">Father&apos;s Name</span>
+                  <strong className="text-[#3B3028]">{cand.father_name || "—"}</strong>
+                </div>
+                <div>
+                  <span className="text-xs text-[#6E5D50] block">Mother&apos;s Name</span>
+                  <strong className="text-[#3B3028]">{cand.mother_name || "—"}</strong>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#E9DEC8]">
+                <span className="text-xs text-[#6E5D50] flex items-center gap-1 mb-1">
+                  <MapPin className="w-3 h-3" aria-hidden="true" /> Registered Address
+                </span>
+                <p className="text-sm font-medium text-[#3B3028]">
+                  {addressParts.length > 0 ? addressParts.join(", ") : "—"}
+                </p>
+              </div>
+            </div>
+
+            {/* Submitted Applications & Documents */}
+            <div className="space-y-3">
+              <h3 className="font-serif text-lg text-[#3B3028] flex items-center gap-2">
+                <FileText className="w-4 h-4 text-[#5C6B45]" aria-hidden="true" />
+                <span>Submitted Applications ({apps.length})</span>
+              </h3>
+
+              {apps.length === 0 ? (
+                <div className="bg-white border border-[#D9C5A3] rounded-xl p-6 text-center text-sm text-[#6E5D50]">
+                  This candidate has not submitted any training applications yet.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {apps.map((app) => {
+                    const docEntries = Object.entries(app.documents || {}).filter(([, url]) => Boolean(url));
+                    return (
+                      <div
+                        key={app.id}
+                        className="bg-white border border-[#D9C5A3] rounded-xl p-5 space-y-4"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E9DEC8] pb-3">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusBadgeColor(app.status)}`}>
+                                {app.status}
+                              </span>
+                              {app.registration_no && (
+                                <span className="font-mono text-xs font-semibold text-[#8B5E3C] bg-[#FAF6EE] px-2.5 py-0.5 rounded border border-[#D9C5A3]">
+                                  {app.registration_no}
+                                </span>
+                              )}
+                            </div>
+                            <h4 className="font-serif text-lg text-[#3B3028]">
+                              {app.category_title || "Training Trade"}
+                            </h4>
+                          </div>
+                          <span className="text-xs text-[#6E5D50]">
+                            Submitted {formatDate(app.submitted_at)}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                          <div>
+                            <span className="text-[#6E5D50] block">Social Category</span>
+                            <strong className="text-[#3B3028]">{app.social_category || "—"}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#6E5D50] block">District</span>
+                            <strong className="text-[#3B3028]">{app.district || "—"}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#6E5D50] block">Education</span>
+                            <strong className="text-[#3B3028]">{app.highest_qual || "—"}</strong>
+                          </div>
+                          <div>
+                            <span className="text-[#6E5D50] block">Government ID</span>
+                            <strong className="text-[#3B3028]">
+                              {app.gov_id_type ? `${app.gov_id_type} (****${app.gov_id_last4})` : "—"}
+                            </strong>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <span className="text-[#6E5D50] block">Application Address</span>
+                            <strong className="text-[#3B3028]">{app.address_full || "—"}</strong>
+                          </div>
+                        </div>
+
+                        {app.rejection_reason && (
+                          <div className="p-3 rounded-lg bg-[#FDF2EE] border border-[#C97B65]/40 text-xs text-[#7A3526]">
+                            <strong>Rejection Reason:</strong> {app.rejection_reason}
+                          </div>
+                        )}
+
+                        {docEntries.length > 0 && (
+                          <div className="pt-2 border-t border-[#E9DEC8] space-y-2">
+                            <span className="text-xs font-semibold text-[#3B3028] block">
+                              Submitted Documents
+                            </span>
+                            <div className="flex flex-wrap gap-2">
+                              {docEntries.map(([key, url]) => {
+                                const label = DOC_LABELS[key] || key;
+                                return (
+                                  <button
+                                    key={key}
+                                    type="button"
+                                    onClick={() => openDocumentPreview(label, String(url))}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] text-xs font-medium text-[#3B3028] transition cursor-pointer"
+                                  >
+                                    <Eye className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+                                    <span>{label}</span>
+                                    <ExternalLink className="w-3 h-3 text-[#6E5D50]" aria-hidden="true" />
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      <AdminDocumentLightbox
+        previewDoc={previewDoc}
+        loading={previewLoading}
+        error={previewError}
+        onClose={closePreview}
+      />
+    </>
+  );
+}

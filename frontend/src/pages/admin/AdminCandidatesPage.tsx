@@ -16,8 +16,10 @@ import {
   Clock,
   XCircle,
   HelpCircle,
+  Eye,
 } from "lucide-react";
 import client from "../../api/client";
+import CandidateDetailModal from "../../components/admin/CandidateDetailModal";
 import { formatDate } from "../../lib/utils";
 import {
   PageHeader,
@@ -66,6 +68,7 @@ export default function AdminCandidatesPage() {
 
   const [showHeaderFilters, setShowHeaderFilters] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
 
   const [page, setPage] = useState(1);
   const pageSize = 20;
@@ -532,19 +535,28 @@ export default function AdminCandidatesPage() {
                       </td>
 
                       <td className="px-5 py-4 text-right whitespace-nowrap">
-                        {appCount > 0 ? (
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => navigate(`/admin/applications?search_query=${encodeURIComponent(candidate.mobile_number)}`)}
-                            title={`View applications filed by ${candidate.mobile_number}`}
+                            onClick={() => setSelectedCandidateId(candidate.id)}
+                            title={`View complete details for ${candidate.full_name || candidate.mobile_number}`}
                           >
-                            <span>Dossier</span>
-                            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>View Details</span>
                           </Button>
-                        ) : (
-                          <span className="text-xs text-[#8D7B6D] font-medium italic">No Dossier</span>
-                        )}
+                          {appCount > 0 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => navigate(`/admin/applications?search_query=${encodeURIComponent(candidate.mobile_number)}`)}
+                              title={`View applications filed by ${candidate.mobile_number}`}
+                            >
+                              <span>Dossier</span>
+                              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -590,6 +602,11 @@ export default function AdminCandidatesPage() {
           </div>
         )}
       </div>
+
+      <CandidateDetailModal
+        candidateId={selectedCandidateId}
+        onClose={() => setSelectedCandidateId(null)}
+      />
     </div>
   );
 }

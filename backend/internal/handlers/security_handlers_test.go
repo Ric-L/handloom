@@ -432,6 +432,25 @@ func TestServeUploadedFileSkynetFallback(t *testing.T) {
 	}
 }
 
+func TestGetCandidateDetailPermissionCheck(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	h := &AdminHandler{}
+	r.GET("/admin/candidates/:id", func(c *gin.Context) {
+		c.Set("user_id", "cand-1")
+		c.Set("role", "APPLICANT")
+		h.GetCandidateDetail(c)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/admin/candidates/cand-1", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 Forbidden for non-admin role, got %d (%s)", w.Code, w.Body.String())
+	}
+}
+
 func TestValidateMandatoryGovIDAndBank(t *testing.T) {
 	validBase := func() SubmitApplicationPayload {
 		return SubmitApplicationPayload{

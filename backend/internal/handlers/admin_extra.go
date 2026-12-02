@@ -1177,3 +1177,165 @@ func (h *AdminHandler) GetUserActivity(c *gin.Context) {
 		"total": len(logs),
 	})
 }
+
+// GetCandidateDetail returns a candidate's complete registered profile and all submitted applications (read-only).
+func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
+	if !checkAdminPermission(c.Request.Context(), h.DB, c.GetString("user_id"), c.GetString("role"), "can_review") {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Your administrator account does not have permission to view candidate details."})
+		return
+	}
+
+	candidateID := strings.TrimSpace(c.Param("id"))
+	if candidateID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Candidate ID is required."})
+		return
+	}
+
+	ctx := c.Request.Context()
+	var (
+		id, mobile, email, fullName, fatherName, motherName string
+		dob, country, state, district, addr1, addr2, addr3  string
+		createdAt                                           time.Time
+		isDisabled                                          bool
+	)
+
+	err := h.DB.QueryRow(ctx, `
+		SELECT
+			id,
+			mobile_number,
+			COALESCE(email, ''),
+			COALESCE(full_name, ''),
+			COALESCE(father_name, ''),
+			COALESCE(mother_name, ''),
+			COALESCE(dob, ''),
+			COALESCE(country, 'India'),
+			COALESCE(state, 'Manipur'),
+			COALESCE(district, ''),
+			COALESCE(address_line1, ''),
+			COALESCE(address_line2, ''),
+			COALESCE(address_line3, ''),
+			created_at,
+			COALESCE(is_disabled, false)
+		FROM users
+		WHERE id = $1 AND role = 'APPLICANT'
+	`, candidateID).Scan(
+		&id, &mobile, &email, &fullName, &fatherName, &motherName,
+		&dob, &country, &state, &district, &addr1, &addr2, &addr3,
+		&createdAt, &isDisabled,
+	)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Candidate not found."})
+		return
+	}
+
+	rows, err := h.DB.Query(ctx, `
+		SELECT
+			a.id,
+			COALESCE(a.registration_no, ''),
+			a.category_id,
+			COALESCE(jc.code, ''),
+			COALESCE(jc.title, ''),
+			a.status,
+			COALESCE(a.rejection_reason, ''),
+			a.submitted_at,
+			a.reviewed_at,
+			COALESCE(a.full_name, ''),
+			COALESCE(a.guardian_name, ''),
+			a.dob,
+			COALESCE(a.gender, ''),
+			COALESCE(a.alt_mobile, ''),
+			COALESCE(a.social_category, ''),
+			COALESCE(a.district, ''),
+			COALESCE(a.address_full, ''),
+			COALESCE(a.highest_qual, ''),
+			COALESCE(a.gov_id_type, ''),
+			COALESCE(a.gov_id_last4, ''),
+			COALESCE(a.documents, '{}'::jsonb)
+		FROM applications a
+		LEFT JOIN job_categories jc ON jc.id = a.category_id
+		WHERE a.user_id = $1
+		ORDER BY a.submitted_at DESC
+	`, id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to load candidate applications."})
+		return
+	}
+	defer rows.Close()
+
+	applications := make([]gin.H, 0)
+	for rows.Next() {
+		var (
+			appID, regNo, catCode, catTitle, status, rejReason string
+			appFullName, guardian, gender, altMobile           string
+			socialCat, appDistrict, addressFull, highestQual   string
+			govIDType, govIDLast4                              string
+			catID                                              int
+			submittedAt, appDOB                                time.Time
+			reviewedAt                                         *time.Time
+			docBytes                                           []byte
+		)
+		if err := rows.Scan(
+			&appID, &regNo, &catID, &catCode, &catTitle, &status, &rejReason,
+			&submittedAt, &reviewedAt, &appFullName, &guardian, &appDOB,
+			&gender, &altMobile, &socialCat, &appDistrict, &addressFull,
+			&highestQual, &govIDType, &govIDLast4, &docBytes,
+		); err != nil {
+			continue
+		}
+
+		docs := map[string]string{}
+		_ = json.Unmarshal(docBytes, &docs)
+
+		applications = append(applications, gin.H{
+			"id":               appID,
+			"registration_no":  regNo,
+			"category_id":      catID,
+			"category_code":    catCode,
+			"category_title":   catTitle,
+			"status":           status,
+			"rejection_reason": rejReason,
+			"submitted_at":     submittedAt,
+			"reviewed_at":      reviewedAt,
+			"full_name":        appFullName,
+			"guardian_name":    guardian,
+			"dob":              appDOB.Format("2006-01-02"),
+			"gender":           gender,
+			"alt_mobile":       altMobile,
+			"social_category":  socialCat,
+			"district":         appDistrict,
+			"address_full":     addressFull,
+			"highest_qual":     highestQual,
+			"gov_id_type":      govIDType,
+			"gov_id_last4":     govIDLast4,
+			"documents":        docs,
+		})
+	}
+
+	adminID := c.GetString("user_id")
+	adminRole := c.GetString("role")
+	audit.Log(ctx, h.DB, &adminID, adminRole, audit.ActionCandidatesViewed, &id, c.ClientIP(), nil, nil, map[string]any{
+		"candidate_id": id,
+		"action":       "CANDIDATE_DETAIL_VIEWED",
+	}, "SUCCESS")
+
+	c.JSON(http.StatusOK, gin.H{
+		"candidate": gin.H{
+			"id":            id,
+			"mobile_number": mobile,
+			"email":         email,
+			"full_name":     fullName,
+			"father_name":   fatherName,
+			"mother_name":   motherName,
+			"dob":           dob,
+			"country":       country,
+			"state":         state,
+			"district":      district,
+			"address_line1": addr1,
+			"address_line2": addr2,
+			"address_line3": addr3,
+			"created_at":    createdAt,
+			"is_disabled":   isDisabled,
+		},
+		"applications": applications,
+	})
+}

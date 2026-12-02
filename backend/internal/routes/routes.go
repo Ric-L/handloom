@@ -86,6 +86,7 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 		admin.PATCH("/applications/:id/reject", adminH.Reject)
 		admin.GET("/export/csv", adminH.ExportCSV)
 		admin.GET("/candidates", adminH.ListCandidates)
+		admin.GET("/candidates/:id", adminH.GetCandidateDetail)
 
 		// Super Admin Exclusive Protected Routes
 		admin.PATCH("/categories/:id/quota", superAdminM, adminH.UpdateCategoryQuota)
