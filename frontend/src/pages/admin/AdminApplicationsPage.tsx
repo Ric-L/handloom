@@ -156,7 +156,7 @@ export default function AdminApplicationsPage() {
             </h2>
             {selectedCategoryObj && (
               <Badge variant="primary">
-                <span>Trade: {selectedCategoryObj.code}</span>
+                <span>Trade: {selectedCategoryObj.title}</span>
                 <button
                   type="button"
                   onClick={() => setSelectedCategory("")}
@@ -248,7 +248,7 @@ export default function AdminApplicationsPage() {
               <option value="">All Trades ({categoryList?.length ?? 0})</option>
               {categoryList?.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.code} - {c.title.slice(0, 26)}...
+                  {c.title}
                 </option>
               ))}
             </select>
@@ -323,8 +323,8 @@ export default function AdminApplicationsPage() {
                   <span className="font-mono font-bold text-[#3B3028] bg-[#FAF6EE] px-2 py-0.5 rounded border border-[#D9C5A3]">
                     {app.registration_no || "N/A"}
                   </span>
-                  <span className="font-mono font-bold text-[#8B5E3C] bg-[#FAF6EE] px-2 py-0.5 rounded border border-[#D9C5A3]">
-                    {app.category_code}
+                  <span className="font-semibold text-[#8B5E3C] bg-[#FAF6EE] px-2 py-0.5 rounded border border-[#D9C5A3]">
+                    {app.category_title}
                   </span>
                   <span>{formatDate(app.submitted_at)}</span>
                 </div>
@@ -436,9 +436,6 @@ export default function AdminApplicationsPage() {
                       </td>
 
                       <td className="px-6 py-4 max-w-xs">
-                        <span className="font-mono text-[11px] font-bold bg-[#FAF6EE] text-[#8B5E3C] px-2 py-0.5 rounded border border-[#D9C5A3] mr-2">
-                          {app.category_code}
-                        </span>
                         <span className="text-[#3B3028] font-semibold text-xs">{app.category_title}</span>
                       </td>
 

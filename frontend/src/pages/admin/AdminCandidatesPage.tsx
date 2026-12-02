@@ -17,8 +17,10 @@ import {
   XCircle,
   HelpCircle,
   Eye,
+  Download,
 } from "lucide-react";
 import client from "../../api/client";
+import { downloadAdminCandidatesCSV } from "../../api";
 import CandidateDetailModal from "../../components/admin/CandidateDetailModal";
 import { formatDate } from "../../lib/utils";
 import {
@@ -69,6 +71,7 @@ export default function AdminCandidatesPage() {
   const [showHeaderFilters, setShowHeaderFilters] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   const [page, setPage] = useState(1);
   const pageSize = 20;
@@ -120,6 +123,34 @@ export default function AdminCandidatesPage() {
     filterDateTo,
   ]);
 
+  const buildFilterParams = () => {
+    const queryParams: Record<string, any> = {};
+
+    if (debouncedParams.search) queryParams.search = debouncedParams.search;
+    if (debouncedParams.name) queryParams.name = debouncedParams.name;
+    if (debouncedParams.mobile) queryParams.mobile = debouncedParams.mobile;
+    if (debouncedParams.email) queryParams.email = debouncedParams.email;
+    if (debouncedParams.min_applications !== "") queryParams.min_applications = debouncedParams.min_applications;
+    if (debouncedParams.max_applications !== "") queryParams.max_applications = debouncedParams.max_applications;
+    if (debouncedParams.has_applications === "YES") queryParams.has_applications = "true";
+    if (debouncedParams.has_applications === "NO") queryParams.has_applications = "false";
+    if (debouncedParams.status !== "ALL") queryParams.status = debouncedParams.status;
+    if (debouncedParams.social_category !== "ALL") queryParams.social_category = debouncedParams.social_category;
+    if (debouncedParams.date_from) queryParams.date_from = debouncedParams.date_from;
+    if (debouncedParams.date_to) queryParams.date_to = debouncedParams.date_to;
+
+    return queryParams;
+  };
+
+  const handleExportCSV = async () => {
+    setIsExporting(true);
+    try {
+      await downloadAdminCandidatesCSV(buildFilterParams());
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const {
     data,
     isLoading,
@@ -131,20 +162,8 @@ export default function AdminCandidatesPage() {
       const queryParams: Record<string, any> = {
         page,
         page_size: pageSize,
+        ...buildFilterParams(),
       };
-
-      if (debouncedParams.search) queryParams.search = debouncedParams.search;
-      if (debouncedParams.name) queryParams.name = debouncedParams.name;
-      if (debouncedParams.mobile) queryParams.mobile = debouncedParams.mobile;
-      if (debouncedParams.email) queryParams.email = debouncedParams.email;
-      if (debouncedParams.min_applications !== "") queryParams.min_applications = debouncedParams.min_applications;
-      if (debouncedParams.max_applications !== "") queryParams.max_applications = debouncedParams.max_applications;
-      if (debouncedParams.has_applications === "YES") queryParams.has_applications = "true";
-      if (debouncedParams.has_applications === "NO") queryParams.has_applications = "false";
-      if (debouncedParams.status !== "ALL") queryParams.status = debouncedParams.status;
-      if (debouncedParams.social_category !== "ALL") queryParams.social_category = debouncedParams.social_category;
-      if (debouncedParams.date_from) queryParams.date_from = debouncedParams.date_from;
-      if (debouncedParams.date_to) queryParams.date_to = debouncedParams.date_to;
 
       const r = await client.get("/admin/candidates", { params: queryParams });
       return r.data;
@@ -252,6 +271,16 @@ export default function AdminCandidatesPage() {
             >
               <Filter className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
               <span>{showHeaderFilters ? "Hide Column Filters" : "Show Column Filters"}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              loading={isExporting}
+              onClick={handleExportCSV}
+              title="Export filtered candidates to CSV with all signup details"
+            >
+              <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+              <span>{isExporting ? "Exporting..." : "Export CSV"}</span>
             </Button>
             {hasActiveFilters && (
               <Button variant="danger-outline" size="sm" onClick={handleResetFilters}>
@@ -414,7 +443,17 @@ export default function AdminCandidatesPage() {
                   </th>
 
                   <th className="px-5 py-2 text-right">
-                    {hasActiveFilters && (
+                    <Button
+              variant="outline"
+              size="sm"
+              loading={isExporting}
+              onClick={handleExportCSV}
+              title="Export filtered candidates to CSV with all signup details"
+            >
+              <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+              <span>{isExporting ? "Exporting..." : "Export CSV"}</span>
+            </Button>
+            {hasActiveFilters && (
                       <button
                         type="button"
                         onClick={handleResetFilters}

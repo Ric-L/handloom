@@ -199,7 +199,6 @@ export default function AdminCategoriesPage() {
           <table className="w-full text-sm text-left">
             <thead className="bg-[#FAF6EE] text-[#6E5D50] text-xs font-bold uppercase tracking-wider border-b border-[#D9C5A3]">
               <tr>
-                <th className="px-6 py-4">Code</th>
                 <th className="px-6 py-4">Title</th>
                 <th className="px-6 py-4 text-center">Sanctioned Quota</th>
                 <th className="px-6 py-4 text-center">Approved</th>
@@ -210,10 +209,10 @@ export default function AdminCategoriesPage() {
             </thead>
             <tbody className="divide-y divide-[#E9DEC8]">
               {isLoading ? (
-                <SkeletonTableRows rows={5} cols={7} />
+                <SkeletonTableRows rows={5} cols={6} />
               ) : error ? (
                 <tr>
-                  <td colSpan={7} className="p-6">
+                  <td colSpan={6} className="p-6">
                     <ErrorState
                       title="Failed to load categories"
                       description="Unable to retrieve training trades from the server."
@@ -223,7 +222,7 @@ export default function AdminCategoriesPage() {
                 </tr>
               ) : categories.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-6">
+                  <td colSpan={6} className="p-6">
                     <EmptyState
                       icon={<Layers className="w-5 h-5" />}
                       title="No categories found"
@@ -241,11 +240,6 @@ export default function AdminCategoriesPage() {
 
                   return (
                     <tr key={cat.id} className="hover:bg-[#FAF6EE] transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-[#FAF6EE] text-[#8B5E3C] border border-[#D9C5A3]">
-                          {cat.code}
-                        </span>
-                      </td>
                       <td className="px-6 py-4 font-semibold text-[#3B3028]">{cat.title}</td>
                       <td className="px-6 py-4 text-center font-mono font-bold text-[#3B3028]">{limit}</td>
                       <td className="px-6 py-4 text-center font-mono font-bold text-[#5C6B45]">{approved}</td>
@@ -386,7 +380,7 @@ export default function AdminCategoriesPage() {
         onClose={() => setEditingCategory(null)}
         size="md"
         eyebrow="Edit Training Trade"
-        title={editingCategory ? `Edit Category: ${editingCategory.code}` : "Edit Category"}
+        title={editingCategory ? `Edit Category: ${editingCategory.title}` : "Edit Category"}
         headerIcon={<Pencil className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
         bodyClassName="p-6"
       >
@@ -480,7 +474,7 @@ export default function AdminCategoriesPage() {
           <p className="text-xs sm:text-sm text-[#6E5D50] leading-relaxed">
             Are you sure you want to permanently delete category{" "}
             <strong className="text-[#3B3028]">
-              {deletingCategory.title} ({deletingCategory.code})
+              {deletingCategory.title}
             </strong>
             ? This action cannot be undone.
           </p>

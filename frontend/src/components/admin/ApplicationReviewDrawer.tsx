@@ -211,7 +211,7 @@ export default function ApplicationReviewDrawer({
               <span>Candidate Admission Dossier</span>
               <span aria-hidden="true">•</span>
               <span className="text-[#F5EFE3] font-semibold">
-                {app?.category_code} {app?.category_title}
+                {app?.category_title}
               </span>
             </div>
           </div>
@@ -260,7 +260,7 @@ export default function ApplicationReviewDrawer({
                     Target Trade Approval Quota
                   </div>
                   <div className="font-serif font-bold text-base text-[#3B3028] mt-0.5">
-                    {app.category_code} — {app.category_title}
+                    {app.category_title}
                   </div>
                 </div>
 

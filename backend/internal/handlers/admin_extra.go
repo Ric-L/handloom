@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"bytes"
+	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -14,6 +16,141 @@ import (
 	"handloom-portal/internal/audit"
 	"handloom-portal/internal/session"
 )
+
+const candidateSummaryCTE = `
+	WITH candidate_summary AS (
+		SELECT 
+			u.id, 
+			u.mobile_number, 
+			COALESCE(u.email, '') AS email, 
+			u.created_at,
+			COALESCE(NULLIF(u.full_name, ''), NULLIF(latest_app.full_name, ''), '') AS full_name,
+			COALESCE(u.father_name, '') AS father_name,
+			COALESCE(u.mother_name, '') AS mother_name,
+			COALESCE(u.dob, '') AS dob,
+			COALESCE(u.country, 'India') AS country,
+			COALESCE(u.state, 'Manipur') AS state,
+			COALESCE(u.district, '') AS district,
+			COALESCE(u.address_line1, '') AS address_line1,
+			COALESCE(u.address_line2, '') AS address_line2,
+			COALESCE(u.address_line3, '') AS address_line3,
+			COUNT(a.id)::int AS application_count,
+			COALESCE(latest_app.status, 'NONE') AS latest_status,
+			COALESCE(latest_app.social_category, 'NONE') AS social_category
+		FROM users u
+		LEFT JOIN applications a ON a.user_id = u.id
+		LEFT JOIN (
+			SELECT DISTINCT ON (user_id) user_id, full_name, status, social_category, submitted_at
+			FROM applications
+			ORDER BY user_id, submitted_at DESC
+		) latest_app ON latest_app.user_id = u.id
+		WHERE u.role = 'APPLICANT'
+		GROUP BY u.id, u.mobile_number, u.email, u.created_at, u.full_name, u.father_name, u.mother_name,
+			u.dob, u.country, u.state, u.district, u.address_line1, u.address_line2, u.address_line3,
+			latest_app.full_name, latest_app.status, latest_app.social_category
+	)
+`
+
+func buildCandidateFilterQuery(c *gin.Context) (string, []any, string) {
+	search := strings.TrimSpace(c.Query("search"))
+	nameFilter := strings.TrimSpace(c.Query("name"))
+	mobileFilter := strings.TrimSpace(c.Query("mobile"))
+	emailFilter := strings.TrimSpace(c.Query("email"))
+	minAppsStr := strings.TrimSpace(c.Query("min_applications"))
+	maxAppsStr := strings.TrimSpace(c.Query("max_applications"))
+	hasAppsStr := strings.ToLower(strings.TrimSpace(c.Query("has_applications")))
+	statusFilter := strings.ToUpper(strings.TrimSpace(c.Query("status")))
+	socialCatFilter := strings.ToUpper(strings.TrimSpace(c.Query("social_category")))
+	dateFromStr := strings.TrimSpace(c.Query("date_from"))
+	dateToStr := strings.TrimSpace(c.Query("date_to"))
+
+	var whereClauses []string
+	var args []any
+	argIdx := 1
+
+	if nameFilter != "" {
+		whereClauses = append(whereClauses, fmt.Sprintf("full_name ILIKE $%d", argIdx))
+		args = append(args, "%"+nameFilter+"%")
+		argIdx++
+	}
+	if mobileFilter != "" {
+		whereClauses = append(whereClauses, fmt.Sprintf("mobile_number ILIKE $%d", argIdx))
+		args = append(args, "%"+mobileFilter+"%")
+		argIdx++
+	}
+	if emailFilter != "" {
+		whereClauses = append(whereClauses, fmt.Sprintf("email ILIKE $%d", argIdx))
+		args = append(args, "%"+emailFilter+"%")
+		argIdx++
+	}
+
+	if search != "" {
+		sPattern := "%" + search + "%"
+		whereClauses = append(whereClauses, fmt.Sprintf(
+			"(mobile_number ILIKE $%d OR full_name ILIKE $%d OR father_name ILIKE $%d OR mother_name ILIKE $%d OR email ILIKE $%d OR id::text ILIKE $%d)",
+			argIdx, argIdx, argIdx, argIdx, argIdx, argIdx,
+		))
+		args = append(args, sPattern)
+		argIdx++
+	}
+
+	if minAppsStr != "" {
+		if minVal, err := strconv.Atoi(minAppsStr); err == nil && minVal >= 0 {
+			whereClauses = append(whereClauses, fmt.Sprintf("application_count >= $%d", argIdx))
+			args = append(args, minVal)
+			argIdx++
+		}
+	}
+	if maxAppsStr != "" {
+		if maxVal, err := strconv.Atoi(maxAppsStr); err == nil && maxVal >= 0 {
+			whereClauses = append(whereClauses, fmt.Sprintf("application_count <= $%d", argIdx))
+			args = append(args, maxVal)
+			argIdx++
+		}
+	}
+
+	if hasAppsStr == "true" || hasAppsStr == "yes" {
+		whereClauses = append(whereClauses, "application_count > 0")
+	} else if hasAppsStr == "false" || hasAppsStr == "no" {
+		whereClauses = append(whereClauses, "application_count = 0")
+	}
+
+	if statusFilter != "" && statusFilter != "ALL" {
+		whereClauses = append(whereClauses, fmt.Sprintf("latest_status = $%d", argIdx))
+		args = append(args, statusFilter)
+		argIdx++
+	}
+
+	if socialCatFilter != "" && socialCatFilter != "ALL" {
+		whereClauses = append(whereClauses, fmt.Sprintf("social_category = $%d", argIdx))
+		args = append(args, socialCatFilter)
+		argIdx++
+	}
+
+	if dateFromStr != "" {
+		if _, err := time.Parse("2006-01-02", dateFromStr); err != nil {
+			return "", nil, "Invalid date_from format. Expected YYYY-MM-DD."
+		}
+		whereClauses = append(whereClauses, fmt.Sprintf("created_at >= $%d::timestamptz", argIdx))
+		args = append(args, dateFromStr)
+		argIdx++
+	}
+
+	if dateToStr != "" {
+		if _, err := time.Parse("2006-01-02", dateToStr); err != nil {
+			return "", nil, "Invalid date_to format. Expected YYYY-MM-DD."
+		}
+		whereClauses = append(whereClauses, fmt.Sprintf("created_at <= ($%d::date + INTERVAL '1 day')", argIdx))
+		args = append(args, dateToStr)
+		argIdx++
+	}
+
+	whereSQL := ""
+	if len(whereClauses) > 0 {
+		whereSQL = " WHERE " + strings.Join(whereClauses, " AND ")
+	}
+	return whereSQL, args, ""
+}
 
 // ListCandidates lists all users with role='APPLICANT', paginated, with candidate names, rich status/category info, and multi-type filters
 func (h *AdminHandler) ListCandidates(c *gin.Context) {
@@ -33,139 +170,13 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 	}
 	offset := (page - 1) * pageSize
 
-	// Filters
-	search := strings.TrimSpace(c.Query("search"))
-	nameFilter := strings.TrimSpace(c.Query("name"))
-	mobileFilter := strings.TrimSpace(c.Query("mobile"))
-	emailFilter := strings.TrimSpace(c.Query("email"))
-	minAppsStr := strings.TrimSpace(c.Query("min_applications"))
-	maxAppsStr := strings.TrimSpace(c.Query("max_applications"))
-	hasAppsStr := strings.ToLower(strings.TrimSpace(c.Query("has_applications")))
-	statusFilter := strings.ToUpper(strings.TrimSpace(c.Query("status")))
-	socialCatFilter := strings.ToUpper(strings.TrimSpace(c.Query("social_category")))
-	dateFromStr := strings.TrimSpace(c.Query("date_from"))
-	dateToStr := strings.TrimSpace(c.Query("date_to"))
-
-	var whereClauses []string
-	var args []any
-	argIdx := 1
-
-	// 1. Text field searches
-	if nameFilter != "" {
-		whereClauses = append(whereClauses, fmt.Sprintf("full_name ILIKE $%d", argIdx))
-		args = append(args, "%"+nameFilter+"%")
-		argIdx++
+	whereSQL, args, errMsg := buildCandidateFilterQuery(c)
+	if errMsg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
+		return
 	}
 
-	if mobileFilter != "" {
-		whereClauses = append(whereClauses, fmt.Sprintf("mobile_number ILIKE $%d", argIdx))
-		args = append(args, "%"+mobileFilter+"%")
-		argIdx++
-	}
-
-	if emailFilter != "" {
-		whereClauses = append(whereClauses, fmt.Sprintf("email ILIKE $%d", argIdx))
-		args = append(args, "%"+emailFilter+"%")
-		argIdx++
-	}
-
-	// 2. Global search (name, phone number, father's name, mother's name, email, ID)
-	if search != "" {
-		sPattern := "%" + search + "%"
-		whereClauses = append(whereClauses, fmt.Sprintf(
-			"(mobile_number ILIKE $%d OR full_name ILIKE $%d OR father_name ILIKE $%d OR mother_name ILIKE $%d OR email ILIKE $%d OR id::text ILIKE $%d)",
-			argIdx, argIdx, argIdx, argIdx, argIdx, argIdx,
-		))
-		args = append(args, sPattern)
-		argIdx++
-	}
-
-	// 3. Numeric range: Min-Max applications
-	if minAppsStr != "" {
-		if minVal, err := strconv.Atoi(minAppsStr); err == nil && minVal >= 0 {
-			whereClauses = append(whereClauses, fmt.Sprintf("application_count >= $%d", argIdx))
-			args = append(args, minVal)
-			argIdx++
-		}
-	}
-	if maxAppsStr != "" {
-		if maxVal, err := strconv.Atoi(maxAppsStr); err == nil && maxVal >= 0 {
-			whereClauses = append(whereClauses, fmt.Sprintf("application_count <= $%d", argIdx))
-			args = append(args, maxVal)
-			argIdx++
-		}
-	}
-
-	// 4. Boolean field: Has applications (yes/no)
-	if hasAppsStr == "true" || hasAppsStr == "yes" {
-		whereClauses = append(whereClauses, "application_count > 0")
-	} else if hasAppsStr == "false" || hasAppsStr == "no" {
-		whereClauses = append(whereClauses, "application_count = 0")
-	}
-
-	// 5. Status / Category fields: Dropdown / multi-select
-	if statusFilter != "" && statusFilter != "ALL" {
-		whereClauses = append(whereClauses, fmt.Sprintf("latest_status = $%d", argIdx))
-		args = append(args, statusFilter)
-		argIdx++
-	}
-
-	if socialCatFilter != "" && socialCatFilter != "ALL" {
-		whereClauses = append(whereClauses, fmt.Sprintf("social_category = $%d", argIdx))
-		args = append(args, socialCatFilter)
-		argIdx++
-	}
-
-	// 6. Date range: Dates (created_at)
-	if dateFromStr != "" {
-		if _, err := time.Parse("2006-01-02", dateFromStr); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid date_from format. Expected YYYY-MM-DD."})
-			return
-		}
-		whereClauses = append(whereClauses, fmt.Sprintf("created_at >= $%d::timestamptz", argIdx))
-		args = append(args, dateFromStr)
-		argIdx++
-	}
-
-	if dateToStr != "" {
-		if _, err := time.Parse("2006-01-02", dateToStr); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid date_to format. Expected YYYY-MM-DD."})
-			return
-		}
-		whereClauses = append(whereClauses, fmt.Sprintf("created_at <= ($%d::date + INTERVAL '1 day')", argIdx))
-		args = append(args, dateToStr)
-		argIdx++
-	}
-
-	whereSQL := ""
-	if len(whereClauses) > 0 {
-		whereSQL = " WHERE " + strings.Join(whereClauses, " AND ")
-	}
-
-	cteSQL := `
-		WITH candidate_summary AS (
-			SELECT 
-				u.id, 
-				u.mobile_number, 
-				COALESCE(u.email, '') AS email, 
-				u.created_at,
-				COALESCE(NULLIF(u.full_name, ''), NULLIF(latest_app.full_name, ''), '') AS full_name,
-				COALESCE(u.father_name, '') AS father_name,
-				COALESCE(u.mother_name, '') AS mother_name,
-				COUNT(a.id)::int AS application_count,
-				COALESCE(latest_app.status, 'NONE') AS latest_status,
-				COALESCE(latest_app.social_category, 'NONE') AS social_category
-			FROM users u
-			LEFT JOIN applications a ON a.user_id = u.id
-			LEFT JOIN (
-				SELECT DISTINCT ON (user_id) user_id, full_name, status, social_category, submitted_at
-				FROM applications
-				ORDER BY user_id, submitted_at DESC
-			) latest_app ON latest_app.user_id = u.id
-			WHERE u.role = 'APPLICANT'
-			GROUP BY u.id, u.mobile_number, u.email, u.created_at, u.full_name, u.father_name, u.mother_name, latest_app.full_name, latest_app.status, latest_app.social_category
-		)
-	`
+	cteSQL := candidateSummaryCTE
 
 	countQuery := cteSQL + " SELECT COUNT(*) FROM candidate_summary " + whereSQL
 	var total int
@@ -175,6 +186,7 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 		return
 	}
 
+	argIdx := len(args) + 1
 	dataQuery := fmt.Sprintf(`
 		%s
 		SELECT 
@@ -245,17 +257,17 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 		map[string]any{
 			"page":              page,
 			"page_size":         pageSize,
-			"search":            search,
-			"name_filter":       nameFilter,
-			"mobile_filter":     mobileFilter,
-			"email_filter":      emailFilter,
-			"min_applications":  minAppsStr,
-			"max_applications":  maxAppsStr,
-			"has_applications":  hasAppsStr,
-			"status_filter":     statusFilter,
-			"social_cat_filter": socialCatFilter,
-			"date_from":         dateFromStr,
-			"date_to":           dateToStr,
+			"search":            strings.TrimSpace(c.Query("search")),
+			"name_filter":       strings.TrimSpace(c.Query("name")),
+			"mobile_filter":     strings.TrimSpace(c.Query("mobile")),
+			"email_filter":      strings.TrimSpace(c.Query("email")),
+			"min_applications":  strings.TrimSpace(c.Query("min_applications")),
+			"max_applications":  strings.TrimSpace(c.Query("max_applications")),
+			"has_applications":  strings.TrimSpace(c.Query("has_applications")),
+			"status_filter":     strings.TrimSpace(c.Query("status")),
+			"social_cat_filter": strings.TrimSpace(c.Query("social_category")),
+			"date_from":         strings.TrimSpace(c.Query("date_from")),
+			"date_to":           strings.TrimSpace(c.Query("date_to")),
 			"total_matches":     total,
 		},
 		"SUCCESS",
@@ -1340,4 +1352,113 @@ func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
 		},
 		"applications": applications,
 	})
+}
+
+// ExportCandidatesCSV streams filtered registered candidates with all signup fields as CSV.
+func (h *AdminHandler) ExportCandidatesCSV(c *gin.Context) {
+	if !checkAdminPermission(c.Request.Context(), h.DB, c.GetString("user_id"), c.GetString("role"), "can_review") {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Your administrator account does not have permission to export candidates."})
+		return
+	}
+
+	whereSQL, args, errMsg := buildCandidateFilterQuery(c)
+	if errMsg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
+		return
+	}
+
+	ctx := c.Request.Context()
+	query := candidateSummaryCTE + `
+		SELECT
+			id, full_name, father_name, mother_name, dob,
+			mobile_number, email, country, state, district,
+			address_line1, address_line2, address_line3,
+			application_count, latest_status, social_category, created_at
+		FROM candidate_summary
+		` + whereSQL + `
+		ORDER BY created_at DESC
+	`
+
+	rows, err := h.DB.Query(ctx, query, args...)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to export candidates"})
+		return
+	}
+	defer rows.Close()
+
+	var buf bytes.Buffer
+	buf.Write([]byte{0xEF, 0xBB, 0xBF}) // UTF-8 BOM for Excel compatibility
+	w := csv.NewWriter(&buf)
+
+	_ = w.Write([]string{
+		"Candidate ID",
+		"Full Name",
+		"Father's Name",
+		"Mother's Name",
+		"Date of Birth",
+		"Mobile Number",
+		"Email",
+		"Country",
+		"State",
+		"District",
+		"Address Line 1",
+		"Address Line 2",
+		"Address Line 3",
+		"Applications Filed",
+		"Latest Status",
+		"Social Category",
+		"Registered On",
+	})
+
+	count := 0
+	for rows.Next() {
+		var (
+			id, fullName, fatherName, motherName, dob          string
+			mobile, email, country, state, district            string
+			addr1, addr2, addr3, latestStatus, socialCategory  string
+			appCount                                           int
+			createdAt                                          time.Time
+		)
+		if err := rows.Scan(
+			&id, &fullName, &fatherName, &motherName, &dob,
+			&mobile, &email, &country, &state, &district,
+			&addr1, &addr2, &addr3,
+			&appCount, &latestStatus, &socialCategory, &createdAt,
+		); err != nil {
+			continue
+		}
+		_ = w.Write([]string{
+			sanitizeCSVCell(id),
+			sanitizeCSVCell(fullName),
+			sanitizeCSVCell(fatherName),
+			sanitizeCSVCell(motherName),
+			sanitizeCSVCell(dob),
+			sanitizeCSVCell(mobile),
+			sanitizeCSVCell(email),
+			sanitizeCSVCell(country),
+			sanitizeCSVCell(state),
+			sanitizeCSVCell(district),
+			sanitizeCSVCell(addr1),
+			sanitizeCSVCell(addr2),
+			sanitizeCSVCell(addr3),
+			strconv.Itoa(appCount),
+			sanitizeCSVCell(latestStatus),
+			sanitizeCSVCell(socialCategory),
+			createdAt.Format("2006-01-02 15:04:05"),
+		})
+		count++
+	}
+	w.Flush()
+
+	adminID := c.GetString("user_id")
+	adminRole := c.GetString("role")
+	audit.Log(ctx, h.DB, &adminID, adminRole, audit.ActionCandidatesViewed, nil, c.ClientIP(), nil, nil, map[string]any{
+		"action":         "CANDIDATES_CSV_EXPORTED",
+		"exported_count": count,
+	}, "SUCCESS")
+
+	fileName := fmt.Sprintf("handloom_candidates_%s.csv", time.Now().Format("2006-01-02"))
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", fileName))
+	c.Header("Content-Type", "text/csv; charset=utf-8")
+	c.Data(http.StatusOK, "text/csv; charset=utf-8", buf.Bytes())
 }

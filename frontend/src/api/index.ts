@@ -200,6 +200,34 @@ export const downloadAdminCSV = async (categoryId?: number | string, status: str
   window.URL.revokeObjectURL(url);
 };
 
+export const downloadAdminCandidatesCSV = async (params: {
+  search?: string;
+  name?: string;
+  mobile?: string;
+  email?: string;
+  min_applications?: number | string;
+  max_applications?: number | string;
+  has_applications?: string;
+  status?: string;
+  social_category?: string;
+  date_from?: string;
+  date_to?: string;
+}) => {
+  const res = await client.get("/admin/candidates/export/csv", {
+    params,
+    responseType: "blob",
+  });
+  const url = window.URL.createObjectURL(new Blob([res.data], { type: "text/csv;charset=utf-8;" }));
+  const link = document.createElement("a");
+  link.href = url;
+  const fileName = `handloom_candidates_${new Date().toISOString().slice(0, 10)}.csv`;
+  link.setAttribute("download", fileName);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+};
+
 // Admin - Candidates Management
 export const getAdminCandidates = (params: {
   page?: number;

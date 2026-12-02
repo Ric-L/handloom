@@ -50,7 +50,7 @@ export default function AdminApproveModal({
       <p className="text-xs sm:text-sm text-[#6E5D50] leading-relaxed">
         Are you sure you want to approve candidate <strong className="text-[#3B3028]">{candidateName}</strong> for trade{" "}
         <strong className="text-[#3B3028]">
-          {categoryCode} ({categoryTitle})
+          {categoryTitle}
         </strong>
         ?
       </p>

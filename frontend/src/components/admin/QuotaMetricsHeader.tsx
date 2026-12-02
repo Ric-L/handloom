@@ -234,7 +234,7 @@ export default function QuotaMetricsHeader({
                 <div className="p-5 space-y-3.5 w-full">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md border border-[#D9C5A3] bg-[#FAF6EE] text-[#8B5E3C]">
-                      {cat.code}
+                      {cat.title}
                     </span>
 
                     {isFull ? (

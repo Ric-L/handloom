@@ -42,7 +42,7 @@ export default function CategoryQuotaModal({
     mutationFn: ({ catId, limit }: { catId: number; limit: number }) =>
       updateCategoryQuota(catId, limit),
     onSuccess: (data) => {
-      setSuccessMessage(`Updated quota for ${data.code} to ${data.approval_limit} seats.`);
+      setSuccessMessage(`Updated quota for ${data.title} to ${data.approval_limit} seats.`);
       setErrorMessage(null);
       setSavingId(null);
       qc.invalidateQueries({ queryKey: ["adminMetrics"] });
@@ -132,7 +132,7 @@ export default function CategoryQuotaModal({
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-2.5">
                       <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[#FAF6EE] text-[#8B5E3C] border border-[#D9C5A3] shrink-0">
-                        {cat.code}
+                        {cat.title}
                       </span>
                       <div>
                         <span className="font-bold text-[#3B3028] text-xs block leading-tight">
@@ -152,7 +152,7 @@ export default function CategoryQuotaModal({
                   <td className="px-3 py-3.5 text-center">
                     <input
                       type="number"
-                      aria-label={`Sanctioned quota for ${cat.code} ${cat.title}`}
+                      aria-label={`Sanctioned quota for ${cat.title}`}
                       min={cat.approved_count}
                       value={currentVal}
                       onChange={(e) => handleLimitChange(cat.category_id, e.target.value)}

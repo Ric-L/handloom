@@ -314,21 +314,12 @@ export default function AdminApplicationDetailPage() {
           }`}
         >
           <div className="flex items-center gap-3">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center font-mono font-bold text-xs shrink-0 border ${
-                isCategoryLocked
-                  ? "bg-[#F7E5DF] text-[#7A3526] border-[#C97B65]/50"
-                  : "bg-[#EEF2E7] text-[#3E492D] border-[#5C6B45]/35"
-              }`}
-            >
-              {app.category_code}
-            </div>
             <div>
               <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6E5D50]">
                 Applied Craft Trade Category
               </div>
               <div className="font-serif font-bold text-[#3B3028] text-base leading-snug">
-                {app.category_code} — {app.category_title}
+                {app.category_title}
               </div>
             </div>
           </div>
@@ -595,7 +586,7 @@ export default function AdminApplicationDetailPage() {
             <div className="h-4 w-px bg-[#D9C5A3] hidden sm:block" aria-hidden="true" />
             <div className="text-xs text-[#6E5D50] hidden sm:block">
               Candidate: <strong className="text-[#3B3028]">{app.full_name}</strong> • Trade:{" "}
-              <strong className="text-[#3B3028]">{app.category_code}</strong>
+              <strong className="text-[#3B3028]">{app.category_title}</strong>
             </div>
           </div>
 
