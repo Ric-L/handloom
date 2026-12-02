@@ -25,7 +25,7 @@ export default function HowToApplyVideoModal({ isOpen, onClose }: HowToApplyVide
       size="4xl"
       eyebrow="STEP-BY-STEP VIDEO GUIDE"
       title="How to Apply — Candidate Walkthrough"
-      subtitle="Watch the complete 2.5-minute walkthrough from signing in to submitting your application and tracking status."
+      subtitle="Watch the complete step-by-step walkthrough from signing in to submitting your application and tracking status."
       headerIcon={<PlayCircle className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
       bodyClassName="p-4 sm:p-6 space-y-4"
       footer={
