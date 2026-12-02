@@ -205,6 +205,7 @@ export const downloadAdminCandidatesCSV = async (params: {
   name?: string;
   mobile?: string;
   email?: string;
+  district?: string;
   min_applications?: number | string;
   max_applications?: number | string;
   has_applications?: string;
@@ -236,6 +237,7 @@ export const getAdminCandidates = (params: {
   name?: string;
   mobile?: string;
   email?: string;
+  district?: string;
   min_applications?: number;
   max_applications?: number;
   has_applications?: string;

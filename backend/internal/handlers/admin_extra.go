@@ -56,6 +56,7 @@ func buildCandidateFilterQuery(c *gin.Context) (string, []any, string) {
 	nameFilter := strings.TrimSpace(c.Query("name"))
 	mobileFilter := strings.TrimSpace(c.Query("mobile"))
 	emailFilter := strings.TrimSpace(c.Query("email"))
+	districtFilter := strings.TrimSpace(c.Query("district"))
 	minAppsStr := strings.TrimSpace(c.Query("min_applications"))
 	maxAppsStr := strings.TrimSpace(c.Query("max_applications"))
 	hasAppsStr := strings.ToLower(strings.TrimSpace(c.Query("has_applications")))
@@ -81,6 +82,11 @@ func buildCandidateFilterQuery(c *gin.Context) (string, []any, string) {
 	if emailFilter != "" {
 		whereClauses = append(whereClauses, fmt.Sprintf("email ILIKE $%d", argIdx))
 		args = append(args, "%"+emailFilter+"%")
+		argIdx++
+	}
+	if districtFilter != "" && !strings.EqualFold(districtFilter, "ALL") {
+		whereClauses = append(whereClauses, fmt.Sprintf("district ILIKE $%d", argIdx))
+		args = append(args, "%"+districtFilter+"%")
 		argIdx++
 	}
 
@@ -190,7 +196,7 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 	dataQuery := fmt.Sprintf(`
 		%s
 		SELECT 
-			id, mobile_number, email, created_at, full_name,
+			id, mobile_number, email, COALESCE(district, ''), created_at, full_name,
 			application_count, latest_status, social_category
 		FROM candidate_summary
 		%s
@@ -210,17 +216,18 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 	var candidates []gin.H
 	for rows.Next() {
 		var (
-			id, mobileNumber, email, fullName, latestStatus, socialCategory string
-			createdAt                                                       time.Time
-			applicationCount                                                int
+			id, mobileNumber, email, district, fullName, latestStatus, socialCategory string
+			createdAt                                                                 time.Time
+			applicationCount                                                          int
 		)
-		if err := rows.Scan(&id, &mobileNumber, &email, &createdAt, &fullName, &applicationCount, &latestStatus, &socialCategory); err != nil {
+		if err := rows.Scan(&id, &mobileNumber, &email, &district, &createdAt, &fullName, &applicationCount, &latestStatus, &socialCategory); err != nil {
 			continue
 		}
 		candidates = append(candidates, gin.H{
 			"id":                id,
 			"mobile_number":     mobileNumber,
 			"email":             email,
+			"district":          district,
 			"created_at":        createdAt,
 			"full_name":         fullName,
 			"application_count": applicationCount,
@@ -261,6 +268,7 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 			"name_filter":       strings.TrimSpace(c.Query("name")),
 			"mobile_filter":     strings.TrimSpace(c.Query("mobile")),
 			"email_filter":      strings.TrimSpace(c.Query("email")),
+			"district_filter":   strings.TrimSpace(c.Query("district")),
 			"min_applications":  strings.TrimSpace(c.Query("min_applications")),
 			"max_applications":  strings.TrimSpace(c.Query("max_applications")),
 			"has_applications":  strings.TrimSpace(c.Query("has_applications")),

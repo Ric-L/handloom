@@ -22,6 +22,7 @@ import {
 import client from "../../api/client";
 import { downloadAdminCandidatesCSV } from "../../api";
 import CandidateDetailModal from "../../components/admin/CandidateDetailModal";
+import { MANIPUR_DISTRICTS } from "../../lib/constants";
 import { formatDate } from "../../lib/utils";
 import {
   PageHeader,
@@ -37,6 +38,7 @@ interface Candidate {
   id: string;
   mobile_number: string;
   email?: string | null;
+  district?: string | null;
   full_name?: string | null;
   application_count?: number;
   applications_count?: number;
@@ -60,6 +62,7 @@ export default function AdminCandidatesPage() {
   const [filterName, setFilterName] = useState("");
   const [filterMobile, setFilterMobile] = useState("");
   const [filterEmail, setFilterEmail] = useState("");
+  const [filterDistrict, setFilterDistrict] = useState("ALL");
   const [filterMinApps, setFilterMinApps] = useState("");
   const [filterMaxApps, setFilterMaxApps] = useState("");
   const [filterHasApps, setFilterHasApps] = useState("ALL");
@@ -81,6 +84,7 @@ export default function AdminCandidatesPage() {
     name: "",
     mobile: "",
     email: "",
+    district: "ALL",
     min_applications: "",
     max_applications: "",
     has_applications: "ALL",
@@ -97,6 +101,7 @@ export default function AdminCandidatesPage() {
         name: filterName.trim(),
         mobile: filterMobile.trim(),
         email: filterEmail.trim(),
+        district: filterDistrict,
         min_applications: filterMinApps.trim(),
         max_applications: filterMaxApps.trim(),
         has_applications: filterHasApps,
@@ -114,6 +119,7 @@ export default function AdminCandidatesPage() {
     filterName,
     filterMobile,
     filterEmail,
+    filterDistrict,
     filterMinApps,
     filterMaxApps,
     filterHasApps,
@@ -130,6 +136,7 @@ export default function AdminCandidatesPage() {
     if (debouncedParams.name) queryParams.name = debouncedParams.name;
     if (debouncedParams.mobile) queryParams.mobile = debouncedParams.mobile;
     if (debouncedParams.email) queryParams.email = debouncedParams.email;
+    if (debouncedParams.district && debouncedParams.district !== "ALL") queryParams.district = debouncedParams.district;
     if (debouncedParams.min_applications !== "") queryParams.min_applications = debouncedParams.min_applications;
     if (debouncedParams.max_applications !== "") queryParams.max_applications = debouncedParams.max_applications;
     if (debouncedParams.has_applications === "YES") queryParams.has_applications = "true";
@@ -186,6 +193,7 @@ export default function AdminCandidatesPage() {
     setFilterName("");
     setFilterMobile("");
     setFilterEmail("");
+    setFilterDistrict("ALL");
     setFilterMinApps("");
     setFilterMaxApps("");
     setFilterHasApps("ALL");
@@ -200,6 +208,7 @@ export default function AdminCandidatesPage() {
       filterName ||
       filterMobile ||
       filterEmail ||
+      filterDistrict !== "ALL" ||
       filterMinApps ||
       filterMaxApps ||
       filterHasApps !== "ALL" ||
@@ -301,6 +310,7 @@ export default function AdminCandidatesPage() {
                 <th className="px-5 py-3.5">Candidate Name / Identity</th>
                 <th className="px-5 py-3.5">Mobile Number</th>
                 <th className="px-5 py-3.5">Email</th>
+                <th className="px-5 py-3.5">District</th>
                 <th className="px-5 py-3.5 text-center">Applications Filed</th>
                 <th className="px-5 py-3.5 text-center">Latest Status / Category</th>
                 <th className="px-5 py-3.5">Registered On</th>
@@ -349,6 +359,22 @@ export default function AdminCandidatesPage() {
                         className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white text-[#3B3028] focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-normal"
                       />
                     </div>
+                  </th>
+
+                  <th className="px-5 py-2">
+                    <select
+                      value={filterDistrict}
+                      onChange={(e) => setFilterDistrict(e.target.value)}
+                      aria-label="Filter by district"
+                      className="w-full px-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white text-[#3B3028] font-medium focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 cursor-pointer"
+                    >
+                      <option value="ALL">District: All</option>
+                      {MANIPUR_DISTRICTS.map((dist) => (
+                        <option key={dist} value={dist}>
+                          {dist}
+                        </option>
+                      ))}
+                    </select>
                   </th>
 
                   <th className="px-5 py-2">
@@ -443,17 +469,7 @@ export default function AdminCandidatesPage() {
                   </th>
 
                   <th className="px-5 py-2 text-right">
-                    <Button
-              variant="outline"
-              size="sm"
-              loading={isExporting}
-              onClick={handleExportCSV}
-              title="Export filtered candidates to CSV with all signup details"
-            >
-              <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
-              <span>{isExporting ? "Exporting..." : "Export CSV"}</span>
-            </Button>
-            {hasActiveFilters && (
+                    {hasActiveFilters && (
                       <button
                         type="button"
                         onClick={handleResetFilters}
@@ -469,16 +485,16 @@ export default function AdminCandidatesPage() {
 
             <tbody className="divide-y divide-[#E9DEC8]">
               {isLoading ? (
-                <SkeletonTableRows rows={6} cols={7} />
+                <SkeletonTableRows rows={6} cols={8} />
               ) : error ? (
                 <tr>
-                  <td colSpan={7} className="p-6">
+                  <td colSpan={8} className="p-6">
                     <ErrorState title="Could not load candidates" description={error} onRetry={() => refetch()} />
                   </td>
                 </tr>
               ) : !data || data.data.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-6">
+                  <td colSpan={8} className="p-6">
                     <EmptyState
                       title="No candidates found matching criteria"
                       description={
@@ -544,6 +560,10 @@ export default function AdminCandidatesPage() {
 
                       <td className="px-5 py-4 text-[#6E5D50] text-xs">
                         {candidate.email || <span className="text-[#8D7B6D] italic">—</span>}
+                      </td>
+
+                      <td className="px-5 py-4 text-[#3B3028] text-xs whitespace-nowrap">
+                        {candidate.district || <span className="text-[#8D7B6D] italic">—</span>}
                       </td>
 
                       <td className="px-5 py-4 text-center whitespace-nowrap">
