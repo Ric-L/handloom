@@ -59,6 +59,9 @@ Configuration values can be supplied in three ways (highest precedence first):
 | `BACKEND_PORT` | `--backend-port` | `8080` | Internal Go server listen port |
 | `VITE_API_BASE_URL` | `--api-base` | `/api/v1` | API base URL embedded into frontend bundle |
 | `DATABASE_URL` | `--database-url` | Auto-provisioned local DSN | PostgreSQL connection string |
+| `UPLOAD_DIR` | — | `./uploads` | Upload location. On Render, set this to the absolute mount path of a persistent disk (for example `/var/data/uploads`). |
+| `SKYNET_UPLOAD_URL` | — | `https://skynet.codexp.in/api/v1/upload?project=mhhdcl-handloon` | Remote upload endpoint used when `SKYNET_UPLOAD_TOKEN` is set. |
+| `SKYNET_UPLOAD_TOKEN` | — | — | Enables durable remote document storage and retrieval on Render. |
 | `DB_HOST` / `DB_PORT` | — | `127.0.0.1` / `5432` | Local PostgreSQL host/port when auto-provisioning |
 | `DB_NAME` / `DB_USER` | — | `handloom_portal` / `handloom_app` | Local DB & role created idempotently |
 | `ENABLE_SSL` | `--enable-ssl` | `false` | Enables Certbot TLS setup & `ENFORCE_HTTPS=true` |
@@ -110,6 +113,15 @@ At every pipeline step transition (`preflight` -> `verify_deploy`), `scripts/dep
   ssh -N -L 8088:127.0.0.1:8088 user@your-server-ip
   # Then open http://localhost:8088 in your browser
   ```
+
+### Uploaded Document Storage on Render
+
+Render's default service filesystem is ephemeral. To keep candidate documents across deploys, configure one of these storage options:
+
+- Set `SKYNET_UPLOAD_TOKEN` (and optionally `SKYNET_UPLOAD_URL`) to use the configured remote document store.
+- Attach a Render persistent disk mounted at `/var/data`, then set `UPLOAD_DIR=/var/data/uploads`.
+
+The backend rejects uploads with `UPLOAD_STORAGE_UNAVAILABLE` when it detects Render's default relative upload directory and no remote storage token. This prevents returning a successful upload URL for a file that will disappear on the next deploy. Existing files already lost from ephemeral storage must be restored from a backup or re-uploaded.
 
 ---
 

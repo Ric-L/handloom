@@ -32,6 +32,17 @@ type ApplicationHandler struct {
 	SkynetUploadToken string
 }
 
+func (h *ApplicationHandler) hasDurableUploadStorage() bool {
+	isRender := os.Getenv("RENDER") != "" || os.Getenv("RENDER_EXTERNAL_URL") != ""
+	if !isRender || strings.TrimSpace(h.SkynetUploadToken) != "" {
+		return true
+	}
+
+	// Render's default filesystem is ephemeral. Accept local storage there only
+	// when UPLOAD_DIR points to an explicitly configured absolute mount path.
+	return filepath.IsAbs(strings.TrimSpace(h.UploadDir))
+}
+
 func uploadToSkynet(ctx context.Context, uploadURL, token string, fileHeader *multipart.FileHeader) (string, error) {
 	f, err := fileHeader.Open()
 	if err != nil {
@@ -772,6 +783,14 @@ func (h *ApplicationHandler) GetApprovedSlip(c *gin.Context) {
 
 // UploadFile handles candidate document uploads with file type, size, and content magic bytes validation
 func (h *ApplicationHandler) UploadFile(c *gin.Context) {
+	if !h.hasDurableUploadStorage() {
+		c.JSON(http.StatusServiceUnavailable, gin.H{
+			"error": "Durable upload storage is not configured. Set SKYNET_UPLOAD_TOKEN or point UPLOAD_DIR to a mounted persistent disk.",
+			"code":  "UPLOAD_STORAGE_UNAVAILABLE",
+		})
+		return
+	}
+
 	file, err := c.FormFile("file")
 	if err != nil {
 		file, err = c.FormFile("document")
