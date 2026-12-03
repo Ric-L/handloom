@@ -14,8 +14,8 @@ import (
 
 // Session timeout constants
 const (
-	// IdleTimeout is strictly set to 3 minutes as required by portal security controls
-	IdleTimeout = 3 * time.Minute
+	// IdleTimeout is strictly set to 10 minutes as required by portal security controls
+	IdleTimeout = 10 * time.Minute
 	// AbsoluteSessionTimeout is the maximum lifetime of a session regardless of activity
 	AbsoluteSessionTimeout = 12 * time.Hour
 )
@@ -23,7 +23,7 @@ const (
 var (
 	ErrSessionNotFound    = errors.New("session not found")
 	ErrSessionRevoked     = errors.New("session has been revoked or signed out")
-	ErrSessionIdleTimeout = errors.New("session expired due to 3 minutes of inactivity")
+	ErrSessionIdleTimeout = errors.New("session expired due to 10 minutes of inactivity")
 	ErrSessionExpired     = errors.New("session has expired")
 )
 
@@ -109,7 +109,7 @@ func ValidateAndTouch(ctx context.Context, db *pgxpool.Pool, sessionToken string
 
 	now := time.Now()
 
-	// 1. Enforce strict 3-minute idle timeout on server-side
+	// 1. Enforce strict 10-minute idle timeout on server-side
 	if now.Sub(sess.LastActivity) > IdleTimeout {
 		_ = RevokeSession(ctx, db, sessionToken, "IDLE_TIMEOUT")
 		return nil, ErrSessionIdleTimeout

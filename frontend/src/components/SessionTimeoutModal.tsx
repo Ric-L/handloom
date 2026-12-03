@@ -52,7 +52,7 @@ export default function SessionTimeoutModal({
 
           <p className="text-xs text-[#6E5D50] leading-relaxed mb-5">
             In compliance with portal security policies, your authenticated session will automatically expire after{" "}
-            <span className="font-semibold text-[#3B3028]">3 minutes of inactivity</span> to protect confidential application data.
+            <span className="font-semibold text-[#3B3028]">10 minutes of inactivity</span> to protect confidential application data.
           </p>
 
           {/* Countdown Display Card */}

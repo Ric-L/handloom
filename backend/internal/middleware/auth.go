@@ -84,7 +84,7 @@ func Auth(secret string, db *pgxpool.Pool, roles ...string) gin.HandlerFunc {
 			return
 		}
 
-		// 4. Server-Side Session Validation & 3-Minute Idle Timeout Enforcement
+		// 4. Server-Side Session Validation & 10-Minute Idle Timeout Enforcement
 		// If session_token is present in claims, strictly validate against PostgreSQL user_sessions table
 		if sessionToken != "" && db != nil {
 			sess, err := session.ValidateAndTouch(c.Request.Context(), db, sessionToken)
@@ -93,11 +93,11 @@ func Auth(secret string, db *pgxpool.Pool, roles ...string) gin.HandlerFunc {
 
 				if errors.Is(err, session.ErrSessionIdleTimeout) {
 					audit.Log(c.Request.Context(), db, &userID, role, audit.ActionSessionExpired, nil, c.ClientIP(), nil, nil, map[string]any{
-						"reason": "3-minute inactivity timeout exceeded on server",
+						"reason": "10-minute inactivity timeout exceeded on server",
 					}, "EXPIRED")
 
 					c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-						"error": "Your session has expired due to 3 minutes of inactivity. For your protection on this admissions portal, please sign in again.",
+						"error": "Your session has expired due to 10 minutes of inactivity. For your protection on this admissions portal, please sign in again.",
 						"code":  "SESSION_IDLE_TIMEOUT",
 					})
 					return

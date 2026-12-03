@@ -33,7 +33,7 @@ function CandidateRoute({ children }: { children: React.ReactNode }) {
 
 function GlobalSessionGuard() {
   const { isWarningOpen, secondsRemaining, extendSession, logout } = useIdleTimeout({
-    timeoutSeconds: 180, // strict 3-minute idle session timeout
+    timeoutSeconds: 600, // strict 10-minute idle session timeout
     warningSeconds: 45,  // 45-second advance warning countdown
   });
 

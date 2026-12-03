@@ -3,13 +3,13 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { refreshSession, logoutUser } from "../api";
 
 interface UseIdleTimeoutOptions {
-  timeoutSeconds?: number;   // Total idle duration before logout (default: 180s = 3 minutes)
+  timeoutSeconds?: number;   // Total idle duration before logout (default: 600s = 10 minutes)
   warningSeconds?: number;   // Warning countdown duration (default: 45s)
   onTimeout?: () => void;
 }
 
 export function useIdleTimeout({
-  timeoutSeconds = 180,
+  timeoutSeconds = 600,
   warningSeconds = 45,
   onTimeout,
 }: UseIdleTimeoutOptions = {}) {

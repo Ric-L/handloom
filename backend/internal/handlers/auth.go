@@ -283,7 +283,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		"token":      token,
 		"user":       user,
 		"session_id": sess.ID,
-		"expires_in": int(session.IdleTimeout.Seconds()), // 180 seconds (3 minutes)
+		"expires_in": int(session.IdleTimeout.Seconds()), // 600 seconds (10 minutes)
 	})
 }
 
@@ -394,7 +394,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		"token":      token,
 		"user":       user,
 		"session_id": sess.ID,
-		"expires_in": int(session.IdleTimeout.Seconds()), // 180 seconds (3 minutes)
+		"expires_in": int(session.IdleTimeout.Seconds()), // 600 seconds (10 minutes)
 	})
 }
 
@@ -523,7 +523,7 @@ func (h *AuthHandler) AdminLogin(c *gin.Context) {
 		"token":      token,
 		"user":       user,
 		"session_id": sess.ID,
-		"expires_in": int(session.IdleTimeout.Seconds()), // 180 seconds (3 minutes)
+		"expires_in": int(session.IdleTimeout.Seconds()), // 600 seconds (10 minutes)
 	})
 }
 
@@ -583,7 +583,7 @@ func (h *AuthHandler) RefreshSession(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"message":    "Session extended successfully",
-		"expires_in": int(session.IdleTimeout.Seconds()), // 180 seconds
+		"expires_in": int(session.IdleTimeout.Seconds()), // 600 seconds
 	})
 }
 

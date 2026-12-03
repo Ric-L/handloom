@@ -40,7 +40,7 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 	}
 	adminH := &handlers.AdminHandler{DB: pool}
 
-	// Middleware with DB session validation and 3-minute idle timeout
+	// Middleware with DB session validation and 10-minute idle timeout
 	authM := middleware.Auth(cfg.JWTSecret, pool)
 	adminM := middleware.Auth(cfg.JWTSecret, pool, "REVIEWER_ADMIN", "SUPER_ADMIN")
 	superAdminM := middleware.Auth(cfg.JWTSecret, pool, "SUPER_ADMIN")
