@@ -1,23 +1,18 @@
 package handlers
 
 import (
-	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
-	"mime/multipart"
 	"net/http"
-	"net/url"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
 	"handloom-portal/internal/audit"
+	"handloom-portal/internal/skynet"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -27,107 +22,8 @@ import (
 
 type ApplicationHandler struct {
 	DB                *pgxpool.Pool
-	UploadDir         string
 	SkynetUploadURL   string
 	SkynetUploadToken string
-}
-
-func (h *ApplicationHandler) hasDurableUploadStorage() bool {
-	isRender := os.Getenv("RENDER") != "" || os.Getenv("RENDER_EXTERNAL_URL") != ""
-	if !isRender || strings.TrimSpace(h.SkynetUploadToken) != "" {
-		return true
-	}
-
-	// Render's default filesystem is ephemeral. Accept local storage there only
-	// when UPLOAD_DIR points to an explicitly configured absolute mount path.
-	return filepath.IsAbs(strings.TrimSpace(h.UploadDir))
-}
-
-func uploadToSkynet(ctx context.Context, uploadURL, token string, fileHeader *multipart.FileHeader) (string, error) {
-	f, err := fileHeader.Open()
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
-	var body bytes.Buffer
-	writer := multipart.NewWriter(&body)
-	part, err := writer.CreateFormFile("file", filepath.Base(fileHeader.Filename))
-	if err != nil {
-		return "", err
-	}
-	if _, err := io.Copy(part, f); err != nil {
-		return "", err
-	}
-	if err := writer.Close(); err != nil {
-		return "", err
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, uploadURL, &body)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	req.Header.Set("Authorization", token)
-
-	client := &http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	var parsed struct {
-		Result  string `json:"result"`
-		Success bool   `json:"success"`
-		Error   string `json:"error"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
-		return "", fmt.Errorf("skynet decode error (status %d): %w", resp.StatusCode, err)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 || !parsed.Success || parsed.Result == "" {
-		return "", fmt.Errorf("skynet upload failed (status %d): %s", resp.StatusCode, parsed.Error)
-	}
-	return parsed.Result, nil
-}
-
-func (h *ApplicationHandler) serveFromSkynet(c *gin.Context, filename, fallbackContentType string) bool {
-	base := "https://skynet.codexp.in"
-	if h.SkynetUploadURL != "" {
-		if u, err := url.Parse(h.SkynetUploadURL); err == nil && u.Scheme != "" && u.Host != "" {
-			base = u.Scheme + "://" + u.Host
-		}
-	}
-	retrieveURL := fmt.Sprintf("%s/mhhdcl-handloon/%s", base, url.PathEscape(filename))
-
-	req, err := http.NewRequestWithContext(c.Request.Context(), http.MethodGet, retrieveURL, nil)
-	if err != nil {
-		return false
-	}
-	if h.SkynetUploadToken != "" {
-		req.Header.Set("Authorization", h.SkynetUploadToken)
-	}
-
-	client := &http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		return false
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return false
-	}
-
-	ct := resp.Header.Get("Content-Type")
-	if ct == "" {
-		ct = fallbackContentType
-	}
-	c.Header("X-Content-Type-Options", "nosniff")
-	c.Header("Cache-Control", "private, no-store")
-	c.Header("Content-Disposition", fmt.Sprintf(`inline; filename="%s"`, filename))
-	c.DataFromReader(http.StatusOK, resp.ContentLength, ct, resp.Body, nil)
-	return true
 }
 
 func generateRegistrationNo(categoryCode string) string {
@@ -783,10 +679,10 @@ func (h *ApplicationHandler) GetApprovedSlip(c *gin.Context) {
 
 // UploadFile handles candidate document uploads with file type, size, and content magic bytes validation
 func (h *ApplicationHandler) UploadFile(c *gin.Context) {
-	if !h.hasDurableUploadStorage() {
+	if strings.TrimSpace(h.SkynetUploadToken) == "" {
 		c.JSON(http.StatusServiceUnavailable, gin.H{
-			"error": "Durable upload storage is not configured. Set SKYNET_UPLOAD_TOKEN or point UPLOAD_DIR to a mounted persistent disk.",
-			"code":  "UPLOAD_STORAGE_UNAVAILABLE",
+			"error": "Remote document storage is not configured. Please contact support.",
+			"code":  "SKYNET_STORAGE_UNAVAILABLE",
 		})
 		return
 	}
@@ -863,38 +759,19 @@ func (h *ApplicationHandler) UploadFile(c *gin.Context) {
 		return
 	}
 
-	uploadDir := h.UploadDir
-	if uploadDir == "" {
-		uploadDir = "./uploads"
-	}
-	if err := os.MkdirAll(uploadDir, 0755); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to prepare storage directory"})
+	// The file bytes go directly to Skynet; the backend never writes uploads to disk.
+	remoteFile, err := file.Open()
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Failed to read uploaded file stream."})
 		return
 	}
-
-	// 4. Safe filename: use Skynet result when configured, otherwise random UUID + clean extension
-	cleanExt := filepath.Clean(ext)
-	safeName := fmt.Sprintf("%s%s", strings.ReplaceAll(uuid.New().String(), "-", ""), cleanExt)
-
-	if h.SkynetUploadToken != "" {
-		uploadURL := h.SkynetUploadURL
-		if uploadURL == "" {
-			uploadURL = "https://skynet.codexp.in/api/v1/upload?project=mhhdcl-handloon"
-		}
-		skynetName, err := uploadToSkynet(c.Request.Context(), uploadURL, h.SkynetUploadToken, file)
-		if err != nil {
-			c.JSON(http.StatusBadGateway, gin.H{"error": "Failed to upload file to remote storage"})
-			return
-		}
-		safeName = skynetName
-	}
-
-	dstPath := filepath.Join(uploadDir, safeName)
-	if err := c.SaveUploadedFile(file, dstPath); err != nil {
-		if h.SkynetUploadToken == "" {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save file"})
-			return
-		}
+	defer remoteFile.Close()
+	remoteName, err := skynet.New(h.SkynetUploadURL, h.SkynetUploadToken).Upload(
+		c.Request.Context(), filepath.Base(file.Filename), remoteFile,
+	)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "Remote document upload failed. Please retry."})
+		return
 	}
 
 	userID := c.GetString("user_id")
@@ -902,11 +779,14 @@ func (h *ApplicationHandler) UploadFile(c *gin.Context) {
 
 	// Track file ownership in PostgreSQL for IDOR protection on retrieval
 	if h.DB != nil && userID != "" {
-		_, _ = h.DB.Exec(c.Request.Context(), `
+		if _, err := h.DB.Exec(c.Request.Context(), `
 			INSERT INTO uploaded_files (filename, user_id, content_type, size_bytes)
 			VALUES ($1, $2, $3, $4)
 			ON CONFLICT (filename) DO NOTHING
-		`, safeName, userID, detectedType, file.Size)
+		`, remoteName, userID, detectedType, file.Size); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Document uploaded but its association could not be saved. Please contact support."})
+			return
+		}
 	}
 
 	var uID *string
@@ -915,14 +795,14 @@ func (h *ApplicationHandler) UploadFile(c *gin.Context) {
 	}
 	audit.Log(c.Request.Context(), h.DB, uID, userRole, audit.ActionDocumentUploaded, nil, c.ClientIP(), nil, nil, map[string]any{
 		"filename":  filepath.Base(file.Filename),
-		"stored_as": safeName,
+		"stored_as": remoteName,
 		"size":      file.Size,
 		"ext":       ext,
 	}, "SUCCESS")
 
 	c.JSON(http.StatusOK, gin.H{
-		"url":       "/uploads/" + safeName,
-		"filename":  filepath.Base(file.Filename),
+		"url":       "/uploads/" + remoteName,
+		"filename":  remoteName,
 		"size":      file.Size,
 		"extension": ext,
 		"message":   "File verified and uploaded successfully",
@@ -972,48 +852,47 @@ func (h *ApplicationHandler) ServeUploadedFile(c *gin.Context) {
 		}
 	}
 
-	uploadDir := h.UploadDir
-	if uploadDir == "" {
-		uploadDir = "./uploads"
-	}
-	absDir, err := filepath.Abs(uploadDir)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Storage configuration error"})
-		return
-	}
-	targetPath := filepath.Join(absDir, filename)
-	absTarget, err := filepath.Abs(targetPath)
-	if err != nil || !strings.HasPrefix(absTarget, absDir+string(os.PathSeparator)) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid file path"})
-		return
-	}
-
 	ext := strings.ToLower(filepath.Ext(filename))
-	contentType := "application/octet-stream"
+	fallbackContentType := "application/octet-stream"
 	switch ext {
 	case ".jpg", ".jpeg":
-		contentType = "image/jpeg"
+		fallbackContentType = "image/jpeg"
 	case ".png":
-		contentType = "image/png"
+		fallbackContentType = "image/png"
 	case ".webp":
-		contentType = "image/webp"
+		fallbackContentType = "image/webp"
 	case ".pdf":
-		contentType = "application/pdf"
+		fallbackContentType = "application/pdf"
 	}
 
-	if _, err := os.Stat(absTarget); err != nil {
-		if h.SkynetUploadToken != "" && h.serveFromSkynet(c, filename, contentType) {
-			return
-		}
-		c.JSON(http.StatusNotFound, gin.H{"error": "Uploaded document not found"})
+	if strings.TrimSpace(h.SkynetUploadToken) == "" {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Remote document storage is not configured.", "code": "SKYNET_STORAGE_UNAVAILABLE"})
 		return
+	}
+	response, err := skynet.New(h.SkynetUploadURL, h.SkynetUploadToken).Fetch(c.Request.Context(), filename)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "Remote document storage could not be reached."})
+		return
+	}
+	defer response.Body.Close()
+	if response.StatusCode == http.StatusNotFound {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Uploaded document not found in remote storage."})
+		return
+	}
+	if response.StatusCode != http.StatusOK {
+		c.JSON(http.StatusBadGateway, gin.H{"error": "Remote document storage failed to retrieve the document."})
+		return
+	}
+	contentType := response.Header.Get("Content-Type")
+	if contentType == "" || contentType == "application/octet-stream" {
+		contentType = fallbackContentType
 	}
 
 	c.Header("X-Content-Type-Options", "nosniff")
-	c.Header("Cache-Control", "no-store, no-cache, must-revalidate")
+	c.Header("Cache-Control", "private, no-store")
 	c.Header("Content-Disposition", fmt.Sprintf("inline; filename=%q", filename))
 	c.Header("Content-Type", contentType)
-	c.File(absTarget)
+	c.DataFromReader(http.StatusOK, response.ContentLength, contentType, response.Body, nil)
 }
 
 // GetApplicationDossier returns full editable candidate dossier for the Registration Update Form

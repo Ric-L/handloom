@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -16,13 +14,12 @@ import (
 	"handloom-portal/internal/middleware"
 )
 
-func testRouter(t *testing.T, uploadDir string) (*gin.Engine, *config.Config) {
+func testRouter(t *testing.T) (*gin.Engine, *config.Config) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	audit.Init(t.TempDir())
 	cfg := &config.Config{
 		JWTSecret:      "super-secret-test-key-at-least-32-chars-long",
-		UploadDir:      uploadDir,
 		AllowedOrigins: []string{"http://localhost:5173"},
 	}
 	return NewRouter(nil, cfg), cfg
@@ -45,7 +42,7 @@ func signedTestToken(t *testing.T, secret, userID, role string) string {
 }
 
 func TestCORSBlocksUntrustedOrigins(t *testing.T) {
-	r, _ := testRouter(t, t.TempDir())
+	r, _ := testRouter(t)
 
 	// Untrusted origin preflight must be blocked (403) and lack Allow-Origin
 	req := httptest.NewRequest(http.MethodOptions, "/api/v1/categories", nil)
@@ -78,7 +75,6 @@ func TestCORSBlocksUntrustedOrigins(t *testing.T) {
 	audit.Init(t.TempDir())
 	renderCfg := &config.Config{
 		JWTSecret:          "super-secret-test-key-at-least-32-chars-long",
-		UploadDir:          t.TempDir(),
 		AllowedOrigins:     []string{"https://handloom-api.onrender.com"},
 		AllowRenderOrigins: true,
 	}
@@ -106,7 +102,7 @@ func TestCORSBlocksUntrustedOrigins(t *testing.T) {
 }
 
 func TestSecurityHeadersAndHSTS(t *testing.T) {
-	r, _ := testRouter(t, t.TempDir())
+	r, _ := testRouter(t)
 
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/csrf-token", nil)
 	req.Header.Set("X-Forwarded-Proto", "https")
@@ -131,13 +127,24 @@ func TestSecurityHeadersAndHSTS(t *testing.T) {
 }
 
 func TestUploadsRequireAuthAndRejectTraversal(t *testing.T) {
-	uploadDir := t.TempDir()
 	sampleFile := "550e8400e29b41d4a716446655440000.png"
-	if err := os.WriteFile(filepath.Join(uploadDir, sampleFile), []byte("\x89PNG\r\n\x1a\n"), 0600); err != nil {
-		t.Fatalf("WriteFile: %v", err)
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/handloom-project/"+sampleFile || r.Header.Get("Authorization") != "test-skynet-token" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write([]byte("remote-png"))
+	}))
+	defer remote.Close()
+	gin.SetMode(gin.TestMode)
+	cfg := &config.Config{
+		JWTSecret:         "super-secret-test-key-at-least-32-chars-long",
+		SkynetUploadURL:   remote.URL + "/api/v1/upload?project=handloom-project",
+		SkynetUploadToken: "test-skynet-token",
+		AllowedOrigins:    []string{"http://localhost:5173"},
 	}
-
-	r, cfg := testRouter(t, uploadDir)
+	r := NewRouter(nil, cfg)
 
 	// 1. Unauthenticated request must return 401 (never serve PII publicly)
 	reqUnauth := httptest.NewRequest(http.MethodGet, "/uploads/"+sampleFile, nil)
@@ -171,7 +178,7 @@ func TestUploadsRequireAuthAndRejectTraversal(t *testing.T) {
 }
 
 func TestRBACBlocksPrivilegeEscalation(t *testing.T) {
-	r, cfg := testRouter(t, t.TempDir())
+	r, cfg := testRouter(t)
 
 	applicantTok := signedTestToken(t, cfg.JWTSecret, "11111111-1111-1111-1111-111111111111", "APPLICANT")
 	reviewerTok := signedTestToken(t, cfg.JWTSecret, "22222222-2222-2222-2222-222222222222", "REVIEWER_ADMIN")
@@ -210,7 +217,7 @@ func TestRBACBlocksPrivilegeEscalation(t *testing.T) {
 }
 
 func TestCSRFRejectsMismatchedOrMissingTokenWithCookieAuth(t *testing.T) {
-	r, cfg := testRouter(t, t.TempDir())
+	r, cfg := testRouter(t)
 	token := signedTestToken(t, cfg.JWTSecret, "11111111-1111-1111-1111-111111111111", "APPLICANT")
 
 	// Cookie auth without X-CSRF-Token must fail with 403 CSRF_VALIDATION_FAILED

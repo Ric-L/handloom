@@ -34,7 +34,6 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 	catH := &handlers.CategoryHandler{DB: pool, JWTSecret: cfg.JWTSecret}
 	appH := &handlers.ApplicationHandler{
 		DB:                pool,
-		UploadDir:         cfg.UploadDir,
 		SkynetUploadURL:   cfg.SkynetUploadURL,
 		SkynetUploadToken: cfg.SkynetUploadToken,
 	}

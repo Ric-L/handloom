@@ -56,4 +56,4 @@ All checks below were executed after the final code changes:
    - `govulncheck` was not installed in the local test environment; run `go install golang.org/x/vuln/cmd/govulncheck@latest && govulncheck ./...` in CI or locally with Go toolchain network access to continuously verify Go stdlib and module CVEs.
 4. **In-Memory Rate Limiter & Ephemeral Storage on Render Free Plan:**
    - `LoginRateLimiter` and `EndpointRateLimiter` store counters in process memory (single instance works fine; multi-instance horizontal scaling would require Redis-backed counters).
-   - Uploaded documents on Render Free Web Services reside on ephemeral local disk; migrate `UPLOAD_DIR` to encrypted object storage (S3/R2) for persistent production retention.
+   - Uploaded documents use the configured Skynet object store. Set `SKYNET_UPLOAD_TOKEN` only in the backend service environment; the authenticated backend proxy enforces document ownership before retrieval.

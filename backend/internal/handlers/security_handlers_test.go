@@ -125,8 +125,26 @@ func performUploadRequest(t *testing.T, h *ApplicationHandler, filename string, 
 
 func TestUploadFileSecurityValidations(t *testing.T) {
 	audit.Init(t.TempDir())
-	tmpDir := t.TempDir()
-	h := &ApplicationHandler{UploadDir: tmpDir}
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Query().Get("project") != "handloom-project" {
+			http.Error(w, "unexpected upload request", http.StatusBadRequest)
+			return
+		}
+		if r.Header.Get("Authorization") != "test-skynet-token" {
+			http.Error(w, "missing auth", http.StatusUnauthorized)
+			return
+		}
+		if _, _, err := r.FormFile("file"); err != nil {
+			http.Error(w, "missing file", http.StatusBadRequest)
+			return
+		}
+		_, _ = w.Write([]byte(`{"result":"skynet-999.png","success":true}`))
+	}))
+	defer remote.Close()
+	h := &ApplicationHandler{
+		SkynetUploadURL:   remote.URL + "/api/v1/upload",
+		SkynetUploadToken: "test-skynet-token",
+	}
 
 	// 1. Disguised HTML/script renamed to .jpg must fail magic byte check
 	wBadMagic := performUploadRequest(t, h, "evil.jpg", []byte("<script>alert(1)</script>"))
@@ -154,7 +172,7 @@ func TestUploadFileSecurityValidations(t *testing.T) {
 		t.Fatalf("expected 400 for empty upload, got %d", wEmpty.Code)
 	}
 
-	// 5. Valid PNG under 5 MB must succeed and generate a 32-char UUID filename
+	// 5. Valid PNG under 5 MB must be stored remotely and return Skynet's reference
 	validPNG := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
 	wOK := performUploadRequest(t, h, "../../traversal.png", validPNG)
 	if wOK.Code != http.StatusOK {
@@ -165,8 +183,29 @@ func TestUploadFileSecurityValidations(t *testing.T) {
 		t.Fatalf("json.Unmarshal: %v", err)
 	}
 	urlStr, _ := resp["url"].(string)
-	if !safeUploadURLRegex.MatchString(urlStr) || strings.Contains(urlStr, "traversal") {
-		t.Fatalf("expected sanitized UUID upload URL, got %q", urlStr)
+	if urlStr != "/uploads/skynet-999.png" {
+		t.Fatalf("expected Skynet upload URL, got %q", urlStr)
+	}
+}
+
+func TestUploadRequiresSkynetAndReportsRemoteFailure(t *testing.T) {
+	validPNG := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+	missingToken := performUploadRequest(t, &ApplicationHandler{}, "sample.png", validPNG)
+	if missingToken.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503 when Skynet is not configured, got %d", missingToken.Code)
+	}
+
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "temporary storage failure", http.StatusBadGateway)
+	}))
+	defer remote.Close()
+	h := &ApplicationHandler{
+		SkynetUploadURL:   remote.URL + "/api/v1/upload",
+		SkynetUploadToken: "test-skynet-token",
+	}
+	failedUpload := performUploadRequest(t, h, "sample.png", validPNG)
+	if failedUpload.Code != http.StatusBadGateway {
+		t.Fatalf("expected 502 on Skynet upload failure, got %d", failedUpload.Code)
 	}
 }
 
@@ -359,8 +398,7 @@ func TestUploadFileSkynetIntegration(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	h := &ApplicationHandler{
-		UploadDir:         t.TempDir(),
-		SkynetUploadURL:   mockSkynet.URL + "/api/v1/upload?project=mhhdcl-handloon",
+		SkynetUploadURL:   mockSkynet.URL + "/api/v1/upload?project=legacy-project",
 		SkynetUploadToken: "test-skynet-token",
 	}
 	r.POST("/upload", h.UploadFile)
@@ -383,7 +421,7 @@ func TestUploadFileSkynetIntegration(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected 200 OK, got %d (%s)", w.Code, w.Body.String())
 	}
-	if gotAuth != "test-skynet-token" || gotProject != "mhhdcl-handloon" || gotFilename != "sample.png" {
+	if gotAuth != "test-skynet-token" || gotProject != "handloom-project" || gotFilename != "sample.png" {
 		t.Fatalf("unexpected Skynet request: auth=%q project=%q filename=%q", gotAuth, gotProject, gotFilename)
 	}
 
@@ -396,9 +434,9 @@ func TestUploadFileSkynetIntegration(t *testing.T) {
 	}
 }
 
-func TestServeUploadedFileSkynetFallback(t *testing.T) {
+func TestServeUploadedFileUsesSkynet(t *testing.T) {
 	mockSkynet := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/mhhdcl-handloon/skynet999.png" {
+		if r.URL.Path != "/handloom-project/skynet999.png" || r.Header.Get("Authorization") != "test-skynet-token" {
 			http.NotFound(w, r)
 			return
 		}
@@ -410,8 +448,7 @@ func TestServeUploadedFileSkynetFallback(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	h := &ApplicationHandler{
-		UploadDir:         t.TempDir(),
-		SkynetUploadURL:   mockSkynet.URL + "/api/v1/upload?project=mhhdcl-handloon",
+		SkynetUploadURL:   mockSkynet.URL + "/api/v1/upload?project=handloom-project",
 		SkynetUploadToken: "test-skynet-token",
 	}
 	r.GET("/uploads/:filename", func(c *gin.Context) {
@@ -429,6 +466,34 @@ func TestServeUploadedFileSkynetFallback(t *testing.T) {
 	}
 	if w.Body.String() != "PNGDATA" {
 		t.Fatalf("expected PNGDATA, got %q", w.Body.String())
+	}
+}
+
+func TestServeUploadedFileHandlesMissingAndUnavailableSkynet(t *testing.T) {
+	remote := httptest.NewServer(http.NotFoundHandler())
+	h := &ApplicationHandler{
+		SkynetUploadURL:   remote.URL + "/api/v1/upload?project=handloom-project",
+		SkynetUploadToken: "test-skynet-token",
+	}
+	request := func(handler *ApplicationHandler) *httptest.ResponseRecorder {
+		r := gin.New()
+		r.GET("/uploads/:filename", func(c *gin.Context) {
+			c.Set("user_id", "admin-1")
+			c.Set("role", "SUPER_ADMIN")
+			handler.ServeUploadedFile(c)
+		})
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/uploads/missing.png", nil))
+		return w
+	}
+	missing := request(h)
+	if missing.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for missing Skynet file, got %d", missing.Code)
+	}
+	remote.Close()
+	unavailable := request(h)
+	if unavailable.Code != http.StatusBadGateway {
+		t.Fatalf("expected 502 when Skynet is unavailable, got %d", unavailable.Code)
 	}
 }
 

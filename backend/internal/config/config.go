@@ -12,7 +12,6 @@ type Config struct {
 	DatabaseURL        string
 	JWTSecret          string
 	Port               string
-	UploadDir          string
 	AuditLogDir        string
 	SkynetUploadURL    string
 	SkynetUploadToken  string
@@ -44,9 +43,8 @@ func Load() *Config {
 		DatabaseURL:        getEnv("DATABASE_URL", "postgres://postgres:postgres@localhost:5432/handloom_portal?sslmode=disable"),
 		JWTSecret:          jwtSecret,
 		Port:               getEnv("PORT", "8080"),
-		UploadDir:          getEnv("UPLOAD_DIR", "./uploads"),
 		AuditLogDir:        getEnv("AUDIT_LOG_DIR", "./logs/audit"),
-		SkynetUploadURL:    getEnv("SKYNET_UPLOAD_URL", "https://skynet.codexp.in/api/v1/upload?project=mhhdcl-handloon"),
+		SkynetUploadURL:    getEnv("SKYNET_UPLOAD_URL", "https://skynet.codexp.in/api/v1/upload?project=handloom-project"),
 		SkynetUploadToken:  os.Getenv("SKYNET_UPLOAD_TOKEN"),
 		AllowedOrigins:     parseAllowedOrigins(),
 		AllowRenderOrigins: isRender && !explicitFrontendConfigured,

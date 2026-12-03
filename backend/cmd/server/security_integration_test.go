@@ -74,12 +74,34 @@ func TestLiveDBSecurityPenetrationSuite(t *testing.T) {
 	}()
 
 	audit.Init(t.TempDir())
-	uploadDir := t.TempDir()
+	remoteFilename := "integration-photo.png"
+	skynetServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && r.URL.Path == "/api/v1/upload" {
+			if r.URL.Query().Get("project") != "handloom-project" || r.Header.Get("Authorization") != "integration-skynet-token" {
+				http.Error(w, "invalid Skynet request", http.StatusBadRequest)
+				return
+			}
+			if _, _, err := r.FormFile("file"); err != nil {
+				http.Error(w, "missing file", http.StatusBadRequest)
+				return
+			}
+			_, _ = w.Write([]byte(`{"result":"integration-photo.png","success":true}`))
+			return
+		}
+		if r.Method == http.MethodGet && r.URL.Path == "/handloom-project/"+remoteFilename && r.Header.Get("Authorization") == "integration-skynet-token" {
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write([]byte("remote-image"))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer skynetServer.Close()
 	cfg := &config.Config{
-		DatabaseURL:    dsn,
-		JWTSecret:      "live-integration-test-jwt-secret-key-32-chars",
-		UploadDir:      uploadDir,
-		AllowedOrigins: []string{"http://localhost:5173"},
+		DatabaseURL:       dsn,
+		JWTSecret:         "live-integration-test-jwt-secret-key-32-chars",
+		SkynetUploadURL:   skynetServer.URL + "/api/v1/upload",
+		SkynetUploadToken: "integration-skynet-token",
+		AllowedOrigins:    []string{"http://localhost:5173"},
 	}
 	r := NewRouter(pool, cfg)
 
