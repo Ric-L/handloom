@@ -94,7 +94,7 @@ export default function CategoryQuotaModal({
       title="Category Quota Management"
       subtitle="Set and enforce sanctioned candidate capacity per trade with atomic row-level locks."
       headerIcon={<Sliders className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-      bodyClassName="p-5 sm:p-6 space-y-4"
+      bodyClassName="p-4 sm:p-6 space-y-4"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <span className="text-[#6E5D50] font-medium">
@@ -109,7 +109,104 @@ export default function CategoryQuotaModal({
       {successMessage && <Alert variant="success">{successMessage}</Alert>}
       {errorMessage && <Alert variant="error">{errorMessage}</Alert>}
 
-      <div className="border border-[#D9C5A3] rounded-xl overflow-x-auto shadow-sm">
+      {/* Mobile Card View (< sm) */}
+      <div className="sm:hidden space-y-3">
+        {categories.map((cat) => {
+          const currentVal = quotas[cat.category_id] ?? cat.approval_limit;
+          const isDirty = currentVal !== cat.approval_limit;
+          const isSaving = savingId === cat.category_id;
+          const isFull = cat.approved_count >= currentVal;
+
+          return (
+            <div
+              key={cat.category_id}
+              className="border border-[#D9C5A3] rounded-xl bg-white p-3.5 space-y-3 shadow-sm min-w-0"
+            >
+              <div className="flex items-start justify-between gap-2 min-w-0">
+                <div className="min-w-0 space-y-1">
+                  <span
+                    className="inline-block font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#FAF6EE] text-[#8B5E3C] border border-[#D9C5A3] truncate max-w-[140px]"
+                    title={cat.code || cat.title}
+                  >
+                    {cat.code || cat.title}
+                  </span>
+                  <h4 className="font-bold text-[#3B3028] text-xs leading-snug break-words">
+                    {cat.title}
+                  </h4>
+                  <span className="text-[11px] text-[#6E5D50] font-medium block">
+                    Remaining Quota: {Math.max(0, currentVal - cat.approved_count)} seats
+                  </span>
+                </div>
+
+                <div className="shrink-0">
+                  {isFull ? (
+                    <Badge variant="danger">
+                      <Lock className="w-3 h-3" aria-hidden="true" /> Quota Full
+                    </Badge>
+                  ) : (
+                    <Badge variant="success">
+                      <Unlock className="w-3 h-3" aria-hidden="true" /> Open
+                    </Badge>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#E9DEC8] items-end text-xs">
+                <div className="bg-[#FAF6EE] rounded-lg px-3 py-2 border border-[#E9DEC8]">
+                  <span className="text-[10px] font-bold uppercase text-[#6E5D50] block">Approved</span>
+                  <span className="font-mono font-bold text-[#3B3028] text-sm">{cat.approved_count}</span>
+                </div>
+
+                <div>
+                  <label className="text-[10px] font-bold uppercase text-[#6E5D50] block mb-1">
+                    Sanctioned Quota
+                  </label>
+                  <input
+                    type="number"
+                    aria-label={`Sanctioned quota for ${cat.title}`}
+                    min={cat.approved_count}
+                    value={currentVal}
+                    onChange={(e) => handleLimitChange(cat.category_id, e.target.value)}
+                    className={`w-full text-center font-mono font-bold text-xs py-1.5 px-2 border rounded-lg transition ${
+                      isDirty
+                        ? "border-[#8B5E3C] bg-[#F3EAE2]/60 text-[#3B3028] ring-2 ring-[#8B5E3C]/25"
+                        : "border-[#D9C5A3] bg-white text-[#3B3028] focus:border-[#8B5E3C] focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/25"
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <Button
+                  variant={isDirty ? "primary" : "ghost"}
+                  size="sm"
+                  loading={isSaving}
+                  disabled={!isDirty}
+                  onClick={() => handleSaveSingle(cat)}
+                  className="w-full justify-center"
+                >
+                  {!isSaving && <Save className="w-3.5 h-3.5" aria-hidden="true" />}
+                  <span>{isSaving ? "Saving..." : "Save Quota"}</span>
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl p-3.5 text-xs space-y-1.5">
+          <div className="flex items-center justify-between font-bold text-[#3B3028]">
+            <span className="uppercase tracking-wider text-[11px]">Total Sanctioned</span>
+            <span className="font-mono text-sm text-[#8B5E3C]">{totalSanctioned.toLocaleString()}</span>
+          </div>
+          <div className="flex items-center justify-between text-[#6E5D50]">
+            <span>Total Approved: <strong className="font-mono text-[#3B3028]">{totalApproved}</strong></span>
+            <span>Available: <strong className="font-mono text-[#3B3028]">{(totalSanctioned - totalApproved).toLocaleString()}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop/Tablet Table View (>= sm) */}
+      <div className="hidden sm:block min-w-0 border border-[#D9C5A3] rounded-xl overflow-x-auto shadow-sm">
         <table className="w-full text-xs text-left">
           <thead className="bg-[#FAF6EE] text-[#6E5D50] font-bold uppercase tracking-wider text-[11px] border-b border-[#D9C5A3]">
             <tr>
@@ -130,15 +227,18 @@ export default function CategoryQuotaModal({
               return (
                 <tr key={cat.category_id} className="hover:bg-[#FAF6EE] transition">
                   <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[#FAF6EE] text-[#8B5E3C] border border-[#D9C5A3] shrink-0">
-                        {cat.title}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[#FAF6EE] text-[#8B5E3C] border border-[#D9C5A3] shrink-0 truncate max-w-[140px]"
+                        title={cat.code || cat.title}
+                      >
+                        {cat.code || cat.title}
                       </span>
-                      <div>
-                        <span className="font-bold text-[#3B3028] text-xs block leading-tight">
+                      <div className="min-w-0">
+                        <span className="font-bold text-[#3B3028] text-xs block leading-tight break-words">
                           {cat.title}
                         </span>
-                        <span className="text-[11px] text-[#6E5D50] font-medium">
+                        <span className="text-[11px] text-[#6E5D50] font-medium block">
                           Remaining Quota: {Math.max(0, currentVal - cat.approved_count)} seats
                         </span>
                       </div>

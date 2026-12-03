@@ -31,25 +31,25 @@ export default function AdminApproveModal({
       isOpen={isOpen}
       onClose={onClose}
       size="md"
-      zIndexClass="z-60"
+      zIndexClass="z-[60]"
       eyebrow="Quota & Approval Decision"
       title="Confirm Candidate Approval"
       headerIcon={<CheckCircle className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-      bodyClassName="p-6 space-y-4"
+      bodyClassName="p-4 sm:p-6 space-y-4"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2.5">
           <Button variant="ghost" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="accent" size="md" loading={isPending} onClick={onConfirm}>
+          <Button variant="accent" size="md" loading={isPending} onClick={onConfirm} className="max-w-full">
             {isPending ? "Executing Atomic Quota Guard..." : "Confirm & Approve"}
           </Button>
         </div>
       }
     >
-      <p className="text-xs sm:text-sm text-[#6E5D50] leading-relaxed">
-        Are you sure you want to approve candidate <strong className="text-[#3B3028]">{candidateName}</strong> for trade{" "}
-        <strong className="text-[#3B3028]">
+      <p className="text-xs sm:text-sm text-[#6E5D50] leading-relaxed min-w-0 break-words">
+        Are you sure you want to approve candidate <strong className="text-[#3B3028] break-words">{candidateName}</strong> for trade{" "}
+        <strong className="text-[#3B3028] break-words">
           {categoryTitle}
         </strong>
         ?

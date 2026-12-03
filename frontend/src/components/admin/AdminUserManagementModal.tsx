@@ -289,7 +289,7 @@ export default function AdminUserManagementModal({
     >
       <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh] my-auto animate-modal-in">
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-[#2A211B] text-[#F5EFE3] flex items-start justify-between gap-4 border-b border-[#3B3028] shrink-0">
+        <div className="px-4 sm:px-6 py-4 bg-[#2A211B] text-[#F5EFE3] flex items-start justify-between gap-4 border-b border-[#3B3028] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className="w-11 h-11 rounded-xl bg-[#8B5E3C] flex items-center justify-center font-bold text-sm text-[#F5EFE3] shadow-sm shrink-0"
@@ -299,7 +299,7 @@ export default function AdminUserManagementModal({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 id={modalTitleId} className="font-serif text-lg font-bold text-[#F5EFE3] leading-tight">
+                <h2 id={modalTitleId} className="font-serif text-lg font-bold text-[#F5EFE3] leading-tight break-words">
                   {user.full_name || "Unnamed Administrator"}
                 </h2>
                 <Badge variant={isSuperAdmin ? "warning" : "primary"}>{user.role}</Badge>
@@ -307,9 +307,9 @@ export default function AdminUserManagementModal({
                   {user.is_disabled ? "Disabled" : "Active"}
                 </Badge>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5 mt-1 text-xs text-[#D9C5A3]/85 font-mono">
+              <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-[#D9C5A3]/85 font-mono">
                 <span>{user.mobile_number}</span>
-                {user.email && <span>• {user.email}</span>}
+                {user.email && <span className="break-all">• {user.email}</span>}
               </div>
             </div>
           </div>
@@ -326,9 +326,9 @@ export default function AdminUserManagementModal({
 
         {/* Disabled Account Notice Banner */}
         {user.is_disabled && (
-          <div className="px-6 py-2.5 bg-[#FDF2EE] border-b border-[#C97B65]/50 flex items-center gap-2 text-xs text-[#7A3526] font-semibold shrink-0">
+          <div className="px-4 sm:px-6 py-2.5 bg-[#FDF2EE] border-b border-[#C97B65]/50 flex items-center gap-2 text-xs text-[#7A3526] font-semibold shrink-0">
             <ShieldAlert className="w-4 h-4 text-[#A9442A] shrink-0" aria-hidden="true" />
-            <span>
+            <span className="min-w-0 break-words">
               This account is currently <strong>disabled</strong>. Login is blocked and active sessions are revoked.
               {user.disabled_reason ? ` Reason: "${user.disabled_reason}"` : ""}
             </span>
@@ -362,7 +362,7 @@ export default function AdminUserManagementModal({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1">
           {successMsg && <Alert variant="success">{successMsg}</Alert>}
           {errorMsg && <Alert variant="error">{errorMsg}</Alert>}
 
@@ -370,23 +370,23 @@ export default function AdminUserManagementModal({
           {activeTab === "controls" && (
             <div className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl text-xs">
-                <div>
+                <div className="min-w-0">
                   <span className="text-[#6E5D50] font-semibold block text-[11px]">User ID</span>
                   <span className="font-mono text-[#3B3028] font-bold block truncate" title={user.id}>
                     {user.id}
                   </span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[#6E5D50] font-semibold block text-[11px]">Registered On</span>
-                  <span className="text-[#3B3028] font-bold block">{formatDate(user.created_at)}</span>
+                  <span className="text-[#3B3028] font-bold block break-words">{formatDate(user.created_at)}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[#6E5D50] font-semibold block text-[11px]">Assigned Role</span>
-                  <span className="font-bold text-[#3B3028] block">{user.role}</span>
+                  <span className="font-bold text-[#3B3028] block break-words">{user.role}</span>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-[#6E5D50] font-semibold block text-[11px]">Account Status</span>
-                  <span className={`font-bold block ${user.is_disabled ? "text-[#A9442A]" : "text-[#5C6B45]"}`}>
+                  <span className={`font-bold block break-words ${user.is_disabled ? "text-[#A9442A]" : "text-[#5C6B45]"}`}>
                     {user.is_disabled ? "Disabled" : "Operational / Active"}
                   </span>
                 </div>
@@ -469,24 +469,24 @@ export default function AdminUserManagementModal({
                 </h4>
 
                 <div className="p-4 border border-[#D9C5A3] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className="w-9 h-9 rounded-lg bg-[#EFE6D5] text-[#8B5E3C] flex items-center justify-center border border-[#D9C5A3] shrink-0">
                       <LogOut className="w-4 h-4" aria-hidden="true" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h5 className="font-bold text-xs text-[#3B3028]">Force Logout Across Devices</h5>
-                      <p className="text-[11px] text-[#6E5D50]">
+                      <p className="text-[11px] text-[#6E5D50] break-words">
                         Terminate all active user sessions immediately without altering credentials.
                       </p>
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => setConfirmAction("force_logout")} className="shrink-0">
+                  <Button variant="ghost" size="sm" onClick={() => setConfirmAction("force_logout")} className="shrink-0 self-start sm:self-auto">
                     Force Logout
                   </Button>
                 </div>
 
                 <div className="p-4 border border-[#D9C5A3] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-9 h-9 rounded-lg flex items-center justify-center border shrink-0 ${
                         user.is_disabled
@@ -496,11 +496,11 @@ export default function AdminUserManagementModal({
                     >
                       {user.is_disabled ? <UserCheck className="w-4 h-4" aria-hidden="true" /> : <UserX className="w-4 h-4" aria-hidden="true" />}
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h5 className="font-bold text-xs text-[#3B3028]">
                         {user.is_disabled ? "Reactivate Account" : "Disable Account"}
                       </h5>
-                      <p className="text-[11px] text-[#6E5D50]">
+                      <p className="text-[11px] text-[#6E5D50] break-words">
                         {user.is_disabled
                           ? "Restore administrative sign-in privileges for this account."
                           : "Suspend sign-in privileges and immediately revoke existing sessions."}
@@ -509,11 +509,11 @@ export default function AdminUserManagementModal({
                   </div>
 
                   {user.is_disabled ? (
-                    <Button variant="accent" size="sm" onClick={() => setConfirmAction("enable")} className="shrink-0">
+                    <Button variant="accent" size="sm" onClick={() => setConfirmAction("enable")} className="shrink-0 self-start sm:self-auto">
                       Reactivate Account
                     </Button>
                   ) : (
-                    <Button variant="danger-outline" size="sm" onClick={() => setConfirmAction("disable")} className="shrink-0">
+                    <Button variant="danger-outline" size="sm" onClick={() => setConfirmAction("disable")} className="shrink-0 self-start sm:self-auto">
                       Disable Account
                     </Button>
                   )}
@@ -521,18 +521,18 @@ export default function AdminUserManagementModal({
 
                 {!isSuperAdmin && (
                   <div className="p-4 border border-[#C97B65]/50 bg-[#FDF2EE]/60 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-lg bg-[#F7E5DF] text-[#7A3526] flex items-center justify-center border border-[#C97B65]/50 shrink-0">
                         <ShieldAlert className="w-4 h-4" aria-hidden="true" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <h5 className="font-bold text-xs text-[#632919]">Revoke Administrator Privileges</h5>
-                        <p className="text-[11px] text-[#7A3526]">
+                        <p className="text-[11px] text-[#7A3526] break-words">
                           Permanently remove this administrator account and all associated moderation authority.
                         </p>
                       </div>
                     </div>
-                    <Button variant="danger" size="sm" onClick={() => setConfirmAction("revoke")} className="shrink-0">
+                    <Button variant="danger" size="sm" onClick={() => setConfirmAction("revoke")} className="shrink-0 self-start sm:self-auto">
                       Revoke Access
                     </Button>
                   </div>
@@ -548,7 +548,7 @@ export default function AdminUserManagementModal({
                 Setting a new password forces immediate session termination across all active devices.
               </Alert>
 
-              <div className="flex items-center justify-between gap-2 pb-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
                 <label htmlFor={newPasswordId} className="text-xs font-bold text-[#3B3028]">
                   New Administrator Password <span className="text-[#8B5E3C]">*</span>
                 </label>
@@ -610,7 +610,7 @@ export default function AdminUserManagementModal({
           {/* TAB 3: PERMISSIONS MANAGEMENT */}
           {activeTab === "permissions" && (
             <div className="space-y-4">
-              <div className="p-3.5 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl text-xs text-[#3B3028]">
+              <div className="p-3.5 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl text-xs text-[#3B3028] break-words">
                 Configure operational permissions for <strong>{user.full_name || user.mobile_number}</strong>.
               </div>
 
@@ -628,11 +628,11 @@ export default function AdminUserManagementModal({
                         type="checkbox"
                         checked={permissions[perm.key]}
                         onChange={(e) => setPermissions({ ...permissions, [perm.key]: e.target.checked })}
-                        className="mt-0.5 w-4 h-4 accent-[#8B5E3C] rounded border-[#D9C5A3] cursor-pointer"
+                        className="mt-0.5 w-4 h-4 accent-[#8B5E3C] rounded border-[#D9C5A3] cursor-pointer shrink-0"
                       />
-                      <div>
+                      <div className="min-w-0">
                         <span className="font-bold text-xs text-[#3B3028] block">{perm.title}</span>
-                        <span className="text-[11px] text-[#6E5D50] block">{perm.description}</span>
+                        <span className="text-[11px] text-[#6E5D50] block break-words">{perm.description}</span>
                       </div>
                     </label>
                   );
@@ -668,27 +668,27 @@ export default function AdminUserManagementModal({
                   description="No administrative audit events have been logged for this account yet."
                 />
               ) : (
-                <div className="border border-[#D9C5A3] rounded-xl overflow-x-auto max-h-72 overflow-y-auto">
+                <div className="min-w-0 border border-[#D9C5A3] rounded-xl overflow-x-auto max-h-72 overflow-y-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#FAF6EE] text-[#6E5D50] font-bold uppercase tracking-wider text-[10px] border-b border-[#D9C5A3]">
                       <tr>
-                        <th className="px-3 py-2">Action</th>
-                        <th className="px-3 py-2">Status</th>
-                        <th className="px-3 py-2">IP Address</th>
-                        <th className="px-3 py-2">Timestamp</th>
+                        <th className="px-2.5 sm:px-3 py-2">Action</th>
+                        <th className="px-2.5 sm:px-3 py-2">Status</th>
+                        <th className="px-2.5 sm:px-3 py-2">IP Address</th>
+                        <th className="px-2.5 sm:px-3 py-2">Timestamp</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E9DEC8]">
                       {activityLogs.map((log) => (
                         <tr key={log.id} className="hover:bg-[#FAF6EE] font-mono text-[11px]">
-                          <td className="px-3 py-2 font-bold text-[#3B3028]">{log.action}</td>
-                          <td className="px-3 py-2">
+                          <td className="px-2.5 sm:px-3 py-2 font-bold text-[#3B3028] break-words">{log.action}</td>
+                          <td className="px-2.5 sm:px-3 py-2">
                             <Badge variant={log.status === "SUCCESS" ? "success" : "danger"}>
                               {log.status}
                             </Badge>
                           </td>
-                          <td className="px-3 py-2 text-[#6E5D50]">{log.ip_address || "—"}</td>
-                          <td className="px-3 py-2 text-[#6E5D50] whitespace-nowrap">
+                          <td className="px-2.5 sm:px-3 py-2 text-[#6E5D50]">{log.ip_address || "—"}</td>
+                          <td className="px-2.5 sm:px-3 py-2 text-[#6E5D50] whitespace-nowrap">
                             {formatDate(log.created_at)}
                           </td>
                         </tr>
@@ -702,7 +702,7 @@ export default function AdminUserManagementModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3.5 bg-[#FAF6EE] border-t border-[#D9C5A3] flex items-center justify-between text-xs text-[#6E5D50] shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#FAF6EE] border-t border-[#D9C5A3] flex flex-wrap items-center justify-between gap-2 text-xs text-[#6E5D50] shrink-0">
           <span className="font-mono text-[11px]">Super Admin RBAC Authority Protocol</span>
           <Button variant="outline" size="sm" onClick={onClose}>
             Close

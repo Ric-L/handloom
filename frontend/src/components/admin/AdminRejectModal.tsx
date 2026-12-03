@@ -40,11 +40,11 @@ export default function AdminRejectModal({
       isOpen={isOpen}
       onClose={onClose}
       size="lg"
-      zIndexClass="z-60"
+      zIndexClass="z-[60]"
       eyebrow="Audit-Logged Rejection"
       title="Reject Application with Reason"
       headerIcon={<XCircle className="w-5 h-5 text-[#C97B65]" aria-hidden="true" />}
-      bodyClassName="p-6 space-y-5"
+      bodyClassName="p-4 sm:p-6 space-y-5"
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2.5">
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -62,9 +62,9 @@ export default function AdminRejectModal({
         </div>
       }
     >
-      <p className="text-xs sm:text-sm text-[#6E5D50] leading-relaxed">
+      <p className="text-xs sm:text-sm text-[#6E5D50] leading-relaxed min-w-0 break-words">
         Admission policy requires a documented reason for rejecting candidate{" "}
-        <strong className="text-[#3B3028]">{candidateName}</strong> (minimum 10 characters). This reason is recorded in audit logs and visible to the applicant.
+        <strong className="text-[#3B3028] break-words">{candidateName}</strong> (minimum 10 characters). This reason is recorded in audit logs and visible to the applicant.
       </p>
 
       <div className="space-y-2">
@@ -77,7 +77,7 @@ export default function AdminRejectModal({
               key={preset}
               type="button"
               onClick={() => onReasonChange(preset)}
-              className="text-xs bg-[#FAF6EE] hover:bg-[#FDF2EE] hover:text-[#7A3526] hover:border-[#C97B65] border border-[#D9C5A3] text-[#3B3028] px-3 py-1.5 rounded-lg transition text-left cursor-pointer font-medium"
+              className="max-w-full text-xs bg-[#FAF6EE] hover:bg-[#FDF2EE] hover:text-[#7A3526] hover:border-[#C97B65] border border-[#D9C5A3] text-[#3B3028] px-3 py-1.5 rounded-lg transition text-left cursor-pointer font-medium whitespace-normal break-words"
             >
               + {preset}
             </button>
@@ -111,7 +111,7 @@ export default function AdminRejectModal({
             {rejectReason.trim().length} / 10 characters minimum
           </span>
           {rejectError && (
-            <span id={`${textareaId}-error`} role="alert" className="text-[#A9442A] font-bold">
+            <span id={`${textareaId}-error`} role="alert" className="text-[#A9442A] font-bold min-w-0 break-words">
               {rejectError}
             </span>
           )}

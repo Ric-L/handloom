@@ -194,17 +194,130 @@ export default function AdminCategoriesPage() {
       )}
 
       {/* Categories Table Card */}
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden min-w-0">
+        {/* Mobile Card View (< md) */}
+        <div className="md:hidden divide-y divide-[#E9DEC8]">
+          {isLoading ? (
+            <div className="p-4 space-y-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-28 rounded-xl bg-[#FAF6EE] border border-[#D9C5A3] animate-pulse" />
+              ))}
+            </div>
+          ) : error ? (
+            <div className="p-4">
+              <ErrorState
+                title="Failed to load categories"
+                description="Unable to retrieve training trades from the server."
+                onRetry={() => refetch()}
+              />
+            </div>
+          ) : categories.length === 0 ? (
+            <div className="p-4">
+              <EmptyState
+                icon={<Layers className="w-5 h-5" />}
+                title="No categories found"
+                description="Add a new training trade category to get started."
+                actionLabel="Add New Category"
+                onAction={openAddModal}
+              />
+            </div>
+          ) : (
+            categories.map((cat) => {
+              const limit = cat.approval_limit ?? 0;
+              const approved = cat.approved_count ?? 0;
+              const remaining = Math.max(0, limit - approved);
+
+              return (
+                <div key={cat.id} className="p-4 space-y-3 min-w-0">
+                  <div className="flex items-start justify-between gap-2 min-w-0">
+                    <div className="min-w-0 space-y-1">
+                      {cat.code && (
+                        <span className="inline-block font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#FAF6EE] text-[#8B5E3C] border border-[#D9C5A3]">
+                          {cat.code}
+                        </span>
+                      )}
+                      <h3 className="font-semibold text-[#3B3028] text-sm leading-snug break-words">
+                        {cat.title}
+                      </h3>
+                    </div>
+                    <div className="shrink-0">
+                      <Badge variant={cat.is_approval_open ? "success" : "danger"} dot>
+                        {cat.is_approval_open ? "Intake Open" : "Closed"}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center text-xs bg-[#FAF6EE] border border-[#E9DEC8] rounded-xl p-2.5">
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase font-bold text-[#6E5D50] block">Quota</span>
+                      <span className="font-mono font-bold text-[#3B3028]">{limit}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase font-bold text-[#6E5D50] block">Approved</span>
+                      <span className="font-mono font-bold text-[#5C6B45]">{approved}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase font-bold text-[#6E5D50] block">Remaining</span>
+                      <span className={`font-mono font-bold ${remaining > 0 ? "text-[#8B5E3C]" : "text-[#A9442A]"}`}>
+                        {remaining}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      aria-label={`${cat.is_approval_open ? "Close intake" : "Open intake"} for ${cat.title}`}
+                      onClick={() => toggleMutation.mutate(cat.id)}
+                      disabled={toggleMutation.isPending}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#3B3028] bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] rounded-lg transition cursor-pointer disabled:opacity-50"
+                    >
+                      {cat.is_approval_open ? (
+                        <ToggleRight className="w-4 h-4 text-[#5C6B45]" aria-hidden="true" />
+                      ) : (
+                        <ToggleLeft className="w-4 h-4 text-[#8D7B6D]" aria-hidden="true" />
+                      )}
+                      <span>{cat.is_approval_open ? "Close" : "Open"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label={`Edit category ${cat.title}`}
+                      onClick={() => openEditModal(cat)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#3B3028] bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] rounded-lg transition cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+                      <span>Edit</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label={`Delete category ${cat.title}`}
+                      onClick={() => setDeletingCategory(cat)}
+                      disabled={deleteMutation.isPending}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#A9442A] bg-[#FDF2EE] hover:bg-[#F7E5DF] border border-[#C97B65]/50 rounded-lg transition cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table View (>= md) */}
+        <div className="hidden md:block min-w-0 overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-[#FAF6EE] text-[#6E5D50] text-xs font-bold uppercase tracking-wider border-b border-[#D9C5A3]">
               <tr>
-                <th className="px-6 py-4">Title</th>
-                <th className="px-6 py-4 text-center">Sanctioned Quota</th>
-                <th className="px-6 py-4 text-center">Approved</th>
-                <th className="px-6 py-4 text-center">Remaining</th>
-                <th className="px-6 py-4 text-center">Intake Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-4 lg:px-6 py-4">Title</th>
+                <th className="px-4 lg:px-6 py-4 text-center">Sanctioned Quota</th>
+                <th className="px-4 lg:px-6 py-4 text-center">Approved</th>
+                <th className="px-4 lg:px-6 py-4 text-center">Remaining</th>
+                <th className="px-4 lg:px-6 py-4 text-center">Intake Status</th>
+                <th className="px-4 lg:px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E9DEC8]">
@@ -240,20 +353,20 @@ export default function AdminCategoriesPage() {
 
                   return (
                     <tr key={cat.id} className="hover:bg-[#FAF6EE] transition-colors">
-                      <td className="px-6 py-4 font-semibold text-[#3B3028]">{cat.title}</td>
-                      <td className="px-6 py-4 text-center font-mono font-bold text-[#3B3028]">{limit}</td>
-                      <td className="px-6 py-4 text-center font-mono font-bold text-[#5C6B45]">{approved}</td>
-                      <td className="px-6 py-4 text-center font-mono font-bold">
+                      <td className="px-4 lg:px-6 py-4 font-semibold text-[#3B3028] break-words">{cat.title}</td>
+                      <td className="px-4 lg:px-6 py-4 text-center font-mono font-bold text-[#3B3028]">{limit}</td>
+                      <td className="px-4 lg:px-6 py-4 text-center font-mono font-bold text-[#5C6B45]">{approved}</td>
+                      <td className="px-4 lg:px-6 py-4 text-center font-mono font-bold">
                         <span className={remaining > 0 ? "text-[#8B5E3C]" : "text-[#A9442A]"}>
                           {remaining}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-center whitespace-nowrap">
+                      <td className="px-4 lg:px-6 py-4 text-center whitespace-nowrap">
                         <Badge variant={cat.is_approval_open ? "success" : "danger"} dot>
                           {cat.is_approval_open ? "Intake Open" : "Closed"}
                         </Badge>
                       </td>
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <td className="px-4 lg:px-6 py-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
@@ -309,7 +422,7 @@ export default function AdminCategoriesPage() {
         eyebrow="New Training Trade"
         title="Add New Trade Category"
         headerIcon={<Tag className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-        bodyClassName="p-6"
+        bodyClassName="p-4 sm:p-6"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
           {modalError && <Alert variant="error">{modalError}</Alert>}
@@ -382,7 +495,7 @@ export default function AdminCategoriesPage() {
         eyebrow="Edit Training Trade"
         title={editingCategory ? `Edit Category: ${editingCategory.title}` : "Edit Category"}
         headerIcon={<Pencil className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-        bodyClassName="p-6"
+        bodyClassName="p-4 sm:p-6"
       >
         {editingCategory && (
           <form onSubmit={handleUpdateSubmit} className="space-y-4">
@@ -453,7 +566,7 @@ export default function AdminCategoriesPage() {
         eyebrow="Destructive Action"
         title="Delete Trade Category"
         headerIcon={<Trash2 className="w-5 h-5 text-[#C97B65]" aria-hidden="true" />}
-        bodyClassName="p-6 space-y-4"
+        bodyClassName="p-4 sm:p-6 space-y-4"
         footer={
           <div className="flex items-center justify-end gap-2.5">
             <Button variant="ghost" size="sm" onClick={() => setDeletingCategory(null)}>

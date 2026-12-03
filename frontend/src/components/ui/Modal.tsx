@@ -83,23 +83,26 @@ export function Modal({
         )}
       >
         {title && (
-          <div className="px-5 sm:px-6 py-4 bg-[#2A211B] text-[#F5EFE3] flex items-start justify-between gap-4 border-b border-[#3B3028] shrink-0">
-            <div className="flex items-start gap-3 min-w-0">
+          <div className="px-4 sm:px-6 py-4 bg-[#2A211B] text-[#F5EFE3] flex items-start justify-between gap-3 sm:gap-4 border-b border-[#3B3028] shrink-0">
+            <div className="flex items-start gap-3 min-w-0 flex-1">
               {headerIcon && (
                 <div className="w-10 h-10 rounded-xl bg-[#3B3028] border border-[#D9C5A3]/30 text-[#D9C5A3] flex items-center justify-center shrink-0">
                   {headerIcon}
                 </div>
               )}
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 {eyebrow && (
-                  <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#D9C5A3] mb-0.5">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#D9C5A3] mb-0.5 break-words">
                     {eyebrow}
                   </div>
                 )}
-                <h2 id={titleId} className="font-serif text-lg sm:text-xl font-bold text-[#F5EFE3] leading-snug">
+                <h2
+                  id={titleId}
+                  className="font-serif text-lg sm:text-xl font-bold text-[#F5EFE3] leading-snug break-words"
+                >
                   {title}
                 </h2>
-                {subtitle && <p className="text-xs text-[#D9C5A3]/85 mt-0.5">{subtitle}</p>}
+                {subtitle && <p className="text-xs text-[#D9C5A3]/85 mt-0.5 break-words">{subtitle}</p>}
               </div>
             </div>
 
@@ -114,10 +117,10 @@ export function Modal({
           </div>
         )}
 
-        <div className={cn("overflow-y-auto flex-1", bodyClassName)}>{children}</div>
+        <div className={cn("overflow-y-auto flex-1 min-w-0", bodyClassName)}>{children}</div>
 
         {footer && (
-          <div className="px-5 sm:px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] shrink-0">
+          <div className="px-4 sm:px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] shrink-0">
             {footer}
           </div>
         )}

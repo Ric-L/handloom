@@ -150,7 +150,7 @@ export default function CandidateDetailModal({
         title={cand?.full_name || "Candidate Details"}
         subtitle={cand ? `Mobile: ${cand.mobile_number} • Registered ${formatDate(cand.created_at)}` : undefined}
         headerIcon={<User className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-        bodyClassName="p-5 sm:p-6 space-y-6 bg-[#FAF6EE]/40"
+        bodyClassName="p-4 sm:p-6 space-y-6 bg-[#FAF6EE]/40"
         footer={
           <div className="flex justify-end">
             <Button variant="ghost" size="sm" onClick={onClose}>
@@ -170,53 +170,53 @@ export default function CandidateDetailModal({
         ) : cand ? (
           <div className="space-y-6">
             {/* Personal & Contact Details */}
-            <div className="bg-white border border-[#D9C5A3] rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#E9DEC8] pb-2.5">
-                <h3 className="font-serif text-lg text-[#3B3028] flex items-center gap-2">
-                  <User className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
-                  <span>Personal &amp; Contact Information</span>
+            <div className="bg-white border border-[#D9C5A3] rounded-xl p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9DEC8] pb-2.5">
+                <h3 className="font-serif text-lg text-[#3B3028] flex items-center gap-2 min-w-0">
+                  <User className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
+                  <span className="break-words">Personal &amp; Contact Information</span>
                 </h3>
                 {cand.is_disabled && <Badge variant="danger">Account Disabled</Badge>}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="text-xs text-[#6E5D50] block">Full Name</span>
-                  <strong className="text-[#3B3028]">{cand.full_name || "—"}</strong>
+                  <strong className="text-[#3B3028] break-words block">{cand.full_name || "—"}</strong>
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="text-xs text-[#6E5D50] flex items-center gap-1">
-                    <Phone className="w-3 h-3" aria-hidden="true" /> Mobile Number
+                    <Phone className="w-3 h-3 shrink-0" aria-hidden="true" /> Mobile Number
                   </span>
-                  <strong className="font-mono text-[#3B3028]">{cand.mobile_number}</strong>
+                  <strong className="font-mono text-[#3B3028] break-words block">{cand.mobile_number}</strong>
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="text-xs text-[#6E5D50] flex items-center gap-1">
-                    <Mail className="w-3 h-3" aria-hidden="true" /> Email
+                    <Mail className="w-3 h-3 shrink-0" aria-hidden="true" /> Email
                   </span>
-                  <strong className="text-[#3B3028] break-all">{cand.email || "—"}</strong>
+                  <strong className="text-[#3B3028] break-all block">{cand.email || "—"}</strong>
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="text-xs text-[#6E5D50] flex items-center gap-1">
-                    <Calendar className="w-3 h-3" aria-hidden="true" /> Date of Birth
+                    <Calendar className="w-3 h-3 shrink-0" aria-hidden="true" /> Date of Birth
                   </span>
-                  <strong className="text-[#3B3028]">{cand.dob ? formatDate(cand.dob) : "—"}</strong>
+                  <strong className="text-[#3B3028] break-words block">{cand.dob ? formatDate(cand.dob) : "—"}</strong>
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="text-xs text-[#6E5D50] block">Father&apos;s Name</span>
-                  <strong className="text-[#3B3028]">{cand.father_name || "—"}</strong>
+                  <strong className="text-[#3B3028] break-words block">{cand.father_name || "—"}</strong>
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="text-xs text-[#6E5D50] block">Mother&apos;s Name</span>
-                  <strong className="text-[#3B3028]">{cand.mother_name || "—"}</strong>
+                  <strong className="text-[#3B3028] break-words block">{cand.mother_name || "—"}</strong>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#E9DEC8]">
+              <div className="pt-3 border-t border-[#E9DEC8] min-w-0">
                 <span className="text-xs text-[#6E5D50] flex items-center gap-1 mb-1">
-                  <MapPin className="w-3 h-3" aria-hidden="true" /> Registered Address
+                  <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" /> Registered Address
                 </span>
-                <p className="text-sm font-medium text-[#3B3028]">
+                <p className="text-sm font-medium text-[#3B3028] break-words">
                   {addressParts.length > 0 ? addressParts.join(", ") : "—"}
                 </p>
               </div>
@@ -240,56 +240,56 @@ export default function CandidateDetailModal({
                     return (
                       <div
                         key={app.id}
-                        className="bg-white border border-[#D9C5A3] rounded-xl p-5 space-y-4"
+                        className="bg-white border border-[#D9C5A3] rounded-xl p-4 sm:p-5 space-y-4 min-w-0"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E9DEC8] pb-3">
-                          <div className="space-y-1">
+                          <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusBadgeColor(app.status)}`}>
                                 {app.status}
                               </span>
                               {app.registration_no && (
-                                <span className="font-mono text-xs font-semibold text-[#8B5E3C] bg-[#FAF6EE] px-2.5 py-0.5 rounded border border-[#D9C5A3]">
+                                <span className="font-mono text-xs font-semibold text-[#8B5E3C] bg-[#FAF6EE] px-2.5 py-0.5 rounded border border-[#D9C5A3] break-all">
                                   {app.registration_no}
                                 </span>
                               )}
                             </div>
-                            <h4 className="font-serif text-lg text-[#3B3028]">
+                            <h4 className="font-serif text-lg text-[#3B3028] break-words">
                               {app.category_title || "Training Trade"}
                             </h4>
                           </div>
-                          <span className="text-xs text-[#6E5D50]">
+                          <span className="text-xs text-[#6E5D50] shrink-0">
                             Submitted {formatDate(app.submitted_at)}
                           </span>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-                          <div>
+                          <div className="min-w-0 break-words">
                             <span className="text-[#6E5D50] block">Social Category</span>
-                            <strong className="text-[#3B3028]">{app.social_category || "—"}</strong>
+                            <strong className="text-[#3B3028] break-words block">{app.social_category || "—"}</strong>
                           </div>
-                          <div>
+                          <div className="min-w-0 break-words">
                             <span className="text-[#6E5D50] block">District</span>
-                            <strong className="text-[#3B3028]">{app.district || "—"}</strong>
+                            <strong className="text-[#3B3028] break-words block">{app.district || "—"}</strong>
                           </div>
-                          <div>
+                          <div className="min-w-0 break-words">
                             <span className="text-[#6E5D50] block">Education</span>
-                            <strong className="text-[#3B3028]">{app.highest_qual || "—"}</strong>
+                            <strong className="text-[#3B3028] break-words block">{app.highest_qual || "—"}</strong>
                           </div>
-                          <div>
+                          <div className="min-w-0 break-words">
                             <span className="text-[#6E5D50] block">Government ID</span>
-                            <strong className="text-[#3B3028]">
+                            <strong className="text-[#3B3028] break-words block">
                               {app.gov_id_type ? `${app.gov_id_type} (****${app.gov_id_last4})` : "—"}
                             </strong>
                           </div>
-                          <div className="sm:col-span-2">
+                          <div className="sm:col-span-2 min-w-0 break-words">
                             <span className="text-[#6E5D50] block">Application Address</span>
-                            <strong className="text-[#3B3028]">{app.address_full || "—"}</strong>
+                            <strong className="text-[#3B3028] break-words block">{app.address_full || "—"}</strong>
                           </div>
                         </div>
 
                         {app.rejection_reason && (
-                          <div className="p-3 rounded-lg bg-[#FDF2EE] border border-[#C97B65]/40 text-xs text-[#7A3526]">
+                          <div className="p-3 rounded-lg bg-[#FDF2EE] border border-[#C97B65]/40 text-xs text-[#7A3526] break-words">
                             <strong>Rejection Reason:</strong> {app.rejection_reason}
                           </div>
                         )}
@@ -307,11 +307,11 @@ export default function CandidateDetailModal({
                                     key={key}
                                     type="button"
                                     onClick={() => openDocumentPreview(label, String(url))}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] text-xs font-medium text-[#3B3028] transition cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] text-xs font-medium text-[#3B3028] transition cursor-pointer max-w-full min-w-0"
                                   >
-                                    <Eye className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
-                                    <span>{label}</span>
-                                    <ExternalLink className="w-3 h-3 text-[#6E5D50]" aria-hidden="true" />
+                                    <Eye className="w-3.5 h-3.5 text-[#8B5E3C] shrink-0" aria-hidden="true" />
+                                    <span className="break-words text-left">{label}</span>
+                                    <ExternalLink className="w-3 h-3 text-[#6E5D50] shrink-0" aria-hidden="true" />
                                   </button>
                                 );
                               })}

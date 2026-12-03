@@ -178,10 +178,10 @@ export default function ApplicationReviewDrawer({
     >
       <div className="w-full max-w-3xl bg-white h-full shadow-2xl border-l border-[#D9C5A3] flex flex-col animate-modal-in">
         {/* Top Header */}
-        <div className="px-6 py-4 bg-[#2A211B] text-[#F5EFE3] flex items-center justify-between border-b border-[#3B3028] shrink-0">
+        <div className="px-4 sm:px-6 py-4 bg-[#2A211B] text-[#F5EFE3] flex items-center justify-between gap-3 border-b border-[#3B3028] shrink-0">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-mono text-xs font-bold bg-[#3B3028] border border-[#D9C5A3]/30 px-2.5 py-1 rounded-lg text-[#D9C5A3] flex items-center gap-1.5">
+              <span className="font-mono text-xs font-bold bg-[#3B3028] border border-[#D9C5A3]/30 px-2.5 py-1 rounded-lg text-[#D9C5A3] flex items-center gap-1.5 min-w-0 max-w-full break-all">
                 {app?.registration_no || "LOADING..."}
                 {app?.registration_no && (
                   <button
@@ -189,7 +189,7 @@ export default function ApplicationReviewDrawer({
                     onClick={() => handleCopy(app.registration_no)}
                     aria-label="Copy registration number"
                     title="Copy Registration Number"
-                    className="hover:text-[#F5EFE3] transition cursor-pointer"
+                    className="hover:text-[#F5EFE3] transition cursor-pointer shrink-0"
                   >
                     {copiedRegNo ? (
                       <Check className="w-3.5 h-3.5 text-[#5C6B45]" aria-hidden="true" />
@@ -201,16 +201,16 @@ export default function ApplicationReviewDrawer({
               </span>
 
               {app && (
-                <span className={`px-3 py-0.5 rounded-full text-xs ${statusBadgeColor(app.status)}`}>
+                <span className={`px-3 py-0.5 rounded-full text-xs shrink-0 ${statusBadgeColor(app.status)}`}>
                   {app.status}
                 </span>
               )}
             </div>
 
-            <div className="text-xs text-[#D9C5A3]/80 flex flex-wrap items-center gap-2">
+            <div className="text-xs text-[#D9C5A3]/80 flex flex-wrap items-center gap-2 min-w-0">
               <span>Candidate Admission Dossier</span>
               <span aria-hidden="true">•</span>
-              <span className="text-[#F5EFE3] font-semibold">
+              <span className="text-[#F5EFE3] font-semibold min-w-0 break-words">
                 {app?.category_title}
               </span>
             </div>
@@ -228,13 +228,13 @@ export default function ApplicationReviewDrawer({
 
         {/* Action Error Banner */}
         {actionError && (
-          <div className="px-6 pt-4 shrink-0">
+          <div className="px-4 sm:px-6 pt-4 shrink-0">
             <Alert variant="error">{actionError}</Alert>
           </div>
         )}
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 min-w-0">
           {isLoading && <LoadingState message="Retrieving candidate verification dossier..." />}
 
           {error && (
@@ -255,11 +255,11 @@ export default function ApplicationReviewDrawer({
                     : "bg-[#FAF6EE] border-[#D9C5A3] text-[#3B3028]"
                 }`}
               >
-                <div>
+                <div className="min-w-0">
                   <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6E5D50]">
                     Target Trade Approval Quota
                   </div>
-                  <div className="font-serif font-bold text-base text-[#3B3028] mt-0.5">
+                  <div className="font-serif font-bold text-base text-[#3B3028] mt-0.5 min-w-0 break-words">
                     {app.category_title}
                   </div>
                 </div>
@@ -283,14 +283,14 @@ export default function ApplicationReviewDrawer({
               {/* Status Note if Rejected */}
               {app.status === "REJECTED" && (
                 <Alert variant="error" title="Administrative Rejection Reason (Audit Logged)">
-                  <p className="font-mono text-xs bg-white p-2.5 rounded-lg border border-[#C97B65]/40 text-[#632919] mt-1">
+                  <p className="font-mono text-xs bg-white p-2.5 rounded-lg border border-[#C97B65]/40 text-[#632919] mt-1 break-words">
                     {app.rejection_reason}
                   </p>
                 </Alert>
               )}
 
               {/* Navigation Tabs inside Drawer */}
-              <div role="tablist" aria-label="Dossier sections" className="flex border-b border-[#D9C5A3] gap-6 text-xs font-bold overflow-x-auto">
+              <div role="tablist" aria-label="Dossier sections" className="flex border-b border-[#D9C5A3] gap-4 sm:gap-6 text-xs font-bold overflow-x-auto">
                 {[
                   { id: "profile", label: "Candidate Profile & Identity" },
                   { id: "banking", label: "DBT Bank Stipend Account" },
@@ -302,7 +302,7 @@ export default function ApplicationReviewDrawer({
                     role="tab"
                     aria-selected={activeTab === tab.id}
                     onClick={() => setActiveTab(tab.id as "profile" | "banking" | "documents")}
-                    className={`pb-2.5 transition relative cursor-pointer whitespace-nowrap ${
+                    className={`pb-2.5 transition relative cursor-pointer whitespace-nowrap shrink-0 ${
                       activeTab === tab.id
                         ? "text-[#8B5E3C] border-b-2 border-[#8B5E3C]"
                         : "text-[#6E5D50] hover:text-[#3B3028]"
@@ -317,55 +317,55 @@ export default function ApplicationReviewDrawer({
               {activeTab === "profile" && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="bg-[#FAF6EE] rounded-xl p-4 border border-[#D9C5A3] space-y-3 text-xs">
+                    <div className="bg-[#FAF6EE] rounded-xl p-4 border border-[#D9C5A3] space-y-3 text-xs min-w-0">
                       <div className="flex items-center gap-2 font-bold text-[#3B3028] text-xs uppercase tracking-wider pb-2 border-b border-[#D9C5A3]">
-                        <User className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                        <User className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                         <span>Personal Dossier</span>
                       </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-[#6E5D50]">Full Name</span>
-                        <span className="font-bold text-[#3B3028] text-right">{app.full_name}</span>
+                      <div className="flex justify-between gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">Full Name</span>
+                        <span className="font-bold text-[#3B3028] text-right min-w-0 break-words">{app.full_name}</span>
                       </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-[#6E5D50]">Father / Guardian</span>
-                        <span className="font-bold text-[#3B3028] text-right">{app.guardian_name}</span>
+                      <div className="flex justify-between gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">Father / Guardian</span>
+                        <span className="font-bold text-[#3B3028] text-right min-w-0 break-words">{app.guardian_name}</span>
                       </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-[#6E5D50]">Date of Birth</span>
-                        <span className="font-bold text-[#3B3028] font-mono">{app.dob}</span>
+                      <div className="flex justify-between gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">Date of Birth</span>
+                        <span className="font-bold text-[#3B3028] font-mono min-w-0 break-words">{app.dob}</span>
                       </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-[#6E5D50]">Gender</span>
-                        <span className="font-bold text-[#3B3028]">{app.gender}</span>
+                      <div className="flex justify-between gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">Gender</span>
+                        <span className="font-bold text-[#3B3028] min-w-0 break-words">{app.gender}</span>
                       </div>
-                      <div className="flex justify-between items-center gap-2">
-                        <span className="text-[#6E5D50]">Social Category</span>
+                      <div className="flex justify-between items-center gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">Social Category</span>
                         <Badge variant="primary">{app.social_category}</Badge>
                       </div>
                     </div>
 
-                    <div className="bg-[#FAF6EE] rounded-xl p-4 border border-[#D9C5A3] space-y-3 text-xs">
+                    <div className="bg-[#FAF6EE] rounded-xl p-4 border border-[#D9C5A3] space-y-3 text-xs min-w-0">
                       <div className="flex items-center gap-2 font-bold text-[#3B3028] text-xs uppercase tracking-wider pb-2 border-b border-[#D9C5A3]">
-                        <Shield className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                        <Shield className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                         <span>Government ID Verification</span>
                       </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-[#6E5D50]">Government ID Type</span>
-                        <span className="font-bold text-[#3B3028]">{app.gov_id_type}</span>
+                      <div className="flex justify-between gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">Government ID Type</span>
+                        <span className="font-bold text-[#3B3028] text-right min-w-0 break-words">{app.gov_id_type}</span>
                       </div>
-                      <div className="flex justify-between items-center gap-2">
-                        <span className="text-[#6E5D50]">ID Verification Last 4</span>
-                        <span className="font-mono font-bold text-[#3B3028] bg-white border border-[#D9C5A3] px-2.5 py-0.5 rounded-md">
+                      <div className="flex justify-between items-center gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">ID Verification Last 4</span>
+                        <span className="font-mono font-bold text-[#3B3028] bg-white border border-[#D9C5A3] px-2.5 py-0.5 rounded-md shrink-0">
                           •••• {app.gov_id_last4}
                         </span>
                       </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-[#6E5D50]">District &amp; State</span>
-                        <span className="font-bold text-[#3B3028] text-right">{app.district_state_pin}</span>
+                      <div className="flex justify-between gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">District &amp; State</span>
+                        <span className="font-bold text-[#3B3028] text-right min-w-0 break-words">{app.district_state_pin}</span>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-[#6E5D50] block mb-1">Permanent Residential Address:</span>
-                        <p className="bg-white p-2.5 rounded-lg border border-[#D9C5A3] text-[#3B3028] leading-relaxed text-xs">
+                        <p className="bg-white p-2.5 rounded-lg border border-[#D9C5A3] text-[#3B3028] leading-relaxed text-xs min-w-0 break-words">
                           {app.address_full}
                         </p>
                       </div>
@@ -374,25 +374,25 @@ export default function ApplicationReviewDrawer({
 
                   <div className="bg-[#FAF6EE] rounded-xl p-4 border border-[#D9C5A3] text-xs space-y-3">
                     <div className="flex items-center gap-2 font-bold text-[#3B3028] text-xs uppercase tracking-wider pb-2 border-b border-[#D9C5A3]">
-                      <GraduationCap className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                      <GraduationCap className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                       <span>Academic &amp; Trade Profile</span>
                     </div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="min-w-0">
                         <span className="text-[#6E5D50] block text-[11px]">Highest Qualification</span>
-                        <span className="font-bold text-[#3B3028]">{app.highest_qual}</span>
+                        <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.highest_qual}</span>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-[#6E5D50] block text-[11px]">Current Occupation</span>
-                        <span className="font-bold text-[#3B3028]">{app.occupation}</span>
+                        <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.occupation}</span>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-[#6E5D50] block text-[11px]">Training Mode</span>
-                        <span className="font-bold text-[#3B3028]">{app.training_mode}</span>
+                        <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.training_mode}</span>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-[#6E5D50] block text-[11px]">Preferred Centre</span>
-                        <span className="font-bold text-[#3B3028]">{app.preferred_centre || "District Training Center"}</span>
+                        <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.preferred_centre || "District Training Center"}</span>
                       </div>
                     </div>
                   </div>
@@ -401,36 +401,36 @@ export default function ApplicationReviewDrawer({
 
               {/* Tab 2: DBT Stipend Banking */}
               {activeTab === "banking" && (
-                <div className="bg-[#FAF6EE] rounded-xl p-5 sm:p-6 border border-[#D9C5A3] space-y-4 text-xs">
+                <div className="bg-[#FAF6EE] rounded-xl p-4 sm:p-6 border border-[#D9C5A3] space-y-4 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D9C5A3]">
                     <div className="flex items-center gap-2 font-bold text-[#3B3028] text-sm">
-                      <CreditCard className="w-5 h-5 text-[#8B5E3C]" aria-hidden="true" />
+                      <CreditCard className="w-5 h-5 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                       <span>DBT Stipend Disbursement Account</span>
                     </div>
                     <Badge variant="success">Direct Benefit Transfer Eligible</Badge>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+                    <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                       <span className="text-[#6E5D50] text-[11px] block">Bank Account Holder</span>
-                      <span className="font-bold text-[#3B3028] text-sm">{app.bank_holder_name || app.full_name}</span>
+                      <span className="font-bold text-[#3B3028] text-sm block min-w-0 break-words">{app.bank_holder_name || app.full_name}</span>
                     </div>
 
-                    <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+                    <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                       <span className="text-[#6E5D50] text-[11px] block">Bank Name &amp; Branch</span>
-                      <span className="font-bold text-[#3B3028] text-sm">{app.bank_name_branch || "Not specified"}</span>
+                      <span className="font-bold text-[#3B3028] text-sm block min-w-0 break-words">{app.bank_name_branch || "Not specified"}</span>
                     </div>
 
-                    <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+                    <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                       <span className="text-[#6E5D50] text-[11px] block">Bank Account Number</span>
-                      <span className="font-mono font-bold text-[#3B3028] text-sm">
+                      <span className="font-mono font-bold text-[#3B3028] text-sm block min-w-0 break-words">
                         {app.account_number ? `•••• •••• ${app.account_number.slice(-4)}` : "Verified On File"}
                       </span>
                     </div>
 
-                    <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+                    <div className="bg-white p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                       <span className="text-[#6E5D50] text-[11px] block">Bank IFSC Code</span>
-                      <span className="font-mono font-bold text-[#8B5E3C] text-sm">{app.ifsc_code || "—"}</span>
+                      <span className="font-mono font-bold text-[#8B5E3C] text-sm block min-w-0 break-words">{app.ifsc_code || "—"}</span>
                     </div>
                   </div>
 
@@ -457,7 +457,7 @@ export default function ApplicationReviewDrawer({
                       return (
                         <div
                           key={doc.key}
-                          className="bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl p-3.5 flex items-center justify-between gap-2"
+                          className="bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl p-3.5 flex items-center justify-between gap-2 min-w-0"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <span className="text-2xl shrink-0" aria-hidden="true">
@@ -475,13 +475,14 @@ export default function ApplicationReviewDrawer({
                             <Button
                               variant="outline"
                               size="sm"
+                              className="shrink-0"
                               onClick={() => openDocumentPreview(doc.label, docUrl)}
                             >
                               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>View</span>
                             </Button>
                           ) : (
-                            <Badge variant="neutral">Missing</Badge>
+                            <Badge variant="neutral" className="shrink-0">Missing</Badge>
                           )}
                         </div>
                       );
@@ -508,7 +509,7 @@ export default function ApplicationReviewDrawer({
 
         {/* Footer Moderation Actions */}
         {app && (
-          <div className="px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="px-4 sm:px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] flex flex-wrap items-center justify-between gap-3 shrink-0">
             <Button variant="ghost" size="sm" onClick={onClose}>
               Close Dossier
             </Button>

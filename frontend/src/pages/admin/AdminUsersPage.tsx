@@ -75,7 +75,7 @@ export default function AdminUsersPage() {
   const [filterMobile, setFilterMobile] = useState("");
   const [filterEmail, setFilterEmail] = useState("");
   const [filterRole, setFilterRole] = useState("STAFF");
-  const [showHeaderFilters, setShowHeaderFilters] = useState(true);
+  const [showHeaderFilters, setShowHeaderFilters] = useState(false);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [addForm, setAddForm] = useState({
@@ -284,33 +284,14 @@ export default function AdminUsersPage() {
               <span>Add Admin User</span>
             </Button>
 
-            <SearchInput
-              value={searchMobile}
-              onChange={setSearchMobile}
-              label="Search users by mobile number"
-              placeholder="Search Mobile..."
-              icon={<Phone className="w-3.5 h-3.5" />}
-              className="w-full sm:w-44"
-              inputClassName="bg-white text-xs py-2"
-            />
-
-            <SearchInput
-              value={searchUserId}
-              onChange={setSearchUserId}
-              label="Search users by User ID"
-              placeholder="Search User ID..."
-              icon={<Fingerprint className="w-3.5 h-3.5" />}
-              className="w-full sm:w-44"
-              inputClassName="bg-white text-xs py-2 font-mono"
-            />
-
             <Button
               variant={showHeaderFilters ? "ghost" : "outline"}
               size="sm"
+              aria-expanded={showHeaderFilters}
               onClick={() => setShowHeaderFilters((v) => !v)}
             >
               <Filter className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
-              <span>{showHeaderFilters ? "Hide Filters" : "Show Filters"}</span>
+              <span>{showHeaderFilters ? "Hide Filters" : "Filters"}</span>
             </Button>
 
             {hasActiveFilters && (
@@ -324,22 +305,22 @@ export default function AdminUsersPage() {
       />
 
       {/* Security Authority Banner */}
-      <div className="p-4 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs text-[#3B3028]">
-        <div className="flex items-start sm:items-center gap-3">
+      <div className="p-4 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs text-[#3B3028] min-w-0">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
           <Shield className="w-4 h-4 text-[#8B5E3C] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-          <span>
+          <span className="min-w-0 break-words">
             <strong>Super Admin Authority:</strong> Only Super Administrators can provision administrative accounts. Applicants register independently through the public portal.
           </span>
         </div>
-        <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
-          <label htmlFor={roleSelectId} className="text-[11px] font-bold text-[#6E5D50] uppercase tracking-wider">
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto min-w-0 max-w-full">
+          <label htmlFor={roleSelectId} className="text-[11px] font-bold text-[#6E5D50] uppercase tracking-wider shrink-0">
             Role View:
           </label>
           <select
             id={roleSelectId}
             value={filterRole}
             onChange={(e) => setFilterRole(e.target.value)}
-            className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-[#D9C5A3] bg-white text-[#3B3028] focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/30 cursor-pointer"
+            className="max-w-full min-w-0 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-[#D9C5A3] bg-white text-[#3B3028] focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/30 cursor-pointer"
           >
             <option value="STAFF">Administrative Staff (Default)</option>
             <option value="SUPER_ADMIN">Super Admins Only</option>
@@ -360,110 +341,274 @@ export default function AdminUsersPage() {
       )}
 
       {/* Table Card */}
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-[#FAF6EE] text-[#6E5D50] text-xs font-bold uppercase tracking-wider border-b border-[#D9C5A3]">
-              <tr>
-                <th className="px-5 py-3.5">User ID</th>
-                <th className="px-5 py-3.5">Full Name / Identity</th>
-                <th className="px-5 py-3.5">Mobile Number</th>
-                <th className="px-5 py-3.5">Email Address</th>
-                <th className="px-5 py-3.5">Current Role</th>
-                <th className="px-5 py-3.5">Registered On</th>
-                <th className="px-5 py-3.5 text-right">Administrative Actions</th>
-              </tr>
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden min-w-0">
+        {/* Card Search Toolbar */}
+        <div className="p-4 sm:p-5 border-b border-[#E9DEC8] bg-[#FAF6EE]/50">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <SearchInput
+              value={searchMobile}
+              onChange={setSearchMobile}
+              label="Search users by mobile number"
+              placeholder="Search Mobile..."
+              icon={<Phone className="w-3.5 h-3.5" />}
+              className="w-full min-w-0"
+              inputClassName="bg-white text-xs py-2"
+            />
 
-              {showHeaderFilters && (
-                <tr className="bg-[#FAF6EE] border-t border-[#D9C5A3] font-normal normal-case">
-                  <th className="px-5 py-2">
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-2 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
-                      <input
-                        type="text"
-                        aria-label="Filter by User ID"
-                        value={filterUserId}
-                        onChange={(e) => setFilterUserId(e.target.value)}
-                        placeholder="Filter ID..."
-                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-mono font-normal"
-                      />
-                    </div>
-                  </th>
+            <SearchInput
+              value={searchUserId}
+              onChange={setSearchUserId}
+              label="Search users by User ID"
+              placeholder="Search User ID..."
+              icon={<Fingerprint className="w-3.5 h-3.5" />}
+              className="w-full min-w-0"
+              inputClassName="bg-white text-xs py-2 font-mono"
+            />
+          </div>
+        </div>
 
-                  <th className="px-5 py-2">
-                    <div className="relative">
-                      <User className="absolute left-2.5 top-2 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
-                      <input
-                        type="text"
-                        aria-label="Filter by full name"
-                        value={filterName}
-                        onChange={(e) => setFilterName(e.target.value)}
-                        placeholder="Filter Name..."
-                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-normal"
-                      />
-                    </div>
-                  </th>
-
-                  <th className="px-5 py-2">
-                    <div className="relative">
-                      <Phone className="absolute left-2.5 top-2 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
-                      <input
-                        type="text"
-                        aria-label="Filter by mobile"
-                        value={filterMobile}
-                        onChange={(e) => setFilterMobile(e.target.value)}
-                        placeholder="Filter Mobile..."
-                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-mono font-normal"
-                      />
-                    </div>
-                  </th>
-
-                  <th className="px-5 py-2">
-                    <div className="relative">
-                      <Mail className="absolute left-2.5 top-2 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
-                      <input
-                        type="text"
-                        aria-label="Filter by email"
-                        value={filterEmail}
-                        onChange={(e) => setFilterEmail(e.target.value)}
-                        placeholder="Filter Email..."
-                        className="w-full pl-7 pr-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-normal"
-                      />
-                    </div>
-                  </th>
-
-                  <th className="px-5 py-2">
-                    <select
-                      value={filterRole}
-                      onChange={(e) => setFilterRole(e.target.value)}
-                      aria-label="Filter role column"
-                      className="w-full px-2 py-1 text-xs border border-[#D9C5A3] rounded-md bg-white text-[#3B3028] font-semibold focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 cursor-pointer"
-                    >
-                      <option value="STAFF">Staff (Default)</option>
-                      <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-                      <option value="REVIEWER_ADMIN">REVIEWER_ADMIN</option>
-                      <option value="ALL">All Roles</option>
-                      <option value="APPLICANT">APPLICANT</option>
-                    </select>
-                  </th>
-
-                  <th className="px-5 py-2">
-                    <span className="text-[11px] text-[#8D7B6D] font-medium">All Dates</span>
-                  </th>
-
-                  <th className="px-5 py-2 text-right">
-                    {hasActiveFilters && (
-                      <button
-                        type="button"
-                        onClick={handleResetFilters}
-                        className="text-[11px] font-bold text-[#A9442A] hover:text-[#7A3526] transition cursor-pointer"
-                      >
-                        Clear Filters
-                      </button>
-                    )}
-                  </th>
-                </tr>
+        {/* Collapsible Column Filters Panel (All Viewports) */}
+        {showHeaderFilters && (
+          <div className="p-4 sm:p-5 border-b border-[#D9C5A3] bg-[#FAF6EE] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#6E5D50] flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+                <span>Column Filters</span>
+              </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="text-[11px] font-bold text-[#A9442A] hover:text-[#7A3526] transition cursor-pointer"
+                >
+                  Clear Filters
+                </button>
               )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3">
+              <div className="relative min-w-0">
+                <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label="Filter by User ID"
+                  value={filterUserId}
+                  onChange={(e) => setFilterUserId(e.target.value)}
+                  placeholder="Filter ID..."
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D9C5A3] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-mono"
+                />
+              </div>
+
+              <div className="relative min-w-0">
+                <User className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label="Filter by full name"
+                  value={filterName}
+                  onChange={(e) => setFilterName(e.target.value)}
+                  placeholder="Filter Name..."
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D9C5A3] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30"
+                />
+              </div>
+
+              <div className="relative min-w-0">
+                <Phone className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label="Filter by mobile"
+                  value={filterMobile}
+                  onChange={(e) => setFilterMobile(e.target.value)}
+                  placeholder="Filter Mobile..."
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D9C5A3] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 font-mono"
+                />
+              </div>
+
+              <div className="relative min-w-0">
+                <Mail className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label="Filter by email"
+                  value={filterEmail}
+                  onChange={(e) => setFilterEmail(e.target.value)}
+                  placeholder="Filter Email..."
+                  className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D9C5A3] rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30"
+                />
+              </div>
+
+              <div className="min-w-0">
+                <select
+                  value={filterRole}
+                  onChange={(e) => setFilterRole(e.target.value)}
+                  aria-label="Filter role column"
+                  className="w-full min-w-0 max-w-full px-2.5 py-1.5 text-xs border border-[#D9C5A3] rounded-lg bg-white text-[#3B3028] font-semibold focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30 cursor-pointer"
+                >
+                  <option value="STAFF">Staff (Default)</option>
+                  <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                  <option value="REVIEWER_ADMIN">REVIEWER_ADMIN</option>
+                  <option value="ALL">All Roles</option>
+                  <option value="APPLICANT">APPLICANT</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile/Tablet Card View (< xl) */}
+        <div className="2xl:hidden divide-y divide-[#E9DEC8]">
+          {isLoading ? (
+            <div className="p-4 space-y-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="h-32 rounded-xl bg-[#FAF6EE] border border-[#D9C5A3] animate-pulse" />
+              ))}
+            </div>
+          ) : error ? (
+            <div className="p-4">
+              <ErrorState title="Could not load system users" description={error} onRetry={() => refetch()} />
+            </div>
+          ) : !data || data.data.length === 0 ? (
+            <div className="p-4">
+              <EmptyState
+                title="No users found matching criteria"
+                description="Try adjusting column filters or clicking Reset Filters."
+                actionLabel={hasActiveFilters ? "Reset Filters" : undefined}
+                onAction={hasActiveFilters ? handleResetFilters : undefined}
+              />
+            </div>
+          ) : (
+            data.data.map((user) => {
+              const isSuper = user.role === "SUPER_ADMIN";
+              const isReviewer = user.role === "REVIEWER_ADMIN";
+              const isApplicant = user.role === "APPLICANT";
+              const fullName = user.full_name?.trim();
+
+              return (
+                <div key={user.id} className="p-4 space-y-3 min-w-0">
+                  <div className="flex items-start justify-between gap-3 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 border ${
+                          isSuper
+                            ? "bg-[#EFE6D5] text-[#5E3D26] border-[#BFA67B]"
+                            : isReviewer
+                            ? "bg-[#F3EAE2] text-[#734C30] border-[#D9C5A3]"
+                            : "bg-[#FAF6EE] text-[#6E5D50] border-[#D9C5A3]"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {getInitials(fullName)}
+                      </div>
+                      <div className="min-w-0">
+                        {fullName ? (
+                          <span className="font-bold text-[#3B3028] block leading-tight text-sm break-words">
+                            {fullName}
+                          </span>
+                        ) : (
+                          <span className="text-[#8D7B6D] italic text-xs block leading-tight">
+                            — (No name recorded)
+                          </span>
+                        )}
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <span className="font-mono text-[11px] text-[#6E5D50]" title={user.id}>
+                            ID: {user.id.slice(0, 8)}...
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Copy full User ID ${user.id}`}
+                            onClick={() => handleCopyId(user.id)}
+                            className="text-[#8D7B6D] hover:text-[#3B3028] transition p-0.5 rounded hover:bg-[#EDE3D2] cursor-pointer"
+                            title="Copy full User ID"
+                          >
+                            {copiedId === user.id ? (
+                              <Check className="w-3 h-3 text-[#5C6B45]" aria-hidden="true" />
+                            ) : (
+                              <Copy className="w-3 h-3" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
+                      <Badge variant={isSuper ? "warning" : isReviewer ? "primary" : "neutral"}>
+                        {isSuper ? (
+                          <Shield className="w-3 h-3" aria-hidden="true" />
+                        ) : isReviewer ? (
+                          <UserCheck className="w-3 h-3" aria-hidden="true" />
+                        ) : null}
+                        <span>{user.role}</span>
+                      </Badge>
+                      {user.is_disabled && (
+                        <Badge variant="danger">
+                          <ShieldAlert className="w-2.5 h-2.5" aria-hidden="true" /> Disabled
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs bg-[#FAF6EE] border border-[#E9DEC8] rounded-xl p-3">
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase font-bold text-[#6E5D50] block">Mobile</span>
+                      <span className="font-mono font-bold text-[#3B3028] break-words">{user.mobile_number}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase font-bold text-[#6E5D50] block">Registered On</span>
+                      <span className="text-[#6E5D50]">{formatDate(user.created_at)}</span>
+                    </div>
+                    <div className="col-span-2 min-w-0">
+                      <span className="text-[10px] uppercase font-bold text-[#6E5D50] block">Email</span>
+                      <span className="text-[#6E5D50] break-all block">
+                        {user.email || <span className="text-[#8D7B6D] italic">—</span>}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    {isSuper ? (
+                      <Badge variant="warning">
+                        <Lock className="w-3 h-3" aria-hidden="true" /> Fixed Root Authority
+                      </Badge>
+                    ) : isReviewer ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedUserForManagement(user)}
+                        title="Open Super Admin User Management Console"
+                      >
+                        <Sliders className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+                        <span>Manage Admin</span>
+                      </Button>
+                    ) : isApplicant ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={actionInProgressId === user.id}
+                        onClick={() => setPromoteCandidate(user)}
+                        title="Promote Candidate to Reviewer Admin"
+                      >
+                        <UserPlus className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+                        <span>Promote to Admin</span>
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table View (>= xl) */}
+        <div className="hidden 2xl:block min-w-0 overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead className="bg-[#FAF6EE] text-[#6E5D50] text-[11px] font-bold uppercase tracking-wider border-b border-[#D9C5A3]">
+              <tr>
+                <th className="px-2.5 xl:px-3 py-3 whitespace-normal">User ID</th>
+                <th className="px-2.5 xl:px-3 py-3 whitespace-normal">Full Name / Identity</th>
+                <th className="px-2.5 xl:px-3 py-3 whitespace-normal">Mobile Number</th>
+                <th className="px-2.5 xl:px-3 py-3 whitespace-normal">Email Address</th>
+                <th className="px-2.5 xl:px-3 py-3 whitespace-normal">Current Role</th>
+                <th className="px-2.5 xl:px-3 py-3 whitespace-normal">Registered On</th>
+                <th className="px-2.5 xl:px-3 py-3 text-right whitespace-normal">Administrative Actions</th>
+              </tr>
             </thead>
 
             <tbody className="divide-y divide-[#E9DEC8]">
@@ -495,8 +640,8 @@ export default function AdminUsersPage() {
 
                   return (
                     <tr key={user.id} className="hover:bg-[#FAF6EE] transition-colors">
-                      <td className="px-5 py-4 font-mono text-xs whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
+                      <td className="px-2.5 xl:px-3 py-3.5 font-mono text-xs whitespace-nowrap">
+                        <div className="flex items-center gap-1">
                           <span className="text-[#6E5D50] font-medium" title={user.id}>
                             {user.id.slice(0, 8)}...
                           </span>
@@ -516,8 +661,8 @@ export default function AdminUsersPage() {
                         </div>
                       </td>
 
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2.5">
+                      <td className="px-2.5 xl:px-3 py-3.5 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           <div
                             className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 border ${
                               isSuper
@@ -530,28 +675,36 @@ export default function AdminUsersPage() {
                           >
                             {getInitials(fullName)}
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             {fullName ? (
-                              <span className="font-bold text-[#3B3028] block leading-tight">{fullName}</span>
+                              <span
+                                className="font-bold text-[#3B3028] block leading-tight truncate max-w-[115px] 2xl:max-w-[160px]"
+                                title={fullName}
+                              >
+                                {fullName}
+                              </span>
                             ) : (
-                              <span className="text-[#8D7B6D] italic text-xs block leading-tight">
-                                — (No name recorded)
+                              <span className="text-[#8D7B6D] italic text-[11px] block leading-tight">
+                                — (No name)
                               </span>
                             )}
                           </div>
                         </div>
                       </td>
 
-                      <td className="px-5 py-4 font-mono font-bold text-[#3B3028] whitespace-nowrap">
+                      <td className="px-2.5 xl:px-3 py-3.5 font-mono font-bold text-[#3B3028] whitespace-nowrap">
                         {user.mobile_number}
                       </td>
 
-                      <td className="px-5 py-4 text-[#6E5D50] text-xs">
+                      <td
+                        className="px-2.5 xl:px-3 py-3.5 text-[#6E5D50] text-xs max-w-[130px] 2xl:max-w-[160px] truncate"
+                        title={user.email || undefined}
+                      >
                         {user.email || <span className="text-[#8D7B6D] italic">—</span>}
                       </td>
 
-                      <td className="px-5 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 flex-wrap">
+                      <td className="px-2.5 xl:px-3 py-3.5 whitespace-nowrap">
+                        <div className="flex items-center gap-1 flex-wrap">
                           <Badge variant={isSuper ? "warning" : isReviewer ? "primary" : "neutral"}>
                             {isSuper ? (
                               <Shield className="w-3 h-3" aria-hidden="true" />
@@ -568,11 +721,11 @@ export default function AdminUsersPage() {
                         </div>
                       </td>
 
-                      <td className="px-5 py-4 text-[#6E5D50] text-xs whitespace-nowrap">
+                      <td className="px-2.5 xl:px-3 py-3.5 text-[#6E5D50] text-xs whitespace-nowrap tabular-nums">
                         {formatDate(user.created_at)}
                       </td>
 
-                      <td className="px-5 py-4 text-right whitespace-nowrap">
+                      <td className="px-2.5 xl:px-3 py-3.5 text-right whitespace-nowrap">
                         {isSuper ? (
                           <Badge variant="warning">
                             <Lock className="w-3 h-3" aria-hidden="true" /> Fixed Root Authority
@@ -583,6 +736,7 @@ export default function AdminUsersPage() {
                             size="sm"
                             onClick={() => setSelectedUserForManagement(user)}
                             title="Open Super Admin User Management Console"
+                            className="px-2.5"
                           >
                             <Sliders className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
                             <span>Manage Admin</span>
@@ -594,6 +748,7 @@ export default function AdminUsersPage() {
                             disabled={actionInProgressId === user.id}
                             onClick={() => setPromoteCandidate(user)}
                             title="Promote Candidate to Reviewer Admin"
+                            className="px-2.5"
                           >
                             <UserPlus className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
                             <span>Promote to Admin</span>
@@ -610,7 +765,7 @@ export default function AdminUsersPage() {
 
         {/* Pagination & Summary Bar */}
         {data && data.total > 0 && (
-          <div className="px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#6E5D50] font-medium">
+          <div className="px-4 sm:px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#6E5D50] font-medium">
             <span>
               Showing <strong className="text-[#3B3028]">{Math.min(data.total, (page - 1) * pageSize + 1)}</strong> to{" "}
               <strong className="text-[#3B3028]">{Math.min(data.total, page * pageSize)}</strong> of{" "}
@@ -655,7 +810,7 @@ export default function AdminUsersPage() {
         eyebrow="Super Admin Authorization Console"
         title="Add Administrator Account"
         headerIcon={<UserPlus className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-        bodyClassName="p-6"
+        bodyClassName="p-4 sm:p-6"
       >
         <form onSubmit={handleCreateAdmin} className="space-y-4">
           {addFormError && <Alert variant="error">{addFormError}</Alert>}
@@ -744,7 +899,7 @@ export default function AdminUsersPage() {
         eyebrow="Role Escalation"
         title="Promote to Reviewer Admin"
         headerIcon={<Shield className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-        bodyClassName="p-6 space-y-4"
+        bodyClassName="p-4 sm:p-6 space-y-4"
         footer={
           <div className="flex items-center justify-end gap-2.5">
             <Button variant="ghost" size="sm" onClick={() => setPromoteCandidate(null)}>

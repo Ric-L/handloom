@@ -69,8 +69,8 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#2A211B] text-[#F5EFE3] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+    <div className="min-h-screen bg-[#2A211B] text-[#F5EFE3] flex flex-col justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center min-w-0">
         <div className="flex justify-center">
           <div className="bg-[#FAF6EE] px-4 py-2.5 rounded-2xl flex items-center justify-center shadow-xl border border-[#D9C5A3]">
             <img
@@ -94,11 +94,11 @@ export default function AdminLoginPage() {
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[#FAF6EE] text-[#3B3028] py-8 px-6 shadow-2xl rounded-2xl border border-[#D9C5A3] sm:px-10 space-y-5">
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md min-w-0">
+        <div className="bg-[#FAF6EE] text-[#3B3028] py-6 px-5 sm:py-8 sm:px-10 shadow-2xl rounded-2xl border border-[#D9C5A3] space-y-5">
           {isSessionExpired && (
             <Alert variant="warning" title="Security Logout">
-              Administrator session automatically expired after 3 minutes of inactivity in compliance with portal security guidelines. Please sign in again.
+              Administrator session automatically expired after 10 minutes of inactivity in compliance with portal security guidelines. Please sign in again.
             </Alert>
           )}
 
@@ -188,18 +188,18 @@ export default function AdminLoginPage() {
               <button
                 type="button"
                 onClick={() => handleFillDemo("9999999999", "Admin@12345")}
-                className="bg-white hover:bg-[#EDE3D2] border border-[#D9C5A3] rounded-lg p-2.5 text-left transition cursor-pointer"
+                className="bg-white hover:bg-[#EDE3D2] border border-[#D9C5A3] rounded-lg p-2.5 text-left transition cursor-pointer min-w-0"
               >
-                <div className="font-semibold text-[#8B5E3C]">Super Admin</div>
-                <div className="font-mono text-[11px] text-[#6E5D50]">9999999999</div>
+                <div className="font-semibold text-[#8B5E3C] break-words">Super Admin</div>
+                <div className="font-mono text-[11px] text-[#6E5D50] truncate">9999999999</div>
               </button>
               <button
                 type="button"
                 onClick={() => handleFillDemo("8888888888", "Reviewer@12345")}
-                className="bg-white hover:bg-[#EDE3D2] border border-[#D9C5A3] rounded-lg p-2.5 text-left transition cursor-pointer"
+                className="bg-white hover:bg-[#EDE3D2] border border-[#D9C5A3] rounded-lg p-2.5 text-left transition cursor-pointer min-w-0"
               >
-                <div className="font-semibold text-[#5C6B45]">Reviewer Admin</div>
-                <div className="font-mono text-[11px] text-[#6E5D50]">8888888888</div>
+                <div className="font-semibold text-[#5C6B45] break-words">Reviewer Admin</div>
+                <div className="font-mono text-[11px] text-[#6E5D50] truncate">8888888888</div>
               </button>
             </div>
           </div>

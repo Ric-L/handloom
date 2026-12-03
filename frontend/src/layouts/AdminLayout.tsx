@@ -77,15 +77,17 @@ export default function AdminLayout() {
         <div
           aria-hidden="true"
           onClick={() => setIsMobileMenuOpen(false)}
-          className="fixed inset-0 z-40 bg-[#2A211B]/70 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-[#2A211B]/70 backdrop-blur-sm lg:hidden"
         />
       )}
 
       {/* 1. Affixed Full-Height Left Sidebar */}
       <aside
         aria-label="Administrator navigation sidebar"
-        className={`fixed inset-y-0 left-0 z-50 md:z-40 w-64 bg-[#3B3028] text-[#D9C5A3] border-r border-[#2A211B] flex flex-col justify-between transition-transform duration-200 ease-in-out md:translate-x-0 ${
-          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-50 lg:z-40 w-64 bg-[#3B3028] text-[#D9C5A3] border-r border-[#2A211B] flex flex-col justify-between transition-transform duration-200 ease-in-out lg:translate-x-0 ${
+          isMobileMenuOpen
+            ? "translate-x-0 pointer-events-auto visible"
+            : "-translate-x-full pointer-events-none invisible lg:pointer-events-auto lg:visible"
         }`}
       >
         <div className="flex flex-col flex-1 min-h-0">
@@ -118,7 +120,7 @@ export default function AdminLayout() {
               type="button"
               onClick={() => setIsMobileMenuOpen(false)}
               aria-label="Close navigation sidebar"
-              className="md:hidden p-1.5 text-[#D9C5A3] hover:text-[#F5EFE3] rounded-lg hover:bg-[#2A211B] cursor-pointer"
+              className="lg:hidden p-1.5 text-[#D9C5A3] hover:text-[#F5EFE3] rounded-lg hover:bg-[#2A211B] cursor-pointer"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -197,45 +199,46 @@ export default function AdminLayout() {
       </aside>
 
       {/* 2. Main Content Layout */}
-      <div className="md:pl-64 flex flex-col flex-1 min-w-0 min-h-screen">
+      <div className="lg:pl-64 flex flex-col flex-1 min-w-0 min-h-screen">
         {/* Top Security Bar */}
-        <div className="bg-[#2A211B] text-[#D9C5A3] text-[11px] px-4 sm:px-8 py-2 border-b border-[#3B3028] flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="flex items-center gap-1.5 font-bold tracking-wider uppercase text-[#D9C5A3]">
-              <span className="w-2 h-2 rounded-full bg-[#5C6B45] animate-pulse inline-block" aria-hidden="true" />
+        <div className="bg-[#2A211B] text-[#D9C5A3] text-[11px] px-4 sm:px-6 lg:px-8 py-2 border-b border-[#3B3028] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex items-center gap-1.5 font-bold tracking-wider uppercase text-[#D9C5A3] whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-[#5C6B45] animate-pulse inline-block shrink-0" aria-hidden="true" />
               MHHDC Admin Console
             </span>
-            <span className="text-[#6E5D50] hidden sm:inline">|</span>
-            <span className="text-[#D9C5A3]/80 hidden sm:inline">
+            <span className="text-[#6E5D50] hidden md:inline">|</span>
+            <span className="text-[#D9C5A3]/80 hidden md:inline truncate">
               Manipur Handloom &amp; Handicrafts Development Corporation Ltd.
             </span>
           </div>
 
-          <div className="flex items-center gap-4 text-[#D9C5A3]/90">
-            <span className="hidden sm:flex items-center gap-1 text-[11px] font-mono">
-              <Database className="w-3 h-3" aria-hidden="true" /> ACID Row-Level Locked Quota Guard
+          <div className="flex items-center gap-4 text-[#D9C5A3]/90 shrink-0">
+            <span className="hidden lg:flex items-center gap-1 text-[11px] font-mono whitespace-nowrap">
+              <Database className="w-3 h-3 shrink-0" aria-hidden="true" /> ACID Row-Level Locked Quota Guard
             </span>
-            <span className="text-[#6E5D50] hidden sm:inline">|</span>
+            <span className="text-[#6E5D50] hidden lg:inline">|</span>
             <Link
               to="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#D9C5A3] hover:text-[#F5EFE3] flex items-center gap-1 transition"
+              className="text-[#D9C5A3] hover:text-[#F5EFE3] flex items-center gap-1 transition whitespace-nowrap"
             >
-              <ExternalLink className="w-3 h-3" aria-hidden="true" /> Public Portal
+              <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" /> Public Portal
             </Link>
           </div>
         </div>
 
         {/* Executive Header */}
-        <header className="bg-[#FAF6EE] border-b border-[#D9C5A3] shadow-sm px-4 sm:px-8 py-3.5 sticky top-0 z-30 shrink-0">
+        <header className="bg-[#FAF6EE] border-b border-[#D9C5A3] shadow-sm px-4 sm:px-6 lg:px-8 py-3.5 sticky top-0 z-30 shrink-0">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen(true)}
                 aria-label="Open admin navigation menu"
-                className="md:hidden p-2 text-[#3B3028] rounded-lg border border-[#D9C5A3] bg-white hover:bg-[#EDE3D2] transition shrink-0 cursor-pointer"
+                aria-expanded={isMobileMenuOpen}
+                className="lg:hidden p-2 text-[#3B3028] rounded-lg border border-[#D9C5A3] bg-white hover:bg-[#EDE3D2] transition shrink-0 cursor-pointer"
               >
                 <Menu className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -273,12 +276,12 @@ export default function AdminLayout() {
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-auto px-4 sm:px-8 py-6 space-y-6 bg-[#F5EFE3]">
+        <main className="flex-1 min-w-0 overflow-x-clip px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 bg-[#F5EFE3]">
           <Outlet />
         </main>
 
         {/* Footer Compliance Strip */}
-        <footer className="bg-[#FAF6EE] border-t border-[#D9C5A3] py-4 px-6 text-center text-xs text-[#6E5D50] shrink-0">
+        <footer className="bg-[#FAF6EE] border-t border-[#D9C5A3] py-4 px-4 sm:px-6 lg:px-8 text-center text-xs text-[#6E5D50] shrink-0">
           <div className="flex flex-col sm:flex-row items-center justify-between text-[11px] gap-2">
             <span>
               Manipur Handloom &amp; Handicrafts Development Corporation Ltd. • Admissions &amp; Quota Guard

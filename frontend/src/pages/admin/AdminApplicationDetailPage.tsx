@@ -175,30 +175,30 @@ export default function AdminApplicationDetailPage() {
   const documentsList = buildAdminDocumentsList(app);
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6">
       {/* 1. Breadcrumbs & Back Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#D9C5A3]">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#6E5D50]">
-          <Link to="/admin" className="hover:text-[#8B5E3C] flex items-center gap-1 transition">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#6E5D50] min-w-0">
+          <Link to="/admin" className="hover:text-[#8B5E3C] flex items-center gap-1 transition shrink-0">
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Moderation Console</span>
           </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
-          <Link to="/admin/applications" className="hover:text-[#8B5E3C] transition">
+          <ChevronRight className="w-3.5 h-3.5 text-[#8D7B6D] shrink-0" aria-hidden="true" />
+          <Link to="/admin/applications" className="hover:text-[#8B5E3C] transition shrink-0">
             Applications Queue
           </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
-          <span className="text-[#3B3028] font-bold">{app.full_name}</span>
+          <ChevronRight className="w-3.5 h-3.5 text-[#8D7B6D] shrink-0" aria-hidden="true" />
+          <span className="text-[#3B3028] font-bold truncate max-w-[180px] sm:max-w-full">{app.full_name}</span>
         </nav>
 
-        <Button variant="outline" size="sm" onClick={() => navigate("/admin/applications")} className="self-start sm:self-auto">
+        <Button variant="outline" size="sm" onClick={() => navigate("/admin/applications")} className="self-start sm:self-auto shrink-0">
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Back to Queue</span>
         </Button>
       </div>
 
       {/* 2. Top Executive Command Card */}
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-7 shadow-sm space-y-6">
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] p-4 sm:p-6 shadow-sm space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E9DEC8]">
           {/* Candidate Primary Identity */}
           <div className="flex items-start sm:items-center gap-4 min-w-0">
@@ -209,11 +209,11 @@ export default function AdminApplicationDetailPage() {
               {app.full_name.slice(0, 2).toUpperCase()}
             </div>
             <div className="space-y-1.5 min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-serif text-2xl sm:text-3xl text-[#3B3028] tracking-tight leading-tight">
+              <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                <h1 className="font-serif text-2xl sm:text-3xl text-[#3B3028] tracking-tight leading-tight min-w-0 max-w-full break-words">
                   {app.full_name}
                 </h1>
-                <span className={`inline-block px-3 py-0.5 rounded-full text-xs ${statusBadgeColor(app.status)}`}>
+                <span className={`inline-block px-3 py-0.5 rounded-full text-xs shrink-0 ${statusBadgeColor(app.status)}`}>
                   {app.status === "PENDING"
                     ? "Pending Verification"
                     : app.status === "APPROVED"
@@ -222,15 +222,15 @@ export default function AdminApplicationDetailPage() {
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-xs text-[#6E5D50] font-medium">
-                <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold bg-[#FAF6EE] text-[#3B3028] px-2.5 py-1 rounded-lg border border-[#D9C5A3]">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-[#6E5D50] font-medium min-w-0">
+                <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold bg-[#FAF6EE] text-[#3B3028] px-2.5 py-1 rounded-lg border border-[#D9C5A3] min-w-0 max-w-full break-all">
                   <span>Reg No: {app.registration_no}</span>
                   <button
                     type="button"
                     onClick={() => handleCopy(app.registration_no)}
                     aria-label="Copy registration number"
                     title="Copy Registration Number"
-                    className="text-[#8D7B6D] hover:text-[#3B3028] p-0.5 rounded transition cursor-pointer"
+                    className="text-[#8D7B6D] hover:text-[#3B3028] p-0.5 rounded transition cursor-pointer shrink-0"
                   >
                     {copiedRegNo ? (
                       <Check className="w-3.5 h-3.5 text-[#5C6B45]" aria-hidden="true" />
@@ -240,9 +240,9 @@ export default function AdminApplicationDetailPage() {
                   </button>
                 </div>
 
-                <span aria-hidden="true">•</span>
+                <span aria-hidden="true" className="hidden sm:inline">•</span>
                 <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-[#8D7B6D]" aria-hidden="true" />
+                  <Clock className="w-3.5 h-3.5 text-[#8D7B6D] shrink-0" aria-hidden="true" />
                   Submitted: {formatDate(app.submitted_at)}
                 </span>
               </div>
@@ -250,7 +250,7 @@ export default function AdminApplicationDetailPage() {
           </div>
 
           {/* Header Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0 max-w-full lg:shrink-0">
             {app.status === "PENDING" ? (
               <>
                 <Button
@@ -313,18 +313,18 @@ export default function AdminApplicationDetailPage() {
               : "bg-[#FAF6EE] border-[#D9C5A3] text-[#3B3028]"
           }`}
         >
-          <div className="flex items-center gap-3">
-            <div>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="min-w-0">
               <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6E5D50]">
                 Applied Craft Trade Category
               </div>
-              <div className="font-serif font-bold text-[#3B3028] text-base leading-snug">
+              <div className="font-serif font-bold text-[#3B3028] text-base leading-snug min-w-0 break-words">
                 {app.category_title}
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-xs font-bold">
+          <div className="flex flex-wrap items-center gap-4 text-xs font-bold min-w-0">
             <div>
               <span className="text-[#6E5D50] font-medium block text-[11px]">Category Approval Intake:</span>
               <span className="text-[#3B3028] font-mono text-sm">
@@ -352,7 +352,7 @@ export default function AdminApplicationDetailPage() {
         {/* Rejection Remarks Note */}
         {app.status === "REJECTED" && (
           <Alert variant="error" title="Official Administrative Rejection Reason (Audit Logged)">
-            <p className="font-mono text-xs bg-white p-3 rounded-lg border border-[#C97B65]/40 text-[#632919] mt-1 font-semibold">
+            <p className="font-mono text-xs bg-white p-3 rounded-lg border border-[#C97B65]/40 text-[#632919] mt-1 font-semibold break-words">
               {app.rejection_reason}
             </p>
           </Alert>
@@ -362,43 +362,43 @@ export default function AdminApplicationDetailPage() {
       {/* 3. Main 2-Column Verification Dossier */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Candidate Dossier & Banking (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 min-w-0 space-y-6">
           {/* Section 1: Personal Dossier */}
-          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-4 sm:p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2 font-bold text-[#3B3028] text-sm pb-3 border-b border-[#E9DEC8]">
-              <User className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+              <User className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
               <span>1. Candidate Personal Profile</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-0.5">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-0.5 min-w-0">
                 <span className="text-[#6E5D50] font-medium block text-[11px]">Full Name</span>
-                <span className="font-bold text-[#3B3028] text-sm">{app.full_name}</span>
+                <span className="font-bold text-[#3B3028] text-sm block min-w-0 break-words">{app.full_name}</span>
               </div>
 
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-0.5">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-0.5 min-w-0">
                 <span className="text-[#6E5D50] font-medium block text-[11px]">Father / Guardian</span>
-                <span className="font-bold text-[#3B3028] text-sm">{app.guardian_name}</span>
+                <span className="font-bold text-[#3B3028] text-sm block min-w-0 break-words">{app.guardian_name}</span>
               </div>
 
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-0.5">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-0.5 min-w-0">
                 <span className="text-[#6E5D50] font-medium block text-[11px]">Date of Birth</span>
-                <span className="font-bold text-[#3B3028] font-mono text-xs">{app.dob}</span>
+                <span className="font-bold text-[#3B3028] font-mono text-xs block min-w-0 break-words">{app.dob}</span>
               </div>
 
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-0.5">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-0.5 min-w-0">
                 <span className="text-[#6E5D50] font-medium block text-[11px]">Gender &amp; Social Category</span>
-                <div className="font-bold text-[#3B3028] flex items-center gap-1.5 mt-0.5">
-                  <span>{app.gender}</span>
+                <div className="font-bold text-[#3B3028] flex flex-wrap items-center gap-1.5 mt-0.5 min-w-0">
+                  <span className="break-words">{app.gender}</span>
                   <Badge variant="primary">{app.social_category}</Badge>
                 </div>
               </div>
             </div>
 
             {app.alt_mobile && (
-              <div className="flex items-center gap-2 text-xs text-[#6E5D50] bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3]">
-                <Phone className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
-                <span>
+              <div className="flex items-center gap-2 text-xs text-[#6E5D50] bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3] min-w-0">
+                <Phone className="w-3.5 h-3.5 text-[#8B5E3C] shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">
                   Alternate Contact Mobile: <strong className="font-mono text-[#3B3028]">{app.alt_mobile}</strong>
                 </span>
               </div>
@@ -406,19 +406,19 @@ export default function AdminApplicationDetailPage() {
           </div>
 
           {/* Section 2: Government ID & Address */}
-          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-4 sm:p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2 font-bold text-[#3B3028] text-sm pb-3 border-b border-[#E9DEC8]">
-              <Shield className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+              <Shield className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
               <span>2. Government Identity &amp; Residential Verification</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                 <span className="text-[#6E5D50] font-medium block text-[11px]">Document Type</span>
-                <span className="font-bold text-[#3B3028]">{app.gov_id_type}</span>
+                <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.gov_id_type}</span>
               </div>
 
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                 <span className="text-[#6E5D50] font-medium block text-[11px]">Verified Digits</span>
                 <span className="font-mono font-bold text-[#3B3028] bg-white border border-[#D9C5A3] px-2 py-0.5 rounded-md inline-block">
                   •••• {app.gov_id_last4}
@@ -426,89 +426,89 @@ export default function AdminApplicationDetailPage() {
               </div>
             </div>
 
-            <div className="bg-[#FAF6EE] p-4 rounded-xl border border-[#D9C5A3] text-xs space-y-2">
+            <div className="bg-[#FAF6EE] p-4 rounded-xl border border-[#D9C5A3] text-xs space-y-2 min-w-0">
               <div className="flex items-center gap-1.5 font-bold text-[#3B3028]">
-                <MapPin className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                <MapPin className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                 <span>District &amp; Residential Address</span>
               </div>
-              <p className="text-[#3B3028] leading-relaxed font-sans bg-white p-3 rounded-lg border border-[#D9C5A3] text-xs">
+              <p className="text-[#3B3028] leading-relaxed font-sans bg-white p-3 rounded-lg border border-[#D9C5A3] text-xs min-w-0 break-words">
                 {app.address_full}
               </p>
-              <div className="text-[11px] font-bold text-[#6E5D50] font-mono">
+              <div className="text-[11px] font-bold text-[#6E5D50] font-mono min-w-0 break-words">
                 Location: {app.district_state_pin}
               </div>
             </div>
           </div>
 
           {/* Section 3: Academic & Training Details */}
-          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-4 sm:p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2 font-bold text-[#3B3028] text-sm pb-3 border-b border-[#E9DEC8]">
-              <GraduationCap className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+              <GraduationCap className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
               <span>3. Academic &amp; Craft Profile</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+              <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3] min-w-0">
                 <span className="text-[#6E5D50] block text-[11px]">Qualification</span>
-                <span className="font-bold text-[#3B3028]">{app.highest_qual}</span>
+                <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.highest_qual}</span>
               </div>
-              <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3]">
+              <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3] min-w-0">
                 <span className="text-[#6E5D50] block text-[11px]">Occupation</span>
-                <span className="font-bold text-[#3B3028]">{app.occupation}</span>
+                <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.occupation}</span>
               </div>
-              <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3]">
+              <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3] min-w-0">
                 <span className="text-[#6E5D50] block text-[11px]">Training Mode</span>
-                <span className="font-bold text-[#3B3028]">{app.training_mode}</span>
+                <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.training_mode}</span>
               </div>
-              <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3]">
+              <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3] min-w-0">
                 <span className="text-[#6E5D50] block text-[11px]">Center Preference</span>
-                <span className="font-bold text-[#3B3028]">{app.preferred_centre || "District HQ"}</span>
+                <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.preferred_centre || "District HQ"}</span>
               </div>
             </div>
           </div>
 
           {/* Section 4: DBT Stipend Banking */}
-          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-4 sm:p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E9DEC8]">
               <div className="flex items-center gap-2 font-bold text-[#3B3028] text-sm">
-                <CreditCard className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                <CreditCard className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                 <span>4. DBT Monthly Stipend Bank Account</span>
               </div>
               <Badge variant="success">PFMS / DBT Direct Transfer Ready</Badge>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                 <span className="text-[#6E5D50] text-[11px] block">Account Holder Name</span>
-                <span className="font-bold text-[#3B3028] text-sm">{app.bank_holder_name || app.full_name}</span>
+                <span className="font-bold text-[#3B3028] text-sm block min-w-0 break-words">{app.bank_holder_name || app.full_name}</span>
               </div>
 
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                 <span className="text-[#6E5D50] text-[11px] block">Bank Name &amp; Branch</span>
-                <span className="font-bold text-[#3B3028] text-sm">{app.bank_name_branch || "Not specified"}</span>
+                <span className="font-bold text-[#3B3028] text-sm block min-w-0 break-words">{app.bank_name_branch || "Not specified"}</span>
               </div>
 
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                 <span className="text-[#6E5D50] text-[11px] block">Account Number</span>
-                <span className="font-mono font-bold text-[#3B3028] text-sm">
+                <span className="font-mono font-bold text-[#3B3028] text-sm block min-w-0 break-words">
                   {app.account_number ? `•••• •••• ${app.account_number.slice(-4)}` : "Verified on File"}
                 </span>
               </div>
 
-              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1">
+              <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-1 min-w-0">
                 <span className="text-[#6E5D50] text-[11px] block">Bank IFSC Code</span>
-                <span className="font-mono font-bold text-[#8B5E3C] text-sm">{app.ifsc_code || "—"}</span>
+                <span className="font-mono font-bold text-[#8B5E3C] text-sm block min-w-0 break-words">{app.ifsc_code || "—"}</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Right Column: Uploaded Documents Verification Suite (5 cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E9DEC8]">
+        <div className="lg:col-span-5 min-w-0 space-y-6">
+          <div className="bg-white rounded-2xl border border-[#D9C5A3] p-4 sm:p-6 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E9DEC8]">
               <div className="flex items-center gap-2 font-bold text-[#3B3028] text-sm">
-                <FileText className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
+                <FileText className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                 <span>Verification Document Suite</span>
               </div>
               <Badge variant="neutral">{documentsList.length} Checks</Badge>
@@ -526,7 +526,7 @@ export default function AdminApplicationDetailPage() {
                     key={doc.key}
                     type="button"
                     onClick={() => openDocumentPreview(doc.label, docUrl)}
-                    className="w-full text-left p-3.5 rounded-xl border border-[#D9C5A3] hover:border-[#8B5E3C] hover:bg-[#FAF6EE] transition-all flex items-center justify-between group cursor-pointer"
+                    className="w-full text-left p-3.5 rounded-xl border border-[#D9C5A3] hover:border-[#8B5E3C] hover:bg-[#FAF6EE] transition-all flex items-center justify-between gap-3 group cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
@@ -551,7 +551,7 @@ export default function AdminApplicationDetailPage() {
                 ) : (
                   <div
                     key={doc.key}
-                    className="p-3.5 rounded-xl border border-[#D9C5A3] bg-[#FAF6EE]/50 opacity-75 flex items-center justify-between"
+                    className="p-3.5 rounded-xl border border-[#D9C5A3] bg-[#FAF6EE]/50 opacity-75 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
@@ -566,61 +566,11 @@ export default function AdminApplicationDetailPage() {
                       </div>
                     </div>
 
-                    <Badge variant="neutral">Not Uploaded</Badge>
+                    <Badge variant="neutral" className="shrink-0">Not Uploaded</Badge>
                   </div>
                 );
               })}
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Bottom Sticky Moderation Bar (Aligned cleanly to main content pane on desktop) */}
-      <div className="fixed bottom-0 left-0 md:left-64 right-0 z-30 bg-[#FAF6EE]/95 backdrop-blur-md border-t border-[#D9C5A3] shadow-lg py-3 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={() => navigate("/admin/applications")}>
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Back to Queue</span>
-            </Button>
-            <div className="h-4 w-px bg-[#D9C5A3] hidden sm:block" aria-hidden="true" />
-            <div className="text-xs text-[#6E5D50] hidden sm:block">
-              Candidate: <strong className="text-[#3B3028]">{app.full_name}</strong> • Trade:{" "}
-              <strong className="text-[#3B3028]">{app.category_title}</strong>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            {app.status === "PENDING" ? (
-              <>
-                <Button
-                  variant="danger-outline"
-                  size="sm"
-                  onClick={() => {
-                    setRejectError("");
-                    setRejectReason("");
-                    setRejectModalOpen(true);
-                  }}
-                >
-                  <XCircle className="w-4 h-4" aria-hidden="true" />
-                  <span>Reject with Reason</span>
-                </Button>
-
-                {isCategoryLocked ? (
-                  <Button variant="outline" size="sm" disabled title="Category quota reached. No approvals permitted.">
-                    <Lock className="w-4 h-4" aria-hidden="true" />
-                    <span>Quota Full (Locked)</span>
-                  </Button>
-                ) : (
-                  <Button variant="accent" size="sm" onClick={() => setConfirmApproveOpen(true)}>
-                    <CheckCircle className="w-4 h-4" aria-hidden="true" />
-                    <span>Approve Candidate</span>
-                  </Button>
-                )}
-              </>
-            ) : (
-              <Badge variant="neutral">Application is {app.status}</Badge>
-            )}
           </div>
         </div>
       </div>

@@ -43,9 +43,9 @@ export default function QuotaMetricsHeader({
 
   if (isLoading && !metrics) {
     return (
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] p-8 shadow-sm animate-pulse space-y-6">
-        <div className="h-6 bg-[#EDE3D2] rounded-lg w-1/4" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] p-4 sm:p-6 shadow-sm animate-pulse space-y-6">
+        <div className="h-6 bg-[#EDE3D2] rounded-lg w-1/3 sm:w-1/4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-28 bg-[#FAF6EE] rounded-2xl border border-[#D9C5A3]" />
           ))}
@@ -109,9 +109,9 @@ export default function QuotaMetricsHeader({
     <div className="space-y-6">
       {/* 1. Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="font-serif text-2xl sm:text-3xl text-[#3B3028] tracking-tight">
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#3B3028] tracking-tight break-words">
               Admission Quota Status
             </h2>
             <Badge variant="success" dot>
@@ -153,14 +153,14 @@ export default function QuotaMetricsHeader({
           return (
             <div
               key={c.label}
-              className={`rounded-2xl border p-5 shadow-sm transition-all duration-200 relative overflow-hidden bg-white ${c.border} hover:shadow-md`}
+              className={`rounded-2xl border p-4 xl:p-5 shadow-sm transition-all duration-200 relative overflow-hidden bg-white min-w-0 ${c.border} hover:shadow-md`}
             >
-              <div className="flex items-center justify-between mb-3 gap-2">
-                <span className="text-[11px] font-bold tracking-wider uppercase text-[#6E5D50] flex items-center gap-1.5">
+              <div className="flex items-center justify-between mb-3 gap-2 min-w-0">
+                <span className="text-[11px] font-bold tracking-wider uppercase text-[#6E5D50] flex items-center gap-1.5 min-w-0 break-words">
                   {c.pulse && (
-                    <span className="w-2 h-2 rounded-full bg-[#8B5E3C] animate-ping inline-block" aria-hidden="true" />
+                    <span className="w-2 h-2 rounded-full bg-[#8B5E3C] animate-ping inline-block shrink-0" aria-hidden="true" />
                   )}
-                  {c.label}
+                  <span className="break-words">{c.label}</span>
                 </span>
                 <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${c.iconBg}`}>
                   <Icon className="w-4 h-4" aria-hidden="true" />
@@ -171,7 +171,7 @@ export default function QuotaMetricsHeader({
                 {c.value.toLocaleString()}
               </div>
 
-              <div className="mt-2 text-xs font-medium">
+              <div className="mt-2 text-xs font-medium break-words">
                 <span className={c.indicator}>{c.subtext}</span>
               </div>
 
@@ -182,21 +182,21 @@ export default function QuotaMetricsHeader({
       </div>
 
       {/* 3. Trade Quota Monitor */}
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm p-5 sm:p-6 space-y-6">
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm p-4 sm:p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#E9DEC8] gap-3">
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
-              <h3 className="text-xs font-bold text-[#3B3028] uppercase tracking-[0.14em]">
+              <BarChart3 className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
+              <h3 className="text-xs font-bold text-[#3B3028] uppercase tracking-[0.14em] break-words">
                 Category Approval Quotas &amp; Atomic Guard
               </h3>
             </div>
-            <p className="text-xs text-[#6E5D50] mt-0.5">
+            <p className="text-xs text-[#6E5D50] mt-0.5 break-words">
               Row-level locked (<code className="font-mono">SELECT FOR UPDATE</code>). Approvals pause automatically when capacity is reached.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold shrink-0">
             <Badge variant="success">
               <Unlock className="w-3 h-3" aria-hidden="true" /> Open
             </Badge>
@@ -206,7 +206,7 @@ export default function QuotaMetricsHeader({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4 sm:gap-5">
           {metrics.categories.map((cat) => {
             const percent =
               cat.approval_limit > 0
@@ -221,7 +221,7 @@ export default function QuotaMetricsHeader({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelectCategory && onSelectCategory(isSelected ? "" : String(cat.category_id))}
-                className={`text-left rounded-xl border transition-all duration-200 flex flex-col justify-between cursor-pointer group relative overflow-hidden w-full ${
+                className={`text-left rounded-xl border transition-all duration-200 flex flex-col justify-between cursor-pointer group relative overflow-hidden w-full min-w-0 ${
                   isSelected
                     ? "ring-2 ring-[#8B5E3C] border-[#8B5E3C] bg-[#FAF6EE] shadow-md -translate-y-0.5"
                     : isFull
@@ -231,26 +231,31 @@ export default function QuotaMetricsHeader({
               >
                 {isSelected && <div className="absolute top-0 left-0 right-0 h-1 bg-[#8B5E3C]" aria-hidden="true" />}
 
-                <div className="p-5 space-y-3.5 w-full">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-md border border-[#D9C5A3] bg-[#FAF6EE] text-[#8B5E3C]">
-                      {cat.title}
+                <div className="p-4 xl:p-5 space-y-3.5 w-full min-w-0">
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <span
+                      className="text-xs font-mono font-bold px-2.5 py-1 rounded-md border border-[#D9C5A3] bg-[#FAF6EE] text-[#8B5E3C] truncate max-w-[140px] min-w-0"
+                      title={cat.code || cat.title}
+                    >
+                      {cat.code || cat.title}
                     </span>
 
-                    {isFull ? (
-                      <Badge variant="danger">
-                        <Lock className="w-3 h-3" aria-hidden="true" /> FULL
-                      </Badge>
-                    ) : (
-                      <Badge variant="success" dot>
-                        {cat.remaining_quota} left
-                      </Badge>
-                    )}
+                    <div className="shrink-0">
+                      {isFull ? (
+                        <Badge variant="danger">
+                          <Lock className="w-3 h-3" aria-hidden="true" /> FULL
+                        </Badge>
+                      ) : (
+                        <Badge variant="success" dot>
+                          {cat.remaining_quota} left
+                        </Badge>
+                      )}
+                    </div>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <h4
-                      className="font-serif font-medium text-[#3B3028] text-base leading-snug line-clamp-2 min-h-[2.75rem] group-hover:text-[#8B5E3C] transition-colors"
+                      className="font-serif font-medium text-[#3B3028] text-base leading-snug line-clamp-2 min-h-[2.75rem] break-words group-hover:text-[#8B5E3C] transition-colors"
                       title={cat.title}
                     >
                       {cat.title}
@@ -310,7 +315,7 @@ export default function QuotaMetricsHeader({
                 </div>
 
                 <div
-                  className={`w-full px-5 py-2.5 border-t text-[11px] flex items-center justify-between transition-colors ${
+                  className={`w-full px-4 xl:px-5 py-2.5 border-t text-[11px] flex items-center justify-between gap-2 transition-colors ${
                     isSelected
                       ? "bg-[#F3EAE2] border-[#D9C5A3] text-[#3B3028] font-bold"
                       : "bg-[#FAF6EE] border-[#E9DEC8] text-[#6E5D50] group-hover:bg-[#EDE3D2]"

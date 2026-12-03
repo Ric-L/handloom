@@ -78,29 +78,29 @@ export default function AdminDashboardPage() {
       {/* 2. District-Wise Application Analytics */}
       <section
         aria-labelledby="district-analytics-heading"
-        className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-7 shadow-sm space-y-6"
+        className="bg-white rounded-2xl border border-[#D9C5A3] p-4 sm:p-6 shadow-sm space-y-6"
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#E9DEC8]">
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#8B5E3C]" />
+              <MapPin className="w-4 h-4 text-[#8B5E3C] shrink-0" />
               <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5C6B45]">
                 REGIONAL ANALYTICS
               </span>
             </div>
             <h2
               id="district-analytics-heading"
-              className="font-serif text-2xl text-[#3B3028] mt-1"
+              className="font-serif text-xl sm:text-2xl text-[#3B3028] mt-1 break-words"
             >
               District-Wise Application Breakdown (Manipur)
             </h2>
-            <p className="text-xs text-[#6E5D50] mt-0.5">
+            <p className="text-xs text-[#6E5D50] mt-0.5 break-words">
               Live application volume aggregated across {activeDistrictCount} active district
               {activeDistrictCount === 1 ? "" : "s"} out of {(metrics?.districts || []).length || 16}. Click any district to inspect its queue.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
             <button
               type="button"
               onClick={() => setHideZeroDistricts((v) => !v)}
@@ -130,15 +130,15 @@ export default function AdminDashboardPage() {
             No district application records match the current filter.
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6 items-start">
             {/* Left Bar Visualization */}
-            <div className="lg:col-span-5 bg-[#FAF6EE] rounded-xl border border-[#D9C5A3] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#D9C5A3] pb-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#3B3028] flex items-center gap-1.5">
-                  <BarChart3 className="w-4 h-4 text-[#8B5E3C]" />
-                  Distribution Chart
+            <div className="2xl:col-span-5 min-w-0 bg-[#FAF6EE] rounded-xl border border-[#D9C5A3] p-4 sm:p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 border-b border-[#D9C5A3] pb-2.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#3B3028] flex items-center gap-1.5 min-w-0">
+                  <BarChart3 className="w-4 h-4 text-[#8B5E3C] shrink-0" />
+                  <span className="truncate">Distribution Chart</span>
                 </span>
-                <span className="text-[11px] font-mono text-[#6E5D50]">
+                <span className="text-[11px] font-mono text-[#6E5D50] shrink-0">
                   Total: {metrics?.total_applied ?? 0}
                 </span>
               </div>
@@ -155,13 +155,13 @@ export default function AdminDashboardPage() {
                       key={dm.district}
                       type="button"
                       onClick={() => navigate(`/admin/applications?district=${encodeURIComponent(dm.district)}`)}
-                      className="w-full text-left group space-y-1 cursor-pointer"
+                      className="w-full text-left group space-y-1 cursor-pointer min-w-0"
                     >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[#3B3028] group-hover:text-[#8B5E3C] transition">
+                      <div className="flex items-center justify-between gap-2 text-xs min-w-0">
+                        <span className="font-semibold text-[#3B3028] group-hover:text-[#8B5E3C] transition truncate min-w-0">
                           {dm.district}
                         </span>
-                        <span className="font-mono text-[#6E5D50]">
+                        <span className="font-mono text-[#6E5D50] shrink-0">
                           <strong className="text-[#3B3028]">{dm.total_applied}</strong> ({sharePct}%)
                         </span>
                       </div>
@@ -178,50 +178,99 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Right Tabular District Breakdown */}
-            <div className="lg:col-span-7 overflow-x-auto border border-[#D9C5A3] rounded-xl">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead>
-                  <tr className="bg-[#FAF6EE] border-b border-[#D9C5A3] text-[11px] font-bold uppercase tracking-wider text-[#6E5D50]">
-                    <th className="py-3 px-4">District</th>
-                    <th className="py-3 px-3 text-right">Applied</th>
-                    <th className="py-3 px-3 text-right">Pending</th>
-                    <th className="py-3 px-3 text-right">Approved</th>
-                    <th className="py-3 px-3 text-right">Rejected</th>
-                    <th className="py-3 px-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E9DEC8] bg-white">
-                  {sortedDistricts.map((dm) => (
-                    <tr
-                      key={dm.district}
-                      className="hover:bg-[#FAF6EE] transition-colors"
-                    >
-                      <td className="py-2.5 px-4 font-semibold text-[#3B3028]">{dm.district}</td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-[#3B3028]">
-                        {dm.total_applied}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-[#8B5E3C]">
-                        {dm.pending}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-[#5C6B45] font-semibold">
-                        {dm.approved}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-[#A9442A]">
-                        {dm.rejected}
-                      </td>
-                      <td className="py-2.5 px-4 text-right">
-                        <Link
-                          to={`/admin/applications?district=${encodeURIComponent(dm.district)}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B5E3C] hover:underline"
-                        >
-                          <span>Filter</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </Link>
-                      </td>
+            <div className="2xl:col-span-7 min-w-0">
+              {/* Mobile District Cards (< sm) */}
+              <div className="sm:hidden space-y-2.5">
+                {sortedDistricts.map((dm) => (
+                  <div
+                    key={dm.district}
+                    className="bg-[#FAF6EE]/60 border border-[#D9C5A3] rounded-xl p-3 space-y-2.5 min-w-0"
+                  >
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <span className="font-semibold text-sm text-[#3B3028] truncate min-w-0" title={dm.district}>
+                        {dm.district}
+                      </span>
+                      <Link
+                        to={`/admin/applications?district=${encodeURIComponent(dm.district)}`}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B5E3C] hover:underline shrink-0"
+                      >
+                        <span>Filter</span>
+                        <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5 text-center text-[11px] tabular-nums">
+                      <div className="bg-white rounded-lg py-1.5 px-1 border border-[#E9DEC8]">
+                        <span className="text-[10px] uppercase text-[#6E5D50] block">Applied</span>
+                        <strong className="font-mono text-[#3B3028]">{dm.total_applied}</strong>
+                      </div>
+                      <div className="bg-white rounded-lg py-1.5 px-1 border border-[#E9DEC8]">
+                        <span className="text-[10px] uppercase text-[#6E5D50] block">Pending</span>
+                        <strong className="font-mono text-[#8B5E3C]">{dm.pending}</strong>
+                      </div>
+                      <div className="bg-white rounded-lg py-1.5 px-1 border border-[#E9DEC8]">
+                        <span className="text-[10px] uppercase text-[#6E5D50] block">Approved</span>
+                        <strong className="font-mono text-[#5C6B45]">{dm.approved}</strong>
+                      </div>
+                      <div className="bg-white rounded-lg py-1.5 px-1 border border-[#E9DEC8]">
+                        <span className="text-[10px] uppercase text-[#6E5D50] block">Rejected</span>
+                        <strong className="font-mono text-[#A9442A]">{dm.rejected}</strong>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Tablet & Desktop Table (>= sm) */}
+              <div className="hidden sm:block min-w-0 overflow-x-auto border border-[#D9C5A3] rounded-xl">
+                <table className="w-full text-left border-collapse text-xs tabular-nums">
+                  <thead>
+                    <tr className="bg-[#FAF6EE] border-b border-[#D9C5A3] text-[11px] font-bold uppercase tracking-wider text-[#6E5D50]">
+                      <th className="py-2.5 px-2">District</th>
+                      <th className="py-2.5 px-2 text-right">Applied</th>
+                      <th className="py-2.5 px-2 text-right">Pending</th>
+                      <th className="py-2.5 px-2 text-right">Approved</th>
+                      <th className="py-2.5 px-2 text-right">Rejected</th>
+                      <th className="py-2.5 px-2 text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#E9DEC8] bg-white">
+                    {sortedDistricts.map((dm) => (
+                      <tr
+                        key={dm.district}
+                        className="hover:bg-[#FAF6EE] transition-colors"
+                      >
+                        <td
+                          className="py-2.5 px-2 font-semibold text-[#3B3028] max-w-[140px] truncate"
+                          title={dm.district}
+                        >
+                          {dm.district}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono font-bold text-[#3B3028] tabular-nums">
+                          {dm.total_applied}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono text-[#8B5E3C] tabular-nums">
+                          {dm.pending}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono text-[#5C6B45] font-semibold tabular-nums">
+                          {dm.approved}
+                        </td>
+                        <td className="py-2.5 px-2 text-right font-mono text-[#A9442A] tabular-nums">
+                          {dm.rejected}
+                        </td>
+                        <td className="py-2.5 px-2 text-right whitespace-nowrap">
+                          <Link
+                            to={`/admin/applications?district=${encodeURIComponent(dm.district)}`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B5E3C] hover:underline"
+                          >
+                            <span>Filter</span>
+                            <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
@@ -229,7 +278,7 @@ export default function AdminDashboardPage() {
 
       {/* 3. Quick Operations Grid */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-serif text-xl text-[#3B3028] flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-[#8B5E3C]" />
             Quick Workspaces
@@ -237,11 +286,11 @@ export default function AdminDashboardPage() {
           <span className="text-xs text-[#6E5D50] font-medium">Select a section to manage</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4">
           {/* Card 1: Applications */}
           <Link
             to="/admin/applications"
-            className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
+            className="group p-4 xl:p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between min-w-0"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-[#F3EAE2] text-[#8B5E3C] border border-[#D9C5A3] flex items-center justify-center mb-3 group-hover:bg-[#8B5E3C] group-hover:text-[#F5EFE3] transition-colors">
@@ -261,7 +310,7 @@ export default function AdminDashboardPage() {
           {/* Card 2: Candidates */}
           <Link
             to="/admin/candidates"
-            className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
+            className="group p-4 xl:p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between min-w-0"
           >
             <div>
               <div className="w-10 h-10 rounded-xl bg-[#EEF2E7] text-[#5C6B45] border border-[#5C6B45]/25 flex items-center justify-center mb-3 group-hover:bg-[#5C6B45] group-hover:text-[#F5EFE3] transition-colors">
@@ -282,7 +331,7 @@ export default function AdminDashboardPage() {
           {isSuperAdmin ? (
             <Link
               to="/admin/categories"
-              className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
+              className="group p-4 xl:p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between min-w-0"
             >
               <div>
                 <div className="w-10 h-10 rounded-xl bg-[#F3EAE2] text-[#8B5E3C] border border-[#D9C5A3] flex items-center justify-center mb-3 group-hover:bg-[#8B5E3C] group-hover:text-[#F5EFE3] transition-colors">
@@ -299,7 +348,7 @@ export default function AdminDashboardPage() {
               </div>
             </Link>
           ) : (
-            <div className="p-5 bg-[#FAF6EE] rounded-2xl border border-[#D9C5A3] opacity-70 flex flex-col justify-between">
+            <div className="p-4 xl:p-5 bg-[#FAF6EE] rounded-2xl border border-[#D9C5A3] opacity-70 flex flex-col justify-between min-w-0">
               <div>
                 <div className="w-10 h-10 rounded-xl bg-[#EDE3D2] text-[#6E5D50] flex items-center justify-center mb-3">
                   <Tag className="w-5 h-5" />
@@ -317,7 +366,7 @@ export default function AdminDashboardPage() {
           {isSuperAdmin ? (
             <Link
               to="/admin/users"
-              className="group p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between"
+              className="group p-4 xl:p-5 bg-white rounded-2xl border border-[#D9C5A3] shadow-sm hover:border-[#8B5E3C] hover:shadow-md transition-all flex flex-col justify-between min-w-0"
             >
               <div>
                 <div className="w-10 h-10 rounded-xl bg-[#EEF2E7] text-[#5C6B45] border border-[#5C6B45]/25 flex items-center justify-center mb-3 group-hover:bg-[#5C6B45] group-hover:text-[#F5EFE3] transition-colors">
@@ -334,7 +383,7 @@ export default function AdminDashboardPage() {
               </div>
             </Link>
           ) : (
-            <div className="p-5 bg-[#FAF6EE] rounded-2xl border border-[#D9C5A3] opacity-70 flex flex-col justify-between">
+            <div className="p-4 xl:p-5 bg-[#FAF6EE] rounded-2xl border border-[#D9C5A3] opacity-70 flex flex-col justify-between min-w-0">
               <div>
                 <div className="w-10 h-10 rounded-xl bg-[#EDE3D2] text-[#6E5D50] flex items-center justify-center mb-3">
                   <UserCog className="w-5 h-5" />

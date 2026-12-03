@@ -54,11 +54,11 @@ export default function AdminDocumentLightbox({
       isOpen={Boolean(previewDoc)}
       onClose={onClose}
       size="3xl"
-      zIndexClass="z-70"
+      zIndexClass="z-[70]"
       eyebrow="Secure Document Inspection"
       title={previewDoc?.title || "Document Preview"}
       headerIcon={<FileText className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-      bodyClassName="p-5 sm:p-6"
+      bodyClassName="p-4 sm:p-6"
       footer={
         <div className="flex justify-end">
           <Button variant="outline" size="sm" onClick={onClose}>
@@ -67,7 +67,7 @@ export default function AdminDocumentLightbox({
         </div>
       }
     >
-      <div className="h-96 sm:h-[480px] bg-[#FAF6EE] rounded-xl overflow-hidden flex items-center justify-center border border-[#D9C5A3]">
+      <div className="h-[55vh] sm:h-[65vh] max-h-[520px] min-h-[260px] bg-[#FAF6EE] rounded-xl overflow-hidden flex items-center justify-center border border-[#D9C5A3]">
         {loading ? (
           <LoadingState message="Decrypting & loading document securely..." />
         ) : error ? (

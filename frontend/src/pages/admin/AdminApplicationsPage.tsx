@@ -113,7 +113,7 @@ export default function AdminApplicationsPage() {
 
   const selectedCategoryObj = categoryList?.find((c) => String(c.id) === selectedCategory);
   const selectControlCls =
-    "w-full py-2 px-3 text-xs border border-[#D9C5A3] rounded-lg bg-[#FAF6EE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/25 focus:border-[#8B5E3C] transition text-[#3B3028] font-medium cursor-pointer";
+    "w-full min-w-0 py-2 px-3 text-xs border border-[#D9C5A3] rounded-lg bg-[#FAF6EE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/25 focus:border-[#8B5E3C] transition text-[#3B3028] font-medium cursor-pointer";
 
   return (
     <div className="space-y-6">
@@ -147,21 +147,21 @@ export default function AdminApplicationsPage() {
       />
 
       {/* Filterable Applications Moderation Console */}
-      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden">
-        <div className="p-5 sm:p-6 border-b border-[#E9DEC8] space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <SlidersHorizontal className="w-5 h-5 text-[#8B5E3C]" aria-hidden="true" />
+      <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden min-w-0">
+        <div className="p-4 sm:p-6 border-b border-[#E9DEC8] space-y-4">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <SlidersHorizontal className="w-5 h-5 text-[#8B5E3C] shrink-0" aria-hidden="true" />
             <h2 className="font-serif text-xl text-[#3B3028] tracking-tight">
               Artisan Enrolment Queue
             </h2>
             {selectedCategoryObj && (
-              <Badge variant="primary">
-                <span>Trade: {selectedCategoryObj.title}</span>
+              <Badge variant="primary" className="max-w-full">
+                <span className="truncate max-w-[200px] sm:max-w-xs">Trade: {selectedCategoryObj.title}</span>
                 <button
                   type="button"
                   onClick={() => setSelectedCategory("")}
                   aria-label="Clear trade filter"
-                  className="ml-1 hover:text-[#3B3028] cursor-pointer"
+                  className="ml-1 hover:text-[#3B3028] cursor-pointer shrink-0"
                 >
                   <X className="w-3 h-3" aria-hidden="true" />
                 </button>
@@ -177,7 +177,7 @@ export default function AdminApplicationsPage() {
                     setSearchParams({});
                   }}
                   aria-label="Clear district filter"
-                  className="ml-1 hover:text-[#3B3028] cursor-pointer"
+                  className="ml-1 hover:text-[#3B3028] cursor-pointer shrink-0"
                 >
                   <X className="w-3 h-3" aria-hidden="true" />
                 </button>
@@ -224,7 +224,7 @@ export default function AdminApplicationsPage() {
           </div>
 
           {/* Detailed Search & Filters Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3 pt-1">
             <SearchInput
               value={searchQuery}
               onChange={(val) => {
@@ -233,6 +233,7 @@ export default function AdminApplicationsPage() {
               }}
               label="Search Registration Number or Candidate Name"
               placeholder="Search Reg No or Name..."
+              className="min-w-0"
               inputClassName="text-xs py-2"
             />
 
@@ -286,15 +287,15 @@ export default function AdminApplicationsPage() {
               ))}
             </select>
 
-            <Button variant="ghost" size="sm" onClick={handleResetFilters} className="w-full">
-              <RotateCcw className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+            <Button variant="ghost" size="sm" onClick={handleResetFilters} className="w-full min-w-0">
+              <RotateCcw className="w-3.5 h-3.5 text-[#8B5E3C] shrink-0" aria-hidden="true" />
               <span>Reset Filters</span>
             </Button>
           </div>
         </div>
 
-        {/* Mobile Card View (< md) */}
-        <div className="md:hidden divide-y divide-[#E9DEC8]">
+        {/* Mobile & Tablet Card View (< xl) */}
+        <div className="2xl:hidden divide-y divide-[#E9DEC8]">
           {isAppsLoading ? (
             <div className="p-6 text-center text-xs text-[#6E5D50]">Loading verification queue...</div>
           ) : !appsData?.data?.length ? (
@@ -308,32 +309,33 @@ export default function AdminApplicationsPage() {
             </div>
           ) : (
             appsData.data.map((app) => (
-              <div key={app.id} className="p-4 space-y-3 bg-white hover:bg-[#FAF6EE]/60 transition">
-                <div className="flex items-start justify-between gap-2">
+              <div key={app.id} className="p-4 space-y-3 bg-white hover:bg-[#FAF6EE]/60 transition min-w-0">
+                <div className="flex items-start justify-between gap-2 min-w-0">
                   <div className="min-w-0">
-                    <div className="font-bold text-sm text-[#3B3028] truncate">{app.full_name}</div>
-                    <div className="text-[11px] text-[#6E5D50]">c/o {app.guardian_name}</div>
+                    <div className="font-bold text-sm text-[#3B3028] break-words">{app.full_name}</div>
+                    <div className="text-[11px] text-[#6E5D50] break-words">c/o {app.guardian_name}</div>
                   </div>
                   <span className={`px-2.5 py-0.5 rounded-full text-[11px] shrink-0 ${statusBadgeColor(app.status)}`}>
                     {app.status}
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E5D50]">
-                  <span className="font-mono font-bold text-[#3B3028] bg-[#FAF6EE] px-2 py-0.5 rounded border border-[#D9C5A3]">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E5D50] min-w-0">
+                  <span className="font-mono font-bold text-[#3B3028] bg-[#FAF6EE] px-2 py-0.5 rounded border border-[#D9C5A3] max-w-full break-all">
                     {app.registration_no || "N/A"}
                   </span>
-                  <span className="font-semibold text-[#8B5E3C] bg-[#FAF6EE] px-2 py-0.5 rounded border border-[#D9C5A3]">
+                  <span className="font-semibold text-[#8B5E3C] bg-[#FAF6EE] px-2 py-0.5 rounded border border-[#D9C5A3] min-w-0 max-w-full break-words">
                     {app.category_title}
                   </span>
-                  <span>{formatDate(app.submitted_at)}</span>
+                  <span className="whitespace-nowrap">{formatDate(app.submitted_at)}</span>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-[11px] text-[#6E5D50] truncate">{app.district_state_pin}</span>
+                <div className="flex items-center justify-between gap-2 pt-1 min-w-0">
+                  <span className="text-[11px] text-[#6E5D50] min-w-0 break-words">{app.district_state_pin}</span>
                   <Button
                     variant="outline"
                     size="sm"
+                    className="shrink-0"
                     onClick={() => navigate(`/admin/applications/${app.id}`)}
                   >
                     <Eye className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
@@ -346,17 +348,17 @@ export default function AdminApplicationsPage() {
         </div>
 
         {/* Desktop Applications Data Table */}
-        <div className="hidden md:block overflow-x-auto">
+        <div className="hidden 2xl:block overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-[#FAF6EE] text-[#6E5D50] uppercase tracking-wider font-bold border-b border-[#D9C5A3] text-[11px]">
               <tr>
-                <th className="px-6 py-3.5">Registration No</th>
-                <th className="px-6 py-3.5">Candidate &amp; Guardian</th>
-                <th className="px-6 py-3.5">Artisan Trade</th>
-                <th className="px-6 py-3.5">District &amp; Social</th>
-                <th className="px-6 py-3.5">Submitted</th>
-                <th className="px-6 py-3.5 text-center">Status</th>
-                <th className="px-6 py-3.5 text-right">Action</th>
+                <th className="px-2.5 xl:px-3.5 py-3.5">Registration No</th>
+                <th className="px-2.5 xl:px-3.5 py-3.5">Candidate &amp; Guardian</th>
+                <th className="px-2.5 xl:px-3.5 py-3.5">Artisan Trade</th>
+                <th className="px-2.5 xl:px-3.5 py-3.5">District &amp; Social</th>
+                <th className="px-2.5 xl:px-3.5 py-3.5">Submitted</th>
+                <th className="px-2.5 xl:px-3.5 py-3.5 text-center">Status</th>
+                <th className="px-2.5 xl:px-3.5 py-3.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E9DEC8]">
@@ -397,8 +399,8 @@ export default function AdminApplicationsPage() {
                       }}
                       className="hover:bg-[#FAF6EE] focus-visible:bg-[#FAF6EE] transition-colors group cursor-pointer"
                     >
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold bg-[#FAF6EE] group-hover:bg-white text-[#3B3028] px-2.5 py-1 rounded-md border border-[#D9C5A3]">
+                      <td className="px-2.5 xl:px-3.5 py-3.5 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 font-mono text-[11px] xl:text-xs font-bold bg-[#FAF6EE] group-hover:bg-white text-[#3B3028] px-2 py-1 rounded-md border border-[#D9C5A3]">
                           <span>{app.registration_no || "N/A"}</span>
                           <button
                             type="button"
@@ -416,48 +418,50 @@ export default function AdminApplicationsPage() {
                         </div>
                       </td>
 
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
+                      <td className="px-2.5 xl:px-3.5 py-3.5 min-w-0">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           <div
                             className="w-8 h-8 rounded-full bg-[#F3EAE2] text-[#8B5E3C] font-bold flex items-center justify-center text-xs shrink-0 border border-[#D9C5A3]"
                             aria-hidden="true"
                           >
                             {initials}
                           </div>
-                          <div>
-                            <div className="font-bold text-[#3B3028] text-sm leading-tight group-hover:text-[#8B5E3C] transition-colors">
+                          <div className="min-w-0">
+                            <div className="font-bold text-[#3B3028] text-sm leading-tight group-hover:text-[#8B5E3C] transition-colors break-words">
                               {app.full_name}
                             </div>
-                            <div className="text-[11px] text-[#6E5D50] font-medium">
+                            <div className="text-[11px] text-[#6E5D50] font-medium break-words">
                               c/o {app.guardian_name}
                             </div>
                           </div>
                         </div>
                       </td>
 
-                      <td className="px-6 py-4 max-w-xs">
-                        <span className="text-[#3B3028] font-semibold text-xs">{app.category_title}</span>
+                      <td className="px-2.5 xl:px-3.5 py-3.5 max-w-[180px]">
+                        <span className="text-[#3B3028] font-semibold text-xs line-clamp-2 break-words">
+                          {app.category_title}
+                        </span>
                       </td>
 
-                      <td className="px-6 py-4">
-                        <div className="text-[#3B3028] font-semibold">{app.district_state_pin}</div>
+                      <td className="px-2.5 xl:px-3.5 py-3.5">
+                        <div className="text-[#3B3028] font-semibold break-words">{app.district_state_pin}</div>
                         <div className="text-[11px] text-[#6E5D50] font-mono">
                           Category: {app.social_category}
                         </div>
                       </td>
 
-                      <td className="px-6 py-4 text-[#6E5D50] font-medium whitespace-nowrap">
+                      <td className="px-2.5 xl:px-3.5 py-3.5 text-[#6E5D50] font-medium whitespace-nowrap">
                         {formatDate(app.submitted_at)}
                       </td>
 
-                      <td className="px-6 py-4 text-center whitespace-nowrap">
-                        <span className={`inline-block px-3 py-1 rounded-full text-xs ${statusBadgeColor(app.status)}`}>
+                      <td className="px-2.5 xl:px-3.5 py-3.5 text-center whitespace-nowrap">
+                        <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] xl:text-xs ${statusBadgeColor(app.status)}`}>
                           {app.status}
                         </span>
                       </td>
 
                       <td
-                        className="px-6 py-4 text-right whitespace-nowrap"
+                        className="px-2.5 xl:px-3.5 py-3.5 text-right whitespace-nowrap"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Button
@@ -466,7 +470,7 @@ export default function AdminApplicationsPage() {
                           onClick={() => navigate(`/admin/applications/${app.id}`)}
                         >
                           <Eye className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
-                          <span>Review Dossier</span>
+                          <span>Review</span>
                         </Button>
                       </td>
                     </tr>
@@ -479,14 +483,14 @@ export default function AdminApplicationsPage() {
 
         {/* Pagination Bar */}
         {appsData && appsData.total > 0 && (
-          <div className="px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#6E5D50] font-medium">
-            <div>
+          <div className="px-4 sm:px-6 py-4 bg-[#FAF6EE] border-t border-[#D9C5A3] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#6E5D50] font-medium">
+            <div className="text-center sm:text-left">
               Showing <strong className="text-[#3B3028]">{Math.min(appsData.total, (page - 1) * pageSize + 1)}</strong> to{" "}
               <strong className="text-[#3B3028]">{Math.min(appsData.total, page * pageSize)}</strong> of{" "}
               <strong className="text-[#3B3028]">{appsData.total}</strong> candidates
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <div className="flex items-center gap-1.5">
                 <label htmlFor="admin-apps-page-size">Rows:</label>
                 <select
