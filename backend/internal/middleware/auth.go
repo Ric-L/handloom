@@ -14,7 +14,7 @@ import (
 
 // Auth creates an authentication and authorization middleware that strictly enforces:
 // 1. JWT verification
-// 2. Server-side session validation and 3-minute idle timeout tracking in PostgreSQL
+// 2. Server-side session validation and 10-minute idle timeout tracking in PostgreSQL
 // 3. Protection against session reuse and fixation
 // 4. Role-based access control (RBAC)
 func Auth(secret string, db *pgxpool.Pool, roles ...string) gin.HandlerFunc {
