@@ -26,14 +26,16 @@ export const trackApplication = (identifier: string, dob: string) =>
 export interface RegisterPayload {
   full_name: string;
   father_name: string;
-  mother_name: string;
+  mother_name?: string;
   dob: string;
   mobile_number: string;
-  email: string;
+  email?: string;
   password: string;
   country: string;
   state: string;
   district: string;
+  sub_division?: string;
+  village?: string;
   address_line1: string;
   address_line2?: string;
   address_line3?: string;
@@ -42,12 +44,14 @@ export interface RegisterPayload {
 export interface UpdateProfilePayload {
   full_name: string;
   father_name: string;
-  mother_name: string;
+  mother_name?: string;
   dob: string;
-  email: string;
+  email?: string;
   country: string;
   state: string;
   district: string;
+  sub_division?: string;
+  village?: string;
   address_line1: string;
   address_line2?: string;
   address_line3?: string;
@@ -108,15 +112,23 @@ export const getReceipt = (id: string) =>
 // Admin Moderation & Atomic Quota API
 export const getAdminMetrics = () => client.get<AdminMetrics>("/admin/metrics").then(r => r.data);
 
-export const getAdminApplications = (params: {
-  page?: number;
-  page_size?: number;
+export interface AdminApplicationsFilterParams {
   category_id?: number | string;
   status?: string;
   district?: string;
+  sub_division?: string;
+  village?: string;
   social_category?: string;
+  preferred_training_district?: string;
   search_query?: string;
-}) =>
+}
+
+export const getAdminApplications = (
+  params: AdminApplicationsFilterParams & {
+    page?: number;
+    page_size?: number;
+  }
+) =>
   client
     .get<PaginatedApplicationsResponse>("/admin/applications", { params })
     .then(r => r.data);
@@ -151,7 +163,7 @@ export const uploadDocument = async (file: File, onProgress?: (percent: number) 
 export const fetchAuthenticatedDocument = async (
   urlOrPath: string
 ): Promise<{ objectUrl: string; mimeType: string }> => {
-  const match = urlOrPath.match(/\/uploads\/([a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|pdf))$/i);
+  const match = urlOrPath.match(/\/uploads\/([a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|pdf))(?:\?.*)?$/i);
   if (!match) {
     throw new Error("Invalid document path");
   }
@@ -163,6 +175,56 @@ export const fetchAuthenticatedDocument = async (
     objectUrl: URL.createObjectURL(blob),
     mimeType: blob.type || "application/octet-stream",
   };
+};
+
+// Authenticated single-file attachment download
+export const downloadAuthenticatedDocument = async (
+  urlOrPath: string,
+  suggestedFilename?: string
+): Promise<void> => {
+  const match = urlOrPath.match(/\/uploads\/([a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|pdf))(?:\?.*)?$/i);
+  if (!match) {
+    throw new Error("Invalid document path");
+  }
+  const filename = match[1];
+  const res = await client.get(`/uploads/${encodeURIComponent(filename)}`, {
+    params: { download: 1 },
+    responseType: "blob",
+  });
+  const blob: Blob = res.data;
+  const objectUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.setAttribute("download", suggestedFilename || filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(objectUrl);
+};
+
+// Authenticated ZIP bundle download of all uploaded documents for an application
+export const downloadApplicationDocumentsZip = async (
+  applicationId: string,
+  registrationNo?: string
+): Promise<void> => {
+  const res = await client.get(`/admin/applications/${encodeURIComponent(applicationId)}/documents/zip`, {
+    responseType: "blob",
+  });
+  const disposition = (res.headers?.["content-disposition"] || res.headers?.["Content-Disposition"] || "") as string;
+  const nameMatch = disposition.match(/filename="?([^";]+)"?/i);
+  const fallbackName = `documents_${registrationNo || applicationId}.zip`;
+  const fileName = nameMatch?.[1]?.trim() || fallbackName;
+  const contentTypeHeader = res.headers?.["content-type"] ?? res.headers?.["Content-Type"];
+  const mimeType = typeof contentTypeHeader === "string" && contentTypeHeader ? contentTypeHeader : "application/zip";
+  const blob = new Blob([res.data], { type: mimeType });
+  const objectUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.setAttribute("download", fileName);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(objectUrl);
 };
 
 // Candidate Dossier Retrieval (Strictly View-Only once submitted)
@@ -184,15 +246,42 @@ export const updateCategoryQuota = (categoryId: number | string, approvalLimit: 
     }>(`/admin/categories/${categoryId}/quota`, { approval_limit: approvalLimit })
     .then(r => r.data);
 
-export const downloadAdminCSV = async (categoryId?: number | string, status: string = "APPROVED") => {
+export const downloadAdminCSV = async (
+  paramsOrCategoryId?: AdminApplicationsFilterParams | number | string,
+  legacyStatus: string = "ALL"
+) => {
+  const rawParams: AdminApplicationsFilterParams =
+    paramsOrCategoryId !== null && typeof paramsOrCategoryId === "object"
+      ? paramsOrCategoryId
+      : {
+          category_id: paramsOrCategoryId || undefined,
+          status: legacyStatus,
+        };
+
+  const cleanParams: Record<string, any> = {};
+  if (rawParams.category_id) cleanParams.category_id = rawParams.category_id;
+  const normalizedStatus =
+    rawParams.status && rawParams.status.trim() ? rawParams.status.trim().toUpperCase() : "ALL";
+  cleanParams.status = normalizedStatus;
+  if (rawParams.district) cleanParams.district = rawParams.district;
+  if (rawParams.sub_division) cleanParams.sub_division = rawParams.sub_division;
+  if (rawParams.village) cleanParams.village = rawParams.village;
+  if (rawParams.social_category && rawParams.social_category !== "ALL") {
+    cleanParams.social_category = rawParams.social_category;
+  }
+  if (rawParams.preferred_training_district) {
+    cleanParams.preferred_training_district = rawParams.preferred_training_district;
+  }
+  if (rawParams.search_query) cleanParams.search_query = rawParams.search_query;
+
   const res = await client.get("/admin/export/csv", {
-    params: { category_id: categoryId || undefined, status },
+    params: cleanParams,
     responseType: "blob",
   });
   const url = window.URL.createObjectURL(new Blob([res.data], { type: "text/csv;charset=utf-8;" }));
   const link = document.createElement("a");
   link.href = url;
-  const fileName = `handloom_trainees_${status.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`;
+  const fileName = `handloom_trainees_${normalizedStatus.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`;
   link.setAttribute("download", fileName);
   document.body.appendChild(link);
   link.click();
@@ -200,12 +289,14 @@ export const downloadAdminCSV = async (categoryId?: number | string, status: str
   window.URL.revokeObjectURL(url);
 };
 
-export const downloadAdminCandidatesCSV = async (params: {
+export interface AdminCandidatesFilterParams {
   search?: string;
   name?: string;
   mobile?: string;
   email?: string;
   district?: string;
+  sub_division?: string;
+  village?: string;
   min_applications?: number | string;
   max_applications?: number | string;
   has_applications?: string;
@@ -213,7 +304,9 @@ export const downloadAdminCandidatesCSV = async (params: {
   social_category?: string;
   date_from?: string;
   date_to?: string;
-}) => {
+}
+
+export const downloadAdminCandidatesCSV = async (params: AdminCandidatesFilterParams) => {
   const res = await client.get("/admin/candidates/export/csv", {
     params,
     responseType: "blob",
@@ -230,22 +323,12 @@ export const downloadAdminCandidatesCSV = async (params: {
 };
 
 // Admin - Candidates Management
-export const getAdminCandidates = (params: {
-  page?: number;
-  page_size?: number;
-  search?: string;
-  name?: string;
-  mobile?: string;
-  email?: string;
-  district?: string;
-  min_applications?: number;
-  max_applications?: number;
-  has_applications?: string;
-  status?: string;
-  social_category?: string;
-  date_from?: string;
-  date_to?: string;
-}) =>
+export const getAdminCandidates = (
+  params: AdminCandidatesFilterParams & {
+    page?: number;
+    page_size?: number;
+  }
+) =>
   client.get("/admin/candidates", { params }).then(r => r.data);
 
 // Admin - Users & RBAC Management

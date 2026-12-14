@@ -11,12 +11,22 @@ export default function CategoriesPage() {
   const { data: categories, isLoading, error } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
+    refetchOnMount: "always",
   });
 
   const { data: myApps } = useQuery({
     queryKey: ["myApplications"],
     queryFn: getMyApplications,
     enabled: Boolean(token),
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
+    refetchOnMount: "always",
   });
 
   const activeCategoryMap = useMemo(() => {
@@ -172,27 +182,18 @@ export default function CategoriesPage() {
                 </div>
               </div>
 
-              <div>
-                {activeCategoryMap.get(cat.id) ? (
-                  <Link
-                    to="/dashboard"
-                    className="inline-flex items-center gap-2 text-xs font-semibold text-[#5C6B45] bg-[#EEF2E7] px-3 py-1.5 rounded-lg border border-[#5C6B45]/30 hover:bg-[#E1E8D5] transition"
-                  >
-                    <span>
-                      {activeCategoryMap.get(cat.id) === "APPROVED"
-                        ? "Admission Approved — View in Portal"
-                        : "Application Pending — View in Portal"}
-                    </span>
-                  </Link>
-                ) : cat.is_approval_open ? (
+              <div className="space-y-2.5">
+                {cat.is_approval_open ? (
                   <Link
                     to={`/apply?category=${cat.id}`}
                     className="inline-flex items-center gap-2 text-sm font-semibold text-[#8B5E3C] hover:text-[#734C30] group"
                   >
-                    {rejectedCategorySet.has(cat.id) ? (
+                    {activeCategoryMap.get(cat.id) ? (
+                      <span>Apply for another candidate</span>
+                    ) : rejectedCategorySet.has(cat.id) ? (
                       <>
                         <RotateCcw className="w-4 h-4 shrink-0" />
-                        <span>Reapply for trade</span>
+                        <span>Reapply / Apply for candidate</span>
                       </>
                     ) : (
                       <span>Explore &amp; apply</span>
@@ -203,6 +204,21 @@ export default function CategoriesPage() {
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8D7B6D]">
                     Admissions Closed (Seats Full)
                   </span>
+                )}
+
+                {activeCategoryMap.get(cat.id) && (
+                  <div>
+                    <Link
+                      to="/dashboard"
+                      className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#5C6B45] bg-[#EEF2E7] px-2.5 py-1 rounded-lg border border-[#5C6B45]/30 hover:bg-[#E1E8D5] transition"
+                    >
+                      <span>
+                        {activeCategoryMap.get(cat.id) === "APPROVED"
+                          ? "Existing Approved — View in Portal"
+                          : "Existing Pending — View in Portal"}
+                      </span>
+                    </Link>
+                  </div>
                 )}
               </div>
             </div>

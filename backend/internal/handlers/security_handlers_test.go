@@ -1,8 +1,11 @@
 package handlers
 
 import (
+	"archive/zip"
 	"bytes"
+	"context"
 	"encoding/json"
+	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +15,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"handloom-portal/internal/audit"
+	"handloom-portal/internal/session"
+	"handloom-portal/internal/skynet"
 )
 
 func TestSanitizeInputStripsHTMLAndControlChars(t *testing.T) {
@@ -274,12 +279,15 @@ func TestRegisterValidationFieldErrors(t *testing.T) {
 		t.Fatalf("json.Unmarshal: %v", err)
 	}
 	for _, field := range []string{
-		"full_name", "father_name", "mother_name", "dob", "mobile_number",
+		"full_name", "father_name", "dob", "mobile_number",
 		"email", "password", "district", "address_line1",
 	} {
 		if body.Errors[field] == "" {
 			t.Fatalf("expected field error for %q, got errors=%v", field, body.Errors)
 		}
+	}
+	if body.Errors["mother_name"] != "" {
+		t.Fatalf("mother_name should not be required, got error %q", body.Errors["mother_name"])
 	}
 }
 
@@ -320,11 +328,48 @@ func TestUpdateProfileValidationFieldErrors(t *testing.T) {
 		t.Fatalf("json.Unmarshal: %v", err)
 	}
 	for _, field := range []string{
-		"full_name", "father_name", "mother_name", "dob", "email", "district", "address_line1",
+		"full_name", "father_name", "dob", "email", "district", "address_line1",
 	} {
 		if body.Errors[field] == "" {
 			t.Fatalf("expected field error for %q, got errors=%v", field, body.Errors)
 		}
+	}
+	if body.Errors["mother_name"] != "" {
+		t.Fatalf("mother_name should not be required, got error %q", body.Errors["mother_name"])
+	}
+}
+
+func TestValidateAndCleanProfileFieldsOptionalEmailNoMotherName(t *testing.T) {
+	fieldErrors := make(map[string]string)
+	clean := validateAndCleanProfileFields(
+		"Bina Devi",
+		"Tomba Singh",
+		"2000-05-12",
+		"", // email optional
+		"India",
+		"Manipur",
+		"Imphal West",
+		"Lamphel",
+		"Uripok",
+		"Ward 12",
+		nil,
+		nil,
+		fieldErrors,
+	)
+	if len(fieldErrors) != 0 {
+		t.Fatalf("expected optional email & omitted mother_name to pass, got %v", fieldErrors)
+	}
+	if clean.Email != "" || clean.SubDivision != "Lamphel" || clean.Village != "Uripok" {
+		t.Fatalf("unexpected cleaned fields: %+v", clean)
+	}
+}
+
+func TestSessionIdleTimeoutIs30Minutes(t *testing.T) {
+	if session.IdleTimeout != 30*time.Minute {
+		t.Fatalf("expected session.IdleTimeout = 30m, got %v", session.IdleTimeout)
+	}
+	if int(session.IdleTimeout.Seconds()) != 1800 {
+		t.Fatalf("expected 1800 seconds, got %d", int(session.IdleTimeout.Seconds()))
 	}
 }
 
@@ -541,6 +586,8 @@ func TestValidateMandatoryGovIDAndBank(t *testing.T) {
 		mutate func(*SubmitApplicationPayload)
 	}{
 		{"missing gov_id_type", func(p *SubmitApplicationPayload) { p.GovIDType = "" }},
+		{"non-aadhaar PAN", func(p *SubmitApplicationPayload) { p.GovIDType = "PAN" }},
+		{"non-aadhaar Voter ID", func(p *SubmitApplicationPayload) { p.GovIDType = "Voter ID" }},
 		{"invalid gov_id_type", func(p *SubmitApplicationPayload) { p.GovIDType = "Passport" }},
 		{"missing gov_id_last4", func(p *SubmitApplicationPayload) { p.GovIDLast4 = "" }},
 		{"short gov_id_last4", func(p *SubmitApplicationPayload) { p.GovIDLast4 = "12" }},
@@ -558,5 +605,239 @@ func TestValidateMandatoryGovIDAndBank(t *testing.T) {
 		if msg := validateMandatoryGovIDAndBank(&p); msg == "" {
 			t.Fatalf("expected error for %s, got empty message", tc.name)
 		}
+	}
+
+	lowerAadhaar := validBase()
+	lowerAadhaar.GovIDType = "aadhaar"
+	if msg := validateMandatoryGovIDAndBank(&lowerAadhaar); msg != "" || lowerAadhaar.GovIDType != "Aadhaar" {
+		t.Fatalf("expected case-insensitive aadhaar to normalize to Aadhaar, got (%q, %q)", msg, lowerAadhaar.GovIDType)
+	}
+}
+
+func TestSubmitValidationStructuredFieldErrors(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	h := &ApplicationHandler{}
+	r.POST("/applications", func(c *gin.Context) {
+		c.Set("user_id", "550e8400-e29b-41d4-a716-446655440000")
+		c.Set("role", "APPLICANT")
+		h.Submit(c)
+	})
+
+	basePayload := func() map[string]any {
+		return map[string]any{
+			"category_id":                 1,
+			"preferred_training_district": "Imphal West",
+			"full_name":                   "Bina Devi",
+			"guardian_name":               "Tomba Singh",
+			"dob":                         "1999-05-12",
+			"gender":                      "FEMALE",
+			"social_category":             "ST",
+			"district":                    "Imphal West",
+			"address_full":                "Paona Bazar, Imphal",
+			"highest_qual":                "CLASS_X",
+			"gov_id_type":                 "Aadhaar",
+			"gov_id_last4":                "4321",
+			"bank_holder_name":            "Bina Devi",
+			"bank_name_branch":            "SBI Imphal Main",
+			"account_number":              "998877665544",
+			"ifsc_code":                   "SBIN0000123",
+			"documents": map[string]string{
+				"id_proof": "/uploads/aadhaar-123.pdf",
+			},
+		}
+	}
+
+	cases := []struct {
+		name          string
+		mutate        func(map[string]any)
+		expectedField string
+	}{
+		{"missing category_id", func(m map[string]any) { delete(m, "category_id") }, "category_id"},
+		{"missing preferred_training_district", func(m map[string]any) { delete(m, "preferred_training_district") }, "preferred_training_district"},
+		{"invalid preferred_training_district", func(m map[string]any) { m["preferred_training_district"] = "Atlantis" }, "preferred_training_district"},
+		{"missing full_name", func(m map[string]any) { delete(m, "full_name") }, "full_name"},
+		{"missing guardian_name", func(m map[string]any) { delete(m, "guardian_name") }, "guardian_name"},
+		{"missing dob", func(m map[string]any) { delete(m, "dob") }, "dob"},
+		{"missing address_full", func(m map[string]any) { delete(m, "address_full") }, "address_full"},
+		{"missing highest_qual", func(m map[string]any) { delete(m, "highest_qual") }, "highest_qual"},
+		{"non-aadhaar gov_id_type", func(m map[string]any) { m["gov_id_type"] = "PAN" }, "gov_id_type"},
+		{"missing id_proof", func(m map[string]any) { m["documents"] = map[string]string{"photograph": "/uploads/p.png"} }, "id_proof"},
+		{"invalid email", func(m map[string]any) { m["email"] = "not-an-email" }, "email"},
+	}
+
+	for _, tc := range cases {
+		p := basePayload()
+		tc.mutate(p)
+		raw, _ := json.Marshal(p)
+		req := httptest.NewRequest(http.MethodPost, "/applications", bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("%s: expected 400, got %d (%s)", tc.name, w.Code, w.Body.String())
+		}
+		var resp struct {
+			Error  string            `json:"error"`
+			Field  string            `json:"field"`
+			Errors map[string]string `json:"errors"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("%s: unmarshal: %v", tc.name, err)
+		}
+		if resp.Field != tc.expectedField || resp.Errors[tc.expectedField] == "" {
+			t.Fatalf("%s: expected field=%q in field & errors, got field=%q errors=%v", tc.name, tc.expectedField, resp.Field, resp.Errors)
+		}
+	}
+}
+
+func TestServeUploadedFileDownloadDisposition(t *testing.T) {
+	mockSkynet := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write([]byte("PNGDATA"))
+	}))
+	defer mockSkynet.Close()
+
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	h := &ApplicationHandler{
+		SkynetUploadURL:   mockSkynet.URL + "/api/v1/upload?project=handloom-project",
+		SkynetUploadToken: "test-skynet-token",
+	}
+	r.GET("/uploads/:filename", func(c *gin.Context) {
+		c.Set("user_id", "admin-1")
+		c.Set("role", "SUPER_ADMIN")
+		h.ServeUploadedFile(c)
+	})
+
+	reqInline := httptest.NewRequest(http.MethodGet, "/uploads/skynet999.png", nil)
+	wInline := httptest.NewRecorder()
+	r.ServeHTTP(wInline, reqInline)
+	if disp := wInline.Header().Get("Content-Disposition"); !strings.HasPrefix(disp, "inline;") {
+		t.Fatalf("expected inline Content-Disposition, got %q", disp)
+	}
+
+	reqAttach := httptest.NewRequest(http.MethodGet, "/uploads/skynet999.png?download=1", nil)
+	wAttach := httptest.NewRecorder()
+	r.ServeHTTP(wAttach, reqAttach)
+	if disp := wAttach.Header().Get("Content-Disposition"); !strings.HasPrefix(disp, "attachment;") {
+		t.Fatalf("expected attachment Content-Disposition with ?download=1, got %q", disp)
+	}
+}
+
+func TestBuildApplicationFilterWhereAndCandidateFilterQuery(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	w1 := httptest.NewRecorder()
+	c1, _ := gin.CreateTestContext(w1)
+	c1.Request = httptest.NewRequest(http.MethodGet, "/admin/applications?status=ALL&district=Imphal+West&sub_division=Lamphel&village=Uripok&preferred_training_district=Thoubal&category_id=2&social_category=ST&search_query=Bina", nil)
+	where1, args1, _, errMsg1 := buildApplicationFilterWhere(c1)
+	if errMsg1 != "" {
+		t.Fatalf("unexpected filter error: %s", errMsg1)
+	}
+	if strings.Contains(where1, "a.status =") {
+		t.Fatalf("status=ALL should not constrain a.status, got %q", where1)
+	}
+	if !strings.Contains(where1, "a.sub_division") || !strings.Contains(where1, "a.village") || !strings.Contains(where1, "a.preferred_training_district") {
+		t.Fatalf("expected sub_division, village, preferred_training_district clauses, got %q", where1)
+	}
+	if len(args1) != 7 {
+		t.Fatalf("expected 7 args, got %d (%v)", len(args1), args1)
+	}
+
+	wBad := httptest.NewRecorder()
+	cBad, _ := gin.CreateTestContext(wBad)
+	cBad.Request = httptest.NewRequest(http.MethodGet, "/admin/export/csv?status=INVALID", nil)
+	_, _, _, errBad := buildApplicationFilterWhere(cBad)
+	if errBad == "" {
+		t.Fatalf("expected invalid status error")
+	}
+
+	wCand := httptest.NewRecorder()
+	cCand, _ := gin.CreateTestContext(wCand)
+	cCand.Request = httptest.NewRequest(http.MethodGet, "/admin/candidates?sub_division=Lamphel&village=Uripok", nil)
+	candWhere, candArgs, candErr := buildCandidateFilterQuery(cCand)
+	if candErr != "" {
+		t.Fatalf("unexpected candidate filter error: %s", candErr)
+	}
+	if !strings.Contains(candWhere, "EXISTS (SELECT 1 FROM applications a2") || len(candArgs) != 2 {
+		t.Fatalf("expected EXISTS sub_division/village predicates with 2 args, got where=%q args=%v", candWhere, candArgs)
+	}
+}
+
+func TestBuildApplicationDocumentsZipPartialAndFailureHandling(t *testing.T) {
+	mockSkynet := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/handloom-project/good_aadhaar.pdf":
+			_, _ = w.Write([]byte("%PDF-1.4\nVALID"))
+		case "/handloom-project/missing_photo.png":
+			http.NotFound(w, r)
+		case "/handloom-project/error_cert.png":
+			http.Error(w, "upstream error", http.StatusBadGateway)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer mockSkynet.Close()
+
+	client := skynet.New(mockSkynet.URL+"/api/v1/upload?project=handloom-project", "test-token")
+
+	// 1. Partial success: 1 valid PDF + 1 404 + 1 502 + 1 invalid filename + 1 metadata key
+	zipBytes, zipName, included, skipped, code, errMsg := buildApplicationDocumentsZip(
+		context.Background(),
+		client,
+		"HND-2026-EMB-AB12CD",
+		"app-1",
+		map[string]string{
+			"id_proof":        "/uploads/good_aadhaar.pdf",
+			"photograph":      "/uploads/missing_photo.png",
+			"edu_cert":        "/uploads/error_cert.png",
+			"address_proof":   "/uploads/bad file!.png",
+			"other_doc_label": "Ignored label",
+		},
+	)
+	if code != http.StatusOK || errMsg != "" {
+		t.Fatalf("expected 200 partial zip, got code=%d err=%q", code, errMsg)
+	}
+	if zipName != "documents_HND-2026-EMB-AB12CD.zip" || included != 1 || skipped != 3 {
+		t.Fatalf("unexpected zip stats: name=%q included=%d skipped=%d", zipName, included, skipped)
+	}
+
+	zr, err := zip.NewReader(bytes.NewReader(zipBytes), int64(len(zipBytes)))
+	if err != nil {
+		t.Fatalf("zip.NewReader: %v", err)
+	}
+	entries := map[string]string{}
+	for _, f := range zr.File {
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatalf("open zip entry %s: %v", f.Name, err)
+		}
+		b, _ := io.ReadAll(rc)
+		_ = rc.Close()
+		entries[f.Name] = string(b)
+	}
+	if entries["HND-2026-EMB-AB12CD_id_proof.pdf"] != "%PDF-1.4\nVALID" {
+		t.Fatalf("missing valid PDF entry in zip: %v", entries)
+	}
+	if !strings.Contains(entries["SKIPPED_FILES.txt"], "missing_photo.png") || !strings.Contains(entries["SKIPPED_FILES.txt"], "error_cert.png") {
+		t.Fatalf("expected skipped files manifest, got %q", entries["SKIPPED_FILES.txt"])
+	}
+
+	// 2. All 404 -> 404
+	_, _, _, _, code404, _ := buildApplicationDocumentsZip(context.Background(), client, "HND-1", "app-1", map[string]string{
+		"id_proof": "/uploads/missing_photo.png",
+	})
+	if code404 != http.StatusNotFound {
+		t.Fatalf("expected 404 when all files missing, got %d", code404)
+	}
+
+	// 3. All 502 -> 502
+	_, _, _, _, code502, _ := buildApplicationDocumentsZip(context.Background(), client, "HND-1", "app-1", map[string]string{
+		"id_proof": "/uploads/error_cert.png",
+	})
+	if code502 != http.StatusBadGateway {
+		t.Fatalf("expected 502 when all fetches fail remotely, got %d", code502)
 	}
 }

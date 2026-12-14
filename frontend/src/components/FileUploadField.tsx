@@ -15,6 +15,7 @@ interface FileUploadFieldProps {
   buttonText?: string;
   accept?: string;
   helperText?: string;
+  triggerId?: string;
 }
 
 export default function FileUploadField({
@@ -28,6 +29,7 @@ export default function FileUploadField({
   buttonText = "Choose File",
   accept = "image/jpeg,image/png,image/webp,application/pdf",
   helperText = "Photo (JPG, PNG, WEBP) or PDF, strictly below 5 MB",
+  triggerId,
 }: FileUploadFieldProps) {
   const inputId = useId();
   const [isUploading, setIsUploading] = useState(false);
@@ -178,6 +180,7 @@ export default function FileUploadField({
           }`}
         >
           <button
+            id={triggerId}
             type="button"
             disabled={readOnly || isUploading}
             onClick={() => !readOnly && !isUploading && fileInputRef.current?.click()}
@@ -345,6 +348,7 @@ export default function FileUploadField({
         </div>
       ) : (
         <button
+          id={triggerId}
           type="button"
           onClick={() => !isUploading && fileInputRef.current?.click()}
           disabled={isUploading}

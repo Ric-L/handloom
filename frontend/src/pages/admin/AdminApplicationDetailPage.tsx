@@ -6,6 +6,8 @@ import {
   approveApplication,
   rejectApplication,
   fetchAuthenticatedDocument,
+  downloadAuthenticatedDocument,
+  downloadApplicationDocumentsZip,
 } from "../../api";
 import { generateApprovedApplicationPDF } from "../../lib/generateApprovedApplicationPDF";
 import { formatDate, statusBadgeColor } from "../../lib/utils";
@@ -51,10 +53,13 @@ export default function AdminApplicationDetailPage() {
   const [rejectReason, setRejectReason] = useState("");
   const [rejectError, setRejectError] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
-  const [previewDoc, setPreviewDoc] = useState<{ title: string; url: string; mimeType?: string } | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{ title: string; url: string; mimeType?: string; rawUrl?: string } | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [copiedRegNo, setCopiedRegNo] = useState(false);
+  const [downloadingDocKey, setDownloadingDocKey] = useState<string | null>(null);
+  const [downloadingZip, setDownloadingZip] = useState(false);
+  const [docDownloadError, setDocDownloadError] = useState<string | null>(null);
 
   const closePreview = () => {
     if (previewDoc?.url.startsWith("blob:")) {
@@ -72,14 +77,39 @@ export default function AdminApplicationDetailPage() {
     }
     setPreviewError(null);
     setPreviewLoading(true);
-    setPreviewDoc({ title, url: "" });
+    setPreviewDoc({ title, url: "", rawUrl: docUrl });
     try {
       const { objectUrl, mimeType } = await fetchAuthenticatedDocument(docUrl);
-      setPreviewDoc({ title, url: objectUrl, mimeType });
+      setPreviewDoc({ title, url: objectUrl, mimeType, rawUrl: docUrl });
     } catch {
       setPreviewError("Failed to load document securely. Please verify your session.");
     } finally {
       setPreviewLoading(false);
+    }
+  };
+
+  const handleDownloadSingleDoc = async (docKey: string, docUrl: string) => {
+    setDownloadingDocKey(docKey);
+    setDocDownloadError(null);
+    try {
+      await downloadAuthenticatedDocument(docUrl);
+    } catch {
+      setDocDownloadError("Failed to download document. Please verify your session.");
+    } finally {
+      setDownloadingDocKey(null);
+    }
+  };
+
+  const handleDownloadAllZip = async () => {
+    if (!app) return;
+    setDownloadingZip(true);
+    setDocDownloadError(null);
+    try {
+      await downloadApplicationDocumentsZip(app.id, app.registration_no);
+    } catch {
+      setDocDownloadError("Failed to download documents ZIP archive. Please try again.");
+    } finally {
+      setDownloadingZip(false);
     }
   };
 
@@ -377,7 +407,7 @@ export default function AdminApplicationDetailPage() {
               </div>
 
               <div className="bg-[#FAF6EE] p-3.5 rounded-xl border border-[#D9C5A3] space-y-0.5 min-w-0">
-                <span className="text-[#6E5D50] font-medium block text-[11px]">Father / Guardian</span>
+                <span className="text-[#6E5D50] font-medium block text-[11px]">Father&apos;s Name</span>
                 <span className="font-bold text-[#3B3028] text-sm block min-w-0 break-words">{app.guardian_name}</span>
               </div>
 
@@ -426,7 +456,7 @@ export default function AdminApplicationDetailPage() {
               </div>
             </div>
 
-            <div className="bg-[#FAF6EE] p-4 rounded-xl border border-[#D9C5A3] text-xs space-y-2 min-w-0">
+            <div className="bg-[#FAF6EE] p-4 rounded-xl border border-[#D9C5A3] text-xs space-y-3 min-w-0">
               <div className="flex items-center gap-1.5 font-bold text-[#3B3028]">
                 <MapPin className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                 <span>District &amp; Residential Address</span>
@@ -434,6 +464,20 @@ export default function AdminApplicationDetailPage() {
               <p className="text-[#3B3028] leading-relaxed font-sans bg-white p-3 rounded-lg border border-[#D9C5A3] text-xs min-w-0 break-words">
                 {app.address_full}
               </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="bg-white p-2.5 rounded-lg border border-[#D9C5A3] min-w-0">
+                  <span className="text-[#6E5D50] block text-[10px] uppercase tracking-wider font-semibold">District</span>
+                  <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.district || "—"}</span>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-[#D9C5A3] min-w-0">
+                  <span className="text-[#6E5D50] block text-[10px] uppercase tracking-wider font-semibold">Sub-Division</span>
+                  <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.sub_division || "—"}</span>
+                </div>
+                <div className="bg-white p-2.5 rounded-lg border border-[#D9C5A3] min-w-0">
+                  <span className="text-[#6E5D50] block text-[10px] uppercase tracking-wider font-semibold">Village</span>
+                  <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.village || "—"}</span>
+                </div>
+              </div>
               <div className="text-[11px] font-bold text-[#6E5D50] font-mono min-w-0 break-words">
                 Location: {app.district_state_pin}
               </div>
@@ -447,7 +491,7 @@ export default function AdminApplicationDetailPage() {
               <span>3. Academic &amp; Craft Profile</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 text-xs">
               <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3] min-w-0">
                 <span className="text-[#6E5D50] block text-[11px]">Qualification</span>
                 <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.highest_qual}</span>
@@ -461,6 +505,10 @@ export default function AdminApplicationDetailPage() {
                 <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.training_mode}</span>
               </div>
               <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3] min-w-0">
+                <span className="text-[#6E5D50] block text-[11px]">Preferred Training District</span>
+                <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.preferred_training_district || "—"}</span>
+              </div>
+              <div className="bg-[#FAF6EE] p-3 rounded-xl border border-[#D9C5A3] min-w-0 sm:col-span-2">
                 <span className="text-[#6E5D50] block text-[11px]">Center Preference</span>
                 <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.preferred_centre || "District HQ"}</span>
               </div>
@@ -511,24 +559,40 @@ export default function AdminApplicationDetailPage() {
                 <FileText className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                 <span>Verification Document Suite</span>
               </div>
-              <Badge variant="neutral">{documentsList.length} Checks</Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="neutral">{documentsList.length} Checks</Badge>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  loading={downloadingZip}
+                  disabled={!documentsList.some((doc) => Boolean(app.documents?.[doc.key]))}
+                  onClick={handleDownloadAllZip}
+                >
+                  {!downloadingZip && <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />}
+                  <span>{downloadingZip ? "Preparing ZIP..." : "Download All Documents (ZIP)"}</span>
+                </Button>
+              </div>
             </div>
 
+            {docDownloadError && <Alert variant="error">{docDownloadError}</Alert>}
+
             <p className="text-xs text-[#6E5D50] leading-relaxed">
-              Examine the applicant&apos;s uploaded documents. Select any uploaded card to open full-resolution inspection.
+              Examine the applicant&apos;s uploaded documents. Select any uploaded card to open full-resolution inspection or download files directly.
             </p>
 
             <div className="space-y-3">
               {documentsList.map((doc) => {
                 const docUrl = app.documents?.[doc.key];
                 return docUrl ? (
-                  <button
+                  <div
                     key={doc.key}
-                    type="button"
-                    onClick={() => openDocumentPreview(doc.label, docUrl)}
-                    className="w-full text-left p-3.5 rounded-xl border border-[#D9C5A3] hover:border-[#8B5E3C] hover:bg-[#FAF6EE] transition-all flex items-center justify-between gap-3 group cursor-pointer"
+                    className="w-full p-3.5 rounded-xl border border-[#D9C5A3] hover:border-[#8B5E3C] hover:bg-[#FAF6EE] transition-all flex flex-wrap items-center justify-between gap-3 group"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => openDocumentPreview(doc.label, docUrl)}
+                      className="flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer"
+                    >
                       <div
                         className="w-10 h-10 rounded-xl bg-[#FAF6EE] text-xl flex items-center justify-center border border-[#D9C5A3] group-hover:scale-105 transition-transform shrink-0"
                         aria-hidden="true"
@@ -539,15 +603,27 @@ export default function AdminApplicationDetailPage() {
                         <div className="text-xs font-bold text-[#3B3028] group-hover:text-[#8B5E3C] transition-colors truncate">
                           {doc.label}
                         </div>
-                        <div className="text-[11px] text-[#6E5D50] font-medium">{doc.type}</div>
+                        <div className="text-[11px] text-[#6E5D50] font-medium flex items-center gap-1.5">
+                          <span>{doc.type}</span>
+                          <ZoomIn className="w-3.5 h-3.5 text-[#8D7B6D] group-hover:text-[#8B5E3C] transition shrink-0" aria-hidden="true" />
+                        </div>
                       </div>
-                    </div>
+                    </button>
 
                     <div className="flex items-center gap-2 shrink-0">
                       <Badge variant="success">Uploaded</Badge>
-                      <ZoomIn className="w-4 h-4 text-[#8D7B6D] group-hover:text-[#8B5E3C] transition" aria-hidden="true" />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={downloadingDocKey === doc.key}
+                        onClick={() => handleDownloadSingleDoc(doc.key, docUrl)}
+                        aria-label={`Download ${doc.label}`}
+                      >
+                        {downloadingDocKey !== doc.key && <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />}
+                        <span>Download</span>
+                      </Button>
                     </div>
-                  </button>
+                  </div>
                 ) : (
                   <div
                     key={doc.key}

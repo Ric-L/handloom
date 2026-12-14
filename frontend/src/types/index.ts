@@ -19,6 +19,8 @@ export interface User {
   country?: string;
   state?: string;
   district?: string;
+  sub_division?: string;
+  village?: string;
   address_line1?: string;
   address_line2?: string;
   address_line3?: string;
@@ -49,6 +51,9 @@ export interface Application {
   social_category: SocialCategory;
   address_full?: string;
   district?: string;
+  sub_division?: string;
+  village?: string;
+  preferred_training_district?: string;
   district_state_pin: string;
   emergency_contact?: { name: string; relationship: string; mobile: string };
   highest_qual: HighestQual;
@@ -104,6 +109,9 @@ export interface TrackResponse {
   social_category?: SocialCategory;
   address_full?: string;
   district?: string;
+  sub_division?: string;
+  village?: string;
+  preferred_training_district?: string;
   district_state_pin?: string;
   highest_qual?: HighestQual;
   institution_name?: string;
@@ -162,6 +170,10 @@ export interface ApprovedSlipData {
   gov_id_last4: string;
   social_category: SocialCategory;
   address_full: string;
+  district?: string;
+  sub_division?: string;
+  village?: string;
+  preferred_training_district?: string;
   district_state_pin: string;
   highest_qual: HighestQual;
   institution_name?: string;

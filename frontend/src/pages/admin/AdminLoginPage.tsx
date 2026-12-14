@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { adminLogin } from "../../api";
+import { queryClient } from "../../lib/queryClient";
 import { Alert, Button } from "../../components/ui";
 import { Lock, Smartphone, KeyRound, Eye, EyeOff } from "lucide-react";
 
@@ -43,6 +44,7 @@ export default function AdminLoginPage() {
     setServerError(null);
     try {
       const response = await adminLogin(data);
+      queryClient.clear();
       localStorage.setItem("token", response.token);
       localStorage.setItem("user", JSON.stringify(response.user));
       navigate(from, { replace: true });
@@ -98,7 +100,7 @@ export default function AdminLoginPage() {
         <div className="bg-[#FAF6EE] text-[#3B3028] py-6 px-5 sm:py-8 sm:px-10 shadow-2xl rounded-2xl border border-[#D9C5A3] space-y-5">
           {isSessionExpired && (
             <Alert variant="warning" title="Security Logout">
-              Administrator session automatically expired after 10 minutes of inactivity in compliance with portal security guidelines. Please sign in again.
+              Administrator session automatically expired after 30 minutes of inactivity in compliance with portal security guidelines. Please sign in again.
             </Alert>
           )}
 

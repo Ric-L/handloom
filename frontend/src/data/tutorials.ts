@@ -33,7 +33,7 @@ export const SIGNUP_TUTORIAL_STEPS: TutorialStep[] = [
       {
         name: "What you will need",
         required: true,
-        rule: "Exact spelling of your name (matching Aadhaar), birth date, active 10-digit mobile number, email ID, and Manipur residential address.",
+        rule: "Exact spelling of your name (matching Aadhaar), Father's Name, birth date, active 10-digit mobile number, and Manipur residential address (email ID is optional).",
       },
       {
         name: "PM VIKAS Eligibility Note",
@@ -51,9 +51,9 @@ export const SIGNUP_TUTORIAL_STEPS: TutorialStep[] = [
     id: "signup-identity",
     targetId: "signup-section-identity",
     badge: "Step 2 of 5 • Identity & Family",
-    title: "1. Enter Your Name, Birth Date & Parents' Names",
+    title: "1. Enter Your Name, Birth Date & Father's Name",
     summary:
-      "Write your full legal name and family details exactly as printed on your Aadhaar Card or official school certificate.",
+      "Write your full legal name and father's name exactly as printed on your Aadhaar Card or official school certificate.",
     fields: [
       {
         name: "Full Name",
@@ -68,25 +68,25 @@ export const SIGNUP_TUTORIAL_STEPS: TutorialStep[] = [
         example: "15/06/2001",
       },
       {
-        name: "Father's Name & Mother's Name",
+        name: "Father's Name",
         required: true,
-        rule: "Minimum 2 characters each.",
-        example: "Tomba Singh / Ibemhal Devi",
+        rule: "Minimum 2 characters.",
+        example: "Tomba Singh",
       },
     ],
     commonMistakes: [
       "Using short nicknames or initials that do not match your Aadhaar or certificates.",
       "Leaving the current year selected in the Date of Birth picker — scroll or tap the year selector to pick your actual birth year.",
     ],
-    tip: "Your Date of Birth entered here automatically fills into your future applications.",
+    tip: "You can optionally autofill your profile details into new applications using the 'Autofill from My Profile' button.",
   },
   {
     id: "signup-contact",
     targetId: "signup-section-contact",
     badge: "Step 3 of 5 • Login Credentials",
-    title: "2. Add Your 10-Digit Phone, Email & Password",
+    title: "2. Add Your 10-Digit Phone, Optional Email & Password",
     summary:
-      "Your 10-digit mobile number and password will be used every time you sign in or check application status.",
+      "Your 10-digit mobile number and password will be used every time you sign in or check application status. Email is optional.",
     fields: [
       {
         name: "Phone Number",
@@ -96,8 +96,8 @@ export const SIGNUP_TUTORIAL_STEPS: TutorialStep[] = [
       },
       {
         name: "Email Address",
-        required: true,
-        rule: "Valid email format containing '@' and domain.",
+        required: false,
+        rule: "Optional. If provided, enter a valid email format containing '@' and domain.",
         example: "name@example.com",
       },
       {
@@ -185,17 +185,23 @@ export const APPLY_TUTORIAL_STEPS: TutorialStep[] = [
       {
         name: "Select Training Trade",
         required: true,
-        rule: "Must choose an open trade where you do not already have a Pending or Approved application.",
+        rule: "Must choose an open trade. You may apply for yourself or for another candidate using your account.",
         example: "Loin Loom Weaver (LLW-04)",
+      },
+      {
+        name: "Preference of Training (District)",
+        required: true,
+        rule: "Select the Manipur district where you prefer to attend training.",
+        example: "Imphal West",
       },
       {
         name: "Reapplication Rule",
         required: false,
-        rule: "If a past application for a trade was Rejected, you are allowed to submit a new application for that same trade.",
+        rule: "If a past application for a candidate and trade was Rejected, you are allowed to submit a new application for that same trade.",
       },
     ],
     commonMistakes: [
-      "Trying to submit a duplicate application for a trade marked 'Already Applied (Pending)' or 'Already Approved'.",
+      "Trying to submit a duplicate application for the exact same candidate and trade while Pending or Approved.",
       "Trying to select a trade marked 'Admissions Closed' (quota full).",
     ],
   },
@@ -204,74 +210,73 @@ export const APPLY_TUTORIAL_STEPS: TutorialStep[] = [
     targetId: "apply-personal-identity",
     fallbackTargetId: "apply-stepper-1",
     associatedFormStep: 1,
-    badge: "Step 2 of 5 • Personal, Photo & Proofs",
-    title: "Verify Personal Details & Upload Step 1 Proofs Beside Fields",
+    badge: "Step 2 of 5 • Personal, Address & Optional Proofs",
+    title: "Enter Candidate Details (or Autofill Profile) & Address",
     summary:
-      "Profile details fill in automatically. Upload your Passport Photograph, Category Certificate beside Social Category, and Address Proof beside your Home Address (each JPG/PNG/WEBP/PDF below 5 MB).",
+      "Fields start blank so you can apply for any candidate. Click 'Autofill from My Profile' if applying for yourself. Passport Photograph, Category Certificate, and Address Proof are optional uploads (JPG/PNG/WEBP/PDF below 5 MB).",
     fields: [
       {
-        name: "Full Name, Father's / Guardian's Name & Date of Birth",
+        name: "Full Name, Father's Name & Date of Birth",
         required: true,
-        rule: "Required. Name must match your Government ID and certificates (eligibility age 14–45 years).",
+        rule: "Required. Name must match Aadhaar (eligibility age 14–45 years). Use Father's Name.",
       },
       {
         name: "Passport-Size Photograph",
-        required: true,
-        rule: "Upload a clear front-facing photograph right beside Gender (strictly under 5 MB).",
+        required: false,
+        rule: "Optional — upload a clear front-facing photograph right beside Gender (strictly under 5 MB).",
       },
       {
         name: "Social Category & Category Certificate",
-        required: true,
-        rule: "Pick ST, SC, OBC, or Minority / Other, then immediately upload that certificate in the box beside it.",
+        required: false,
+        rule: "Pick ST, SC, OBC, or Minority / Other; uploading the certificate beside it is optional.",
       },
       {
-        name: "District, Full Home Address & Address Proof",
+        name: "District, Sub-Division, Village & Home Address",
         required: true,
-        rule: "Select one of 16 Manipur districts, enter your full home address, and upload Address Proof right beside it.",
+        rule: "Select one of 16 Manipur districts, optionally enter Sub-Division and Village, and enter full home address (Address Proof upload is optional).",
       },
     ],
     commonMistakes: [
-      "Selecting Social Category or entering Address without uploading its certificate beside it.",
+      "Forgetting to click 'Autofill from My Profile' when applying for yourself, or leaving required Father's Name / District blank.",
       "Uploading phone photos larger than 5 MB or blurry document scans.",
     ],
-    tip: "Wait until each upload shows a green 'Uploaded' badge before clicking Continue.",
+    tip: "Wait until any uploaded file shows a green 'Uploaded' badge before clicking Continue.",
   },
   {
     id: "apply-edu-id",
     targetId: "apply-edu-id-section",
     fallbackTargetId: "apply-stepper-2",
     associatedFormStep: 2,
-    badge: "Step 3 of 5 • Education & Govt ID",
-    title: "Select Education Level & Mandatory Govt-Issued ID + Upload Beside It",
+    badge: "Step 3 of 5 • Education & Mandatory Aadhaar",
+    title: "Select Education Level & Mandatory Aadhaar Card Upload",
     summary:
-      "On Form Step 2, upload your Education Certificate next to Highest Education Level, and select your mandatory Government ID alongside its last 4 digits and file upload.",
+      "On Form Step 2, Education Certificate is optional. Only Aadhaar Card (last 4 digits and file upload) is mandatory among identity and document fields.",
     fields: [
       {
         name: "Highest Education Level & Education Certificate",
-        required: true,
-        rule: "Select your highest passed class and upload its certificate/mark sheet right beside it (strictly under 5 MB).",
+        required: false,
+        rule: "Select your highest passed class; uploading the certificate/mark sheet is optional (strictly under 5 MB if attached).",
       },
       {
-        name: "ID Type (Aadhaar / Voter ID / PAN / Ration Card)",
+        name: "Mandatory Aadhaar Card",
         required: true,
-        rule: "Mandatory — choose one Government-issued ID from the dropdown.",
+        rule: "Mandatory — Aadhaar is the only required identity document.",
       },
       {
-        name: "Last 4 Digits of ID",
+        name: "Last 4 Digits of Aadhaar",
         required: true,
-        rule: "Mandatory — enter ONLY the final 4 digits/characters printed on your selected ID.",
+        rule: "Mandatory — enter ONLY the final 4 digits printed on your Aadhaar Card.",
         example: "4321",
       },
       {
-        name: "Selected Government ID Upload",
+        name: "Aadhaar Card Upload",
         required: true,
-        rule: "Mandatory — upload a clear photo or PDF of that exact selected ID immediately beside the dropdown.",
+        rule: "Mandatory — upload a clear photo or PDF of your Aadhaar Card.",
       },
     ],
     commonMistakes: [
       "Typing all 12 Aadhaar digits instead of only the last 4 digits.",
-      "Uploading a different ID than the ID Type chosen in the dropdown.",
-      "Skipping either Education Certificate or Government ID upload.",
+      "Forgetting to upload the mandatory Aadhaar Card copy.",
     ],
   },
   {
@@ -320,7 +325,7 @@ export const APPLY_TUTORIAL_STEPS: TutorialStep[] = [
     badge: "Step 5 of 5 • Review & Submit",
     title: "Verify Details, Confirm & Save Your Registration No.",
     summary:
-      "On Form Step 3, verify all entered details and the 5 mandatory uploaded documents. Once submitted, applications become strictly view-only.",
+      "On Form Step 3, verify all entered details and your mandatory Aadhaar Card upload (plus any optional documents attached). Once submitted, applications become strictly view-only.",
     fields: [
       {
         name: "Edit Links",

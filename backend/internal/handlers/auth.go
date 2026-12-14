@@ -33,6 +33,8 @@ type RegisterRequest struct {
 	Country      string  `json:"country"`
 	State        string  `json:"state"`
 	District     string  `json:"district"`
+	SubDivision  string  `json:"sub_division"`
+	Village      string  `json:"village"`
 	AddressLine1 string  `json:"address_line1"`
 	AddressLine2 *string `json:"address_line2"`
 	AddressLine3 *string `json:"address_line3"`
@@ -47,6 +49,8 @@ type UpdateProfileRequest struct {
 	Country      string  `json:"country"`
 	State        string  `json:"state"`
 	District     string  `json:"district"`
+	SubDivision  string  `json:"sub_division"`
+	Village      string  `json:"village"`
 	AddressLine1 string  `json:"address_line1"`
 	AddressLine2 *string `json:"address_line2"`
 	AddressLine3 *string `json:"address_line3"`
@@ -55,18 +59,19 @@ type UpdateProfileRequest struct {
 type cleanProfileFields struct {
 	FullName     string
 	FatherName   string
-	MotherName   string
 	DOB          string
 	Email        string
 	Country      string
 	State        string
 	District     string
+	SubDivision  string
+	Village      string
 	AddressLine1 string
 	AddressLine2 *string
 	AddressLine3 *string
 }
 
-const userProfileReturningCols = `id, mobile_number, email, full_name, father_name, mother_name, dob, country, state, district, address_line1, address_line2, address_line3, role, created_at`
+const userProfileReturningCols = `id, mobile_number, email, full_name, father_name, mother_name, dob, country, state, district, sub_division, village, address_line1, address_line2, address_line3, role, created_at`
 
 func validateApplicantDOBRange(parsedDOB time.Time) string {
 	now := time.Now()
@@ -81,7 +86,7 @@ func validateApplicantDOBRange(parsedDOB time.Time) string {
 }
 
 func validateAndCleanProfileFields(
-	fullName, fatherName, motherName, dob, email, country, state, district, addr1 string,
+	fullName, fatherName, dob, email, country, state, district, subDivision, village, addr1 string,
 	addr2, addr3 *string,
 	fieldErrors map[string]string,
 ) cleanProfileFields {
@@ -93,11 +98,6 @@ func validateAndCleanProfileFields(
 	cleanFatherName := sanitizeInputMax(fatherName, 150)
 	if len(cleanFatherName) < 2 {
 		fieldErrors["father_name"] = "Father's name is required (at least 2 characters)."
-	}
-
-	cleanMotherName := sanitizeInputMax(motherName, 150)
-	if len(cleanMotherName) < 2 {
-		fieldErrors["mother_name"] = "Mother's name is required (at least 2 characters)."
 	}
 
 	cleanDOB := strings.TrimSpace(dob)
@@ -114,9 +114,7 @@ func validateAndCleanProfileFields(
 	}
 
 	cleanEmail := strings.ToLower(strings.TrimSpace(email))
-	if cleanEmail == "" {
-		fieldErrors["email"] = "Email address is required."
-	} else if !isValidEmail(cleanEmail) {
+	if cleanEmail != "" && !isValidEmail(cleanEmail) {
 		fieldErrors["email"] = "Please enter a valid email address."
 	}
 
@@ -134,6 +132,9 @@ func validateAndCleanProfileFields(
 	if !ok {
 		fieldErrors["district"] = "Please select a valid district of Manipur."
 	}
+
+	cleanSubDivision := sanitizeInputMax(subDivision, 100)
+	cleanVillage := sanitizeInputMax(village, 120)
 
 	cleanAddr1 := sanitizeInputMax(addr1, 255)
 	if cleanAddr1 == "" {
@@ -156,12 +157,13 @@ func validateAndCleanProfileFields(
 	return cleanProfileFields{
 		FullName:     cleanFullName,
 		FatherName:   cleanFatherName,
-		MotherName:   cleanMotherName,
 		DOB:          cleanDOB,
 		Email:        cleanEmail,
 		Country:      cleanCountry,
 		State:        cleanState,
 		District:     cleanDistrict,
+		SubDivision:  cleanSubDivision,
+		Village:      cleanVillage,
 		AddressLine1: cleanAddr1,
 		AddressLine2: cleanAddr2,
 		AddressLine3: cleanAddr3,
@@ -170,7 +172,7 @@ func validateAndCleanProfileFields(
 
 func firstProfileFieldError(fieldErrors map[string]string, defaultMsg string) string {
 	order := []string{
-		"full_name", "father_name", "mother_name", "dob",
+		"full_name", "father_name", "dob",
 		"mobile_number", "email", "password", "country", "state", "district", "address_line1",
 	}
 	for _, k := range order {
@@ -198,8 +200,9 @@ func (h *AuthHandler) Register(c *gin.Context) {
 
 	fieldErrors := make(map[string]string)
 	clean := validateAndCleanProfileFields(
-		req.FullName, req.FatherName, req.MotherName, req.DOB, req.Email,
-		req.Country, req.State, req.District, req.AddressLine1, req.AddressLine2, req.AddressLine3,
+		req.FullName, req.FatherName, req.DOB, req.Email,
+		req.Country, req.State, req.District, req.SubDivision, req.Village,
+		req.AddressLine1, req.AddressLine2, req.AddressLine3,
 		fieldErrors,
 	)
 
@@ -226,21 +229,24 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		return
 	}
 
+	cleanMotherName := sanitizeInputMax(req.MotherName, 150)
+
 	var user models.User
 	ctx := c.Request.Context()
 	err = h.DB.QueryRow(ctx,
 		`INSERT INTO users (
 			mobile_number, email, password_hash, role, full_name,
 			father_name, mother_name, dob, country, state, district,
-			address_line1, address_line2, address_line3
-		) VALUES ($1, $2, $3, 'APPLICANT', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+			sub_division, village, address_line1, address_line2, address_line3
+		) VALUES ($1, NULLIF($2, ''), $3, 'APPLICANT', $4, $5, NULLIF($6, ''), $7, $8, $9, $10, NULLIF($11, ''), NULLIF($12, ''), $13, $14, $15)
 		RETURNING `+userProfileReturningCols,
 		cleanMobile, clean.Email, string(hash), clean.FullName,
-		clean.FatherName, clean.MotherName, clean.DOB, clean.Country, clean.State, clean.District,
-		clean.AddressLine1, clean.AddressLine2, clean.AddressLine3,
+		clean.FatherName, cleanMotherName, clean.DOB, clean.Country, clean.State, clean.District,
+		clean.SubDivision, clean.Village, clean.AddressLine1, clean.AddressLine2, clean.AddressLine3,
 	).Scan(
 		&user.ID, &user.MobileNumber, &user.Email, &user.FullName, &user.FatherName, &user.MotherName,
-		&user.DOB, &user.Country, &user.State, &user.District, &user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
+		&user.DOB, &user.Country, &user.State, &user.District, &user.SubDivision, &user.Village,
+		&user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
 		&user.Role, &user.CreatedAt,
 	)
 
@@ -283,7 +289,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 		"token":      token,
 		"user":       user,
 		"session_id": sess.ID,
-		"expires_in": int(session.IdleTimeout.Seconds()), // 600 seconds (10 minutes)
+		"expires_in": int(session.IdleTimeout.Seconds()), // 1800 seconds (30 minutes)
 	})
 }
 
@@ -315,13 +321,14 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	var isDisabled bool
 	err := h.DB.QueryRow(ctx,
 		`SELECT id, mobile_number, email, full_name, father_name, mother_name, dob,
-		        country, state, district, address_line1, address_line2, address_line3,
+		        country, state, district, sub_division, village, address_line1, address_line2, address_line3,
 		        password_hash, role, created_at, COALESCE(is_disabled, FALSE)
 		 FROM users WHERE mobile_number = $1`,
 		cleanMobile,
 	).Scan(
 		&user.ID, &user.MobileNumber, &user.Email, &user.FullName, &user.FatherName, &user.MotherName, &user.DOB,
-		&user.Country, &user.State, &user.District, &user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
+		&user.Country, &user.State, &user.District, &user.SubDivision, &user.Village,
+		&user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
 		&user.PasswordHash, &user.Role, &user.CreatedAt, &isDisabled,
 	)
 
@@ -394,7 +401,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		"token":      token,
 		"user":       user,
 		"session_id": sess.ID,
-		"expires_in": int(session.IdleTimeout.Seconds()), // 600 seconds (10 minutes)
+		"expires_in": int(session.IdleTimeout.Seconds()), // 1800 seconds (30 minutes)
 	})
 }
 
@@ -427,13 +434,14 @@ func (h *AuthHandler) AdminLogin(c *gin.Context) {
 	var isDisabled bool
 	err := h.DB.QueryRow(ctx,
 		`SELECT id, mobile_number, email, full_name, father_name, mother_name, dob,
-		        country, state, district, address_line1, address_line2, address_line3,
+		        country, state, district, sub_division, village, address_line1, address_line2, address_line3,
 		        password_hash, role, created_at, COALESCE(is_disabled, FALSE)
 		 FROM users WHERE mobile_number = $1`,
 		cleanMobile,
 	).Scan(
 		&user.ID, &user.MobileNumber, &user.Email, &user.FullName, &user.FatherName, &user.MotherName, &user.DOB,
-		&user.Country, &user.State, &user.District, &user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
+		&user.Country, &user.State, &user.District, &user.SubDivision, &user.Village,
+		&user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
 		&user.PasswordHash, &user.Role, &user.CreatedAt, &isDisabled,
 	)
 
@@ -523,7 +531,7 @@ func (h *AuthHandler) AdminLogin(c *gin.Context) {
 		"token":      token,
 		"user":       user,
 		"session_id": sess.ID,
-		"expires_in": int(session.IdleTimeout.Seconds()), // 600 seconds (10 minutes)
+		"expires_in": int(session.IdleTimeout.Seconds()), // 1800 seconds (30 minutes)
 	})
 }
 
@@ -583,7 +591,7 @@ func (h *AuthHandler) RefreshSession(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"message":    "Session extended successfully",
-		"expires_in": int(session.IdleTimeout.Seconds()), // 600 seconds
+		"expires_in": int(session.IdleTimeout.Seconds()), // 1800 seconds
 	})
 }
 
@@ -631,7 +639,8 @@ func (h *AuthHandler) Me(c *gin.Context) {
 		userID,
 	).Scan(
 		&user.ID, &user.MobileNumber, &user.Email, &user.FullName, &user.FatherName, &user.MotherName,
-		&user.DOB, &user.Country, &user.State, &user.District, &user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
+		&user.DOB, &user.Country, &user.State, &user.District, &user.SubDivision, &user.Village,
+		&user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
 		&user.Role, &user.CreatedAt,
 	)
 
@@ -663,8 +672,9 @@ func (h *AuthHandler) UpdateProfile(c *gin.Context) {
 
 	fieldErrors := make(map[string]string)
 	clean := validateAndCleanProfileFields(
-		req.FullName, req.FatherName, req.MotherName, req.DOB, req.Email,
-		req.Country, req.State, req.District, req.AddressLine1, req.AddressLine2, req.AddressLine3,
+		req.FullName, req.FatherName, req.DOB, req.Email,
+		req.Country, req.State, req.District, req.SubDivision, req.Village,
+		req.AddressLine1, req.AddressLine2, req.AddressLine3,
 		fieldErrors,
 	)
 	if len(fieldErrors) > 0 {
@@ -679,17 +689,18 @@ func (h *AuthHandler) UpdateProfile(c *gin.Context) {
 	var user models.User
 	err := h.DB.QueryRow(ctx,
 		`UPDATE users
-		 SET full_name = $1, father_name = $2, mother_name = $3, dob = $4, email = $5,
-		     country = $6, state = $7, district = $8,
-		     address_line1 = $9, address_line2 = $10, address_line3 = $11
-		 WHERE id = $12
+		 SET full_name = $1, father_name = $2, dob = $3, email = NULLIF($4, ''),
+		     country = $5, state = $6, district = $7, sub_division = NULLIF($8, ''), village = NULLIF($9, ''),
+		     address_line1 = $10, address_line2 = $11, address_line3 = $12
+		 WHERE id = $13
 		 RETURNING `+userProfileReturningCols,
-		clean.FullName, clean.FatherName, clean.MotherName, clean.DOB, clean.Email,
-		clean.Country, clean.State, clean.District,
+		clean.FullName, clean.FatherName, clean.DOB, clean.Email,
+		clean.Country, clean.State, clean.District, clean.SubDivision, clean.Village,
 		clean.AddressLine1, clean.AddressLine2, clean.AddressLine3, userID,
 	).Scan(
 		&user.ID, &user.MobileNumber, &user.Email, &user.FullName, &user.FatherName, &user.MotherName,
-		&user.DOB, &user.Country, &user.State, &user.District, &user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
+		&user.DOB, &user.Country, &user.State, &user.District, &user.SubDivision, &user.Village,
+		&user.AddressLine1, &user.AddressLine2, &user.AddressLine3,
 		&user.Role, &user.CreatedAt,
 	)
 	if err != nil {
@@ -804,7 +815,7 @@ func (h *AuthHandler) ResetPasswordOnsite(c *gin.Context) {
 	}
 
 	// Revoke all active sessions for this user after password reset
-	_, _ = h.DB.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1`, userID)
+	_ = session.RevokeAllUserSessions(ctx, h.DB, userID, "PASSWORD_RESET_BY_USER")
 
 	audit.Log(ctx, h.DB, &userID, "APPLICANT", "PASSWORD_RESET_COMPLETED", &userID, ip, nil, nil, map[string]any{
 		"mobile": cleanMobile,

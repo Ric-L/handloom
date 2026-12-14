@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"fmt"
 	"log"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -23,6 +24,8 @@ CREATE TABLE IF NOT EXISTS users (
     country       VARCHAR(80) NOT NULL DEFAULT 'India',
     state         VARCHAR(80) NOT NULL DEFAULT 'Manipur',
     district      VARCHAR(80),
+    sub_division  VARCHAR(100),
+    village       VARCHAR(120),
     address_line1 VARCHAR(255),
     address_line2 VARCHAR(255),
     address_line3 VARCHAR(255),
@@ -57,7 +60,10 @@ CREATE TABLE IF NOT EXISTS applications (
     social_category  VARCHAR(10) NOT NULL CHECK (social_category IN ('GENERAL','SC','ST','OBC','OTHER')),
     address_full     TEXT NOT NULL,
     district         VARCHAR(80),
+    sub_division     VARCHAR(100),
+    village          VARCHAR(120),
     district_state_pin VARCHAR(150) NOT NULL,
+    preferred_training_district VARCHAR(80),
     emergency_contact JSONB NOT NULL DEFAULT '{}',
     highest_qual     VARCHAR(20) NOT NULL,
     institution_name VARCHAR(200),
@@ -131,7 +137,6 @@ CREATE INDEX IF NOT EXISTS idx_applications_registration_no ON applications(regi
 CREATE INDEX IF NOT EXISTS idx_applications_user_id ON applications(user_id);
 CREATE INDEX IF NOT EXISTS idx_applications_status ON applications(status);
 CREATE INDEX IF NOT EXISTS idx_applications_category_id ON applications(category_id);
-CREATE UNIQUE INDEX IF NOT EXISTS uq_user_category_active ON applications(user_id, category_id) WHERE status IN ('PENDING', 'APPROVED');
 CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON user_sessions(session_token);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_user_sessions_active ON user_sessions(user_id, is_revoked, expires_at);
@@ -148,15 +153,25 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS dob VARCHAR(10);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS country VARCHAR(80) NOT NULL DEFAULT 'India';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS state VARCHAR(80) NOT NULL DEFAULT 'Manipur';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS district VARCHAR(80);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS sub_division VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS village VARCHAR(120);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS address_line1 VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS address_line2 VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS address_line3 VARCHAR(255);
 
 ALTER TABLE applications ADD COLUMN IF NOT EXISTS district VARCHAR(80);
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS sub_division VARCHAR(100);
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS village VARCHAR(120);
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS preferred_training_district VARCHAR(80);
 CREATE INDEX IF NOT EXISTS idx_applications_district ON applications(district);
+CREATE INDEX IF NOT EXISTS idx_applications_sub_division ON applications(sub_division);
+CREATE INDEX IF NOT EXISTS idx_applications_village ON applications(village);
+CREATE INDEX IF NOT EXISTS idx_applications_pref_training_dist ON applications(preferred_training_district);
 ALTER TABLE applications DROP CONSTRAINT IF EXISTS uq_user_category;
+ALTER TABLE applications DROP CONSTRAINT IF EXISTS uq_user_category_active;
 DROP INDEX IF EXISTS uq_user_category;
-CREATE UNIQUE INDEX IF NOT EXISTS uq_user_category_active ON applications(user_id, category_id) WHERE status IN ('PENDING', 'APPROVED');
+DROP INDEX IF EXISTS uq_user_category_active;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_user_candidate_category_active ON applications(user_id, category_id, LOWER(TRIM(full_name)), dob, UPPER(TRIM(gov_id_last4))) WHERE status IN ('PENDING', 'APPROVED');
 
 -- Seed administrator full names if not set
 UPDATE users SET full_name = 'Super Administrator' WHERE role = 'SUPER_ADMIN' AND (full_name IS NULL OR full_name = '');
@@ -217,7 +232,7 @@ func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 	// Run non-destructive schema updates for existing tables
 	if _, err := pool.Exec(ctx, schemaUpdates); err != nil {
-		log.Printf("Notice on schema updates: %v", err)
+		return fmt.Errorf("schema updates: %w", err)
 	}
 	log.Println("Migrations complete.")
 	return nil

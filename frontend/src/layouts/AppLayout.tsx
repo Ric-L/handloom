@@ -3,6 +3,7 @@ import { Link, Outlet, useNavigate, useLocation } from "react-router-dom";
 import type { User } from "../types";
 import { logoutUser } from "../api";
 import TrackStatusModal from "../components/TrackStatusModal";
+import HowToApplyVideoModal from "../components/HowToApplyVideoModal";
 import {
   Menu,
   X,
@@ -11,6 +12,8 @@ import {
   PhoneCall,
   HelpCircle,
   ChevronDown,
+  PlayCircle,
+  ShieldCheck,
 } from "lucide-react";
 
 type TextScale = "sm" | "md" | "lg";
@@ -24,6 +27,8 @@ export default function AppLayout() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [portalDropdownOpen, setPortalDropdownOpen] = useState(false);
+  const [helpPopoverOpen, setHelpPopoverOpen] = useState(false);
+  const [howToApplyOpen, setHowToApplyOpen] = useState(false);
   const [trackModalOpen, setTrackModalOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [textScale, setTextScale] = useState<TextScale>(() => {
@@ -31,6 +36,7 @@ export default function AppLayout() {
   });
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const helpRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -48,18 +54,25 @@ export default function AppLayout() {
 
   useEffect(() => {
     setPortalDropdownOpen(false);
+    setHelpPopoverOpen(false);
     setMobileMenuOpen(false);
   }, [location.pathname, location.hash]);
 
   useEffect(() => {
-    if (!portalDropdownOpen) return;
+    if (!portalDropdownOpen && !helpPopoverOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setPortalDropdownOpen(false);
       }
+      if (helpRef.current && !helpRef.current.contains(e.target as Node)) {
+        setHelpPopoverOpen(false);
+      }
     };
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPortalDropdownOpen(false);
+      if (e.key === "Escape") {
+        setPortalDropdownOpen(false);
+        setHelpPopoverOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     window.addEventListener("keydown", handleEscape);
@@ -67,7 +80,7 @@ export default function AppLayout() {
       document.removeEventListener("mousedown", handleClickOutside);
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [portalDropdownOpen]);
+  }, [portalDropdownOpen, helpPopoverOpen]);
 
   const token = localStorage.getItem("token");
   const userJson = localStorage.getItem("user");
@@ -89,15 +102,28 @@ export default function AppLayout() {
     navigate("/login");
   };
 
+  const isAdminUser = user?.role === "SUPER_ADMIN" || user?.role === "REVIEWER_ADMIN";
+
   const navLinks = [
     { to: "/", label: "Overview" },
     { to: "/categories", label: "Training trades" },
-    { to: "/#pm-vikas-scheme", label: "Eligibility" },
+    { to: "/#who-can-apply", label: "Eligibility" },
+    { to: "#how-to-apply", label: "How to apply" },
     { to: "#track-modal", label: "Track status" },
-    ...(token ? [{ to: "/dashboard", label: "My portal" }] : []),
+    ...(token
+      ? [
+          {
+            to: isAdminUser ? "/admin" : "/dashboard",
+            label: isAdminUser ? "Admin Console" : "My portal",
+          },
+        ]
+      : []),
   ];
 
   const isActive = (path: string) => {
+    if (path === "#how-to-apply") {
+      return howToApplyOpen;
+    }
     if (path === "#track-modal") {
       return location.pathname.startsWith("/track");
     }
@@ -109,6 +135,10 @@ export default function AppLayout() {
 
   const handleNavClick = (to: string) => {
     setMobileMenuOpen(false);
+    if (to === "#how-to-apply") {
+      setHowToApplyOpen(true);
+      return;
+    }
     if (to === "#track-modal") {
       setTrackModalOpen(true);
       return;
@@ -149,12 +179,12 @@ export default function AppLayout() {
           </div>
 
           <div className="flex items-center gap-3">
-            <a href="tel:03852451495" className="flex items-center gap-1 text-[#D9C5A3] hover:text-[#F5EFE3] transition">
+            <span className="flex items-center gap-1 text-[#D9C5A3]">
               <PhoneCall className="w-3 h-3 text-[#D9C5A3]" aria-hidden="true" />
               <span>
                 Help &amp; support: <strong className="text-[#F5EFE3]">0385-245 1495</strong>
               </span>
-            </a>
+            </span>
 
             <span className="text-[#6E5D50] hidden sm:inline">|</span>
 
@@ -211,14 +241,14 @@ export default function AppLayout() {
           </Link>
 
           {/* Center Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-7" aria-label="Main navigation">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-7" aria-label="Main navigation">
             {navLinks.map((link) =>
-              link.to === "#track-modal" ? (
+              link.to === "#track-modal" || link.to === "#how-to-apply" ? (
                 <button
                   key={link.to}
                   type="button"
                   onClick={() => handleNavClick(link.to)}
-                  className={`text-sm font-medium transition cursor-pointer ${
+                  className={`text-sm font-medium transition cursor-pointer whitespace-nowrap ${
                     isActive(link.to)
                       ? "text-[#8B5E3C] font-semibold underline decoration-[#8B5E3C] underline-offset-8"
                       : "text-[#3B3028] hover:text-[#8B5E3C]"
@@ -234,7 +264,7 @@ export default function AppLayout() {
                     e.preventDefault();
                     handleNavClick(link.to);
                   }}
-                  className={`text-sm font-medium transition cursor-pointer ${
+                  className={`text-sm font-medium transition cursor-pointer whitespace-nowrap ${
                     isActive(link.to)
                       ? "text-[#8B5E3C] font-semibold underline decoration-[#8B5E3C] underline-offset-8"
                       : "text-[#3B3028] hover:text-[#8B5E3C]"
@@ -246,7 +276,7 @@ export default function AppLayout() {
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`text-sm font-medium transition ${
+                  className={`text-sm font-medium transition whitespace-nowrap ${
                     isActive(link.to)
                       ? "text-[#8B5E3C] font-semibold underline decoration-[#8B5E3C] underline-offset-8"
                       : "text-[#3B3028] hover:text-[#8B5E3C]"
@@ -260,28 +290,107 @@ export default function AppLayout() {
 
           {/* Right Controls */}
           <div className="hidden md:flex items-center gap-2.5 shrink-0 relative">
-            <a
-              href="tel:03852451495"
-              aria-label="Call Imphal Head Office Helpline 0385-245 1495"
-              title="Imphal Head Office Helpline: 0385-245 1495"
-              className="w-9 h-9 rounded-full border border-[#D9C5A3] bg-white flex items-center justify-center text-[#6E5D50] hover:text-[#3B3028] hover:border-[#8B5E3C] transition"
-            >
-              <HelpCircle className="w-4 h-4" aria-hidden="true" />
-            </a>
+            <div ref={helpRef} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setHelpPopoverOpen((o) => !o);
+                  setPortalDropdownOpen(false);
+                }}
+                aria-haspopup="dialog"
+                aria-expanded={helpPopoverOpen}
+                aria-label="Help and assistance"
+                title="Help & Assistance"
+                className="w-9 h-9 rounded-full border border-[#D9C5A3] bg-white flex items-center justify-center text-[#6E5D50] hover:text-[#3B3028] hover:border-[#8B5E3C] transition cursor-pointer"
+              >
+                <HelpCircle className="w-4 h-4" aria-hidden="true" />
+              </button>
+
+              {helpPopoverOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Help and Assistance"
+                  className="absolute right-0 mt-2 w-72 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl shadow-xl p-4 z-50 text-left space-y-3 animate-modal-in"
+                >
+                  <div className="flex items-center justify-between border-b border-[#E9DEC8] pb-2">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#5C6B45]">
+                      Help &amp; Assistance
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setHelpPopoverOpen(false)}
+                      aria-label="Close help popover"
+                      className="p-1 rounded-md text-[#6E5D50] hover:text-[#3B3028] hover:bg-[#EDE3D2] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-1 text-xs text-[#6E5D50]">
+                    <div className="font-semibold text-[#3B3028] flex items-center gap-1.5">
+                      <PhoneCall className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+                      <span>Imphal Head Office Helpline</span>
+                    </div>
+                    <div className="font-serif text-lg font-bold text-[#3B3028] select-all">
+                      0385-245 1495
+                    </div>
+                    <p className="text-[11px] leading-relaxed">
+                      Governor Road, Paona Bazar, Imphal 795001
+                      <br />
+                      Hours: 9:30 AM to 6:00 PM (Mon – Sat)
+                    </p>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#E9DEC8] flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHelpPopoverOpen(false);
+                        setHowToApplyOpen(true);
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-[#F5EFE3] bg-[#8B5E3C] hover:bg-[#734C30] transition cursor-pointer"
+                    >
+                      <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Watch How to Apply Video</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHelpPopoverOpen(false);
+                        setTrackModalOpen(true);
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-[#3B3028] bg-white hover:bg-[#EDE3D2] border border-[#D9C5A3] transition cursor-pointer"
+                    >
+                      <span>Track Application Status</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {token ? (
               <>
-                <Link
-                  to="/dashboard"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-[#EFE7D6] text-[#3B3028] border border-[#D9C5A3] transition shadow-sm"
-                >
-                  <UserIcon className="w-3.5 h-3.5 text-[#5C6B45]" aria-hidden="true" />
-                  <span>{user?.full_name?.split(" ")[0] || user?.mobile_number || "My Account"}</span>
-                </Link>
+                {isAdminUser ? (
+                  <Link
+                    to="/admin"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-[#EFE7D6] text-[#3B3028] border border-[#D9C5A3] transition shadow-sm whitespace-nowrap"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
+                    <span>Admin Console</span>
+                  </Link>
+                ) : (
+                  <Link
+                    to="/dashboard"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-[#EFE7D6] text-[#3B3028] border border-[#D9C5A3] transition shadow-sm whitespace-nowrap"
+                  >
+                    <UserIcon className="w-3.5 h-3.5 text-[#5C6B45]" aria-hidden="true" />
+                    <span>{user?.full_name?.split(" ")[0] || user?.mobile_number || "My Account"}</span>
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={logout}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-[#8B5E3C] bg-[#F3EAE2] hover:bg-[#E4D0BA] border border-[#D9C5A3] transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-[#8B5E3C] bg-[#F3EAE2] hover:bg-[#E4D0BA] border border-[#D9C5A3] transition cursor-pointer whitespace-nowrap"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Sign Out</span>
@@ -293,8 +402,11 @@ export default function AppLayout() {
                   type="button"
                   aria-haspopup="menu"
                   aria-expanded={portalDropdownOpen}
-                  onClick={() => setPortalDropdownOpen((o) => !o)}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-[#F5EFE3] bg-[#8B5E3C] hover:bg-[#734C30] border border-[#734C30] shadow-sm transition cursor-pointer"
+                  onClick={() => {
+                    setPortalDropdownOpen((o) => !o);
+                    setHelpPopoverOpen(false);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-[#F5EFE3] bg-[#8B5E3C] hover:bg-[#734C30] border border-[#734C30] shadow-sm transition cursor-pointer whitespace-nowrap"
                 >
                   <span>Login / Sign Up</span>
                   <ChevronDown
@@ -349,7 +461,7 @@ export default function AppLayout() {
             className="lg:hidden bg-[#FAF6EE] border-t border-[#D9C5A3] px-4 py-4 space-y-2 shadow-lg"
           >
             {navLinks.map((link) =>
-              link.to === "#track-modal" ? (
+              link.to === "#track-modal" || link.to === "#how-to-apply" ? (
                 <button
                   key={link.to}
                   type="button"
@@ -426,6 +538,11 @@ export default function AppLayout() {
       <TrackStatusModal
         isOpen={trackModalOpen}
         onClose={() => setTrackModalOpen(false)}
+      />
+
+      <HowToApplyVideoModal
+        isOpen={howToApplyOpen}
+        onClose={() => setHowToApplyOpen(false)}
       />
 
       {/* Deep Earth Footer */}

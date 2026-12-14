@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { login } from "../api";
+import { queryClient } from "../lib/queryClient";
 import {
   Smartphone,
   Lock,
@@ -25,6 +26,16 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  const focusFirstInvalidField = (errs: { mobile?: string; password?: string }) => {
+    const firstId = errs.mobile ? "login-mobile" : errs.password ? "login-password" : null;
+    if (!firstId) return;
+    const el = document.getElementById(firstId) as HTMLElement | null;
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => el.focus({ preventScroll: true }), 100);
+    }
+  };
+
   const validate = () => {
     const errs: { mobile?: string; password?: string } = {};
     if (!/^\d{10}$/.test(mobile.trim())) {
@@ -34,7 +45,11 @@ export default function LoginPage() {
       errs.password = "Please enter your password.";
     }
     setFieldErrors(errs);
-    return Object.keys(errs).length === 0;
+    if (Object.keys(errs).length > 0) {
+      focusFirstInvalidField(errs);
+      return false;
+    }
+    return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,6 +60,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const data = await login({ mobile_number: mobile.trim(), password });
+      queryClient.clear();
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
       const redirectParam = searchParams.get("redirect");
@@ -113,7 +129,7 @@ export default function LoginPage() {
           <div className="pt-6 border-t border-[#D9C5A3]/20 space-y-3 text-xs text-[#D9C5A3]">
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-[#D9C5A3] shrink-0 mt-0.5" />
-              <span>Protected session with automatic 10-minute inactivity sign-out.</span>
+              <span>Protected session with automatic 30-minute inactivity sign-out.</span>
             </div>
             <div className="flex items-center gap-2.5">
               <PhoneCall className="w-4 h-4 text-[#D9C5A3] shrink-0" />
@@ -144,7 +160,7 @@ export default function LoginPage() {
               <div>
                 <p className="font-bold">You were signed out due to inactivity</p>
                 <p className="text-xs mt-0.5 text-[#6E5D50]">
-                  For your security, sessions close automatically after 10 minutes of inactivity. Please sign in again to continue.
+                  For your security, sessions close automatically after 30 minutes of inactivity. Please sign in again to continue.
                 </p>
               </div>
             </div>

@@ -37,65 +37,96 @@ func generateRegistrationNo(categoryCode string) string {
 	return fmt.Sprintf("HND-%d-%s-%s", year, cleanCode, uid)
 }
 
-type SubmitApplicationPayload struct {
-	CategoryID       int               `json:"category_id" form:"category_id"`
-	FullName         string            `json:"full_name" form:"full_name" binding:"required"`
-	GuardianName     string            `json:"guardian_name" form:"guardian_name" binding:"required"`
-	DOB              string            `json:"dob" form:"dob"`
-	Gender           string            `json:"gender" form:"gender"`
-	MobileNumber     string            `json:"mobile_number" form:"mobile_number"`
-	Email            string            `json:"email" form:"email"`
-	AltMobile        string            `json:"alt_mobile" form:"alt_mobile"`
-	GovIDType        string            `json:"gov_id_type" form:"gov_id_type"`
-	GovIDLast4       string            `json:"gov_id_last4" form:"gov_id_last4"`
-	SocialCategory   string            `json:"social_category" form:"social_category"`
-	AddressFull      string            `json:"address_full" form:"address_full" binding:"required"`
-	District         string            `json:"district" form:"district"`
-	DistrictStatePin string            `json:"district_state_pin" form:"district_state_pin"`
-	HighestQual      string            `json:"highest_qual" form:"highest_qual" binding:"required"`
-	InstitutionName  string            `json:"institution_name" form:"institution_name"`
-	Occupation       string            `json:"occupation" form:"occupation"`
-	PrevTraining     string            `json:"prev_training" form:"prev_training"`
-	RelevantExp      string            `json:"relevant_experience" form:"relevant_experience"`
-	PreferredCentre  string            `json:"preferred_centre" form:"preferred_centre"`
-	TrainingMode     string            `json:"training_mode" form:"training_mode"`
-	BankHolderName   string            `json:"bank_holder_name" form:"bank_holder_name"`
-	BankNameBranch   string            `json:"bank_name_branch" form:"bank_name_branch"`
-	AccountNumber    string            `json:"account_number" form:"account_number"`
-	IFSCCode         string            `json:"ifsc_code" form:"ifsc_code"`
-	Documents        map[string]string `json:"documents" form:"documents"`
-	PhotographURL    string            `json:"photograph_url" form:"photograph_url"`
+var allowedDocKeys = map[string]bool{
+	"photograph":               true,
+	"id_proof":                 true,
+	"address_proof":            true,
+	"edu_cert":                 true,
+	"bank_passbook":            true,
+	"category_disability_cert": true,
+	"signature_thumb":          true,
+	"other_doc":                true,
+	"other_doc_label":          true,
 }
 
-func validateMandatoryGovIDAndBank(req *SubmitApplicationPayload) string {
+type SubmitApplicationPayload struct {
+	CategoryID                int               `json:"category_id" form:"category_id"`
+	FullName                  string            `json:"full_name" form:"full_name"`
+	GuardianName              string            `json:"guardian_name" form:"guardian_name"`
+	FatherName                string            `json:"father_name" form:"father_name"`
+	DOB                       string            `json:"dob" form:"dob"`
+	Gender                    string            `json:"gender" form:"gender"`
+	MobileNumber              string            `json:"mobile_number" form:"mobile_number"`
+	Email                     string            `json:"email" form:"email"`
+	AltMobile                 string            `json:"alt_mobile" form:"alt_mobile"`
+	GovIDType                 string            `json:"gov_id_type" form:"gov_id_type"`
+	GovIDLast4                string            `json:"gov_id_last4" form:"gov_id_last4"`
+	SocialCategory            string            `json:"social_category" form:"social_category"`
+	AddressFull               string            `json:"address_full" form:"address_full"`
+	District                  string            `json:"district" form:"district"`
+	SubDivision               string            `json:"sub_division" form:"sub_division"`
+	Village                   string            `json:"village" form:"village"`
+	DistrictStatePin          string            `json:"district_state_pin" form:"district_state_pin"`
+	PreferredTrainingDistrict string            `json:"preferred_training_district" form:"preferred_training_district"`
+	HighestQual               string            `json:"highest_qual" form:"highest_qual"`
+	InstitutionName           string            `json:"institution_name" form:"institution_name"`
+	Occupation                string            `json:"occupation" form:"occupation"`
+	PrevTraining              string            `json:"prev_training" form:"prev_training"`
+	RelevantExp               string            `json:"relevant_experience" form:"relevant_experience"`
+	PreferredCentre           string            `json:"preferred_centre" form:"preferred_centre"`
+	TrainingMode              string            `json:"training_mode" form:"training_mode"`
+	BankHolderName            string            `json:"bank_holder_name" form:"bank_holder_name"`
+	BankNameBranch            string            `json:"bank_name_branch" form:"bank_name_branch"`
+	AccountNumber             string            `json:"account_number" form:"account_number"`
+	IFSCCode                  string            `json:"ifsc_code" form:"ifsc_code"`
+	Documents                 map[string]string `json:"documents" form:"documents"`
+	PhotographURL             string            `json:"photograph_url" form:"photograph_url"`
+}
+
+func respondSubmitFieldError(c *gin.Context, field, message string) {
+	c.JSON(http.StatusBadRequest, gin.H{
+		"error":  message,
+		"field":  field,
+		"errors": map[string]string{field: message},
+	})
+}
+
+func validateMandatoryGovIDAndBankWithField(req *SubmitApplicationPayload) (string, string) {
 	req.GovIDType = sanitizeInputMax(req.GovIDType, 50)
-	if !isAllowedValue(req.GovIDType, "Aadhaar", "Voter ID", "PAN", "Ration Card") {
-		return "Please select a valid Government-issued ID type (Aadhaar, Voter ID, PAN, or Ration Card)."
+	if !strings.EqualFold(req.GovIDType, "Aadhaar") {
+		return "gov_id_type", "Aadhaar is mandatory as the Government-issued ID type."
 	}
+	req.GovIDType = "Aadhaar"
+
 	req.GovIDLast4 = strings.ToUpper(sanitizeInputMax(req.GovIDLast4, 10))
 	if !govIDLast4Regex.MatchString(req.GovIDLast4) {
-		return "Please enter the last 4 characters/digits of your Government-issued ID."
+		return "gov_id_last4", "Please enter the last 4 characters/digits of your Aadhaar number."
 	}
 
 	req.BankHolderName = sanitizeInputMax(req.BankHolderName, 150)
 	if len([]rune(req.BankHolderName)) < 2 {
-		return "Bank account holder name is mandatory for monthly stipend transfers."
+		return "bank_holder_name", "Bank account holder name is mandatory for monthly stipend transfers."
 	}
 	req.BankNameBranch = sanitizeInputMax(req.BankNameBranch, 200)
 	if len([]rune(req.BankNameBranch)) < 2 {
-		return "Bank and branch name is mandatory for monthly stipend transfers."
+		return "bank_name_branch", "Bank and branch name is mandatory for monthly stipend transfers."
 	}
 	cleanAcct := strings.ReplaceAll(strings.TrimSpace(req.AccountNumber), " ", "")
 	if !bankAccountRegex.MatchString(cleanAcct) {
-		return "Valid bank account number (6 to 20 digits) is mandatory."
+		return "account_number", "Valid bank account number (6 to 20 digits) is mandatory."
 	}
 	req.AccountNumber = cleanAcct
 
 	req.IFSCCode = strings.ToUpper(strings.TrimSpace(req.IFSCCode))
 	if !ifscRegex.MatchString(req.IFSCCode) {
-		return "Valid 11-character IFSC code is mandatory (e.g., SBIN0000123)."
+		return "ifsc_code", "Valid 11-character IFSC code is mandatory (e.g., SBIN0000123)."
 	}
-	return ""
+	return "", ""
+}
+
+func validateMandatoryGovIDAndBank(req *SubmitApplicationPayload) string {
+	_, msg := validateMandatoryGovIDAndBankWithField(req)
+	return msg
 }
 
 // Track allows applicants to check their admission progress via Mobile Number or Registration No and Date of Birth
@@ -122,6 +153,7 @@ func (h *ApplicationHandler) Track(c *gin.Context) {
 	var (
 		appID, regNo, fullName, guardianName, catTitle, catCode         string
 		gender, govIDType, govIDLast4, socialCat, addressFull, district string
+		subDivision, village, prefTrainingDist                          string
 		districtStatePin, highestQual, occupation, trainingMode, status string
 		catID                                                           int
 		dob, submittedAt                                                time.Time
@@ -136,7 +168,8 @@ func (h *ApplicationHandler) Track(c *gin.Context) {
 		SELECT a.id, a.registration_no, a.category_id, jc.title, jc.code,
 		       a.full_name, a.guardian_name, a.dob, a.gender, a.alt_mobile,
 		       a.gov_id_type, a.gov_id_last4, a.social_category,
-		       a.address_full, COALESCE(a.district, ''), a.district_state_pin,
+		       a.address_full, COALESCE(a.district, ''), COALESCE(a.sub_division, ''),
+		       COALESCE(a.village, ''), a.district_state_pin, COALESCE(a.preferred_training_district, ''),
 		       a.highest_qual, a.institution_name, a.occupation, a.prev_training,
 		       a.prior_experience, a.preferred_centre, a.training_mode,
 		       a.bank_holder_name, a.bank_name_branch, a.account_number, a.ifsc_code,
@@ -144,14 +177,14 @@ func (h *ApplicationHandler) Track(c *gin.Context) {
 		FROM applications a
 		JOIN job_categories jc ON jc.id = a.category_id
 		JOIN users u ON u.id = a.user_id
-		WHERE (u.mobile_number = $1 OR a.registration_no = $1) AND a.dob = $2::date
+		WHERE (u.mobile_number = $1 OR COALESCE(a.alt_mobile, '') = $1 OR a.registration_no = $1) AND a.dob = $2::date
 		ORDER BY a.submitted_at DESC
 		LIMIT 1
 	`, identifier, dobStr).Scan(
 		&appID, &regNo, &catID, &catTitle, &catCode,
 		&fullName, &guardianName, &dob, &gender, &altMobile,
 		&govIDType, &govIDLast4, &socialCat,
-		&addressFull, &district, &districtStatePin,
+		&addressFull, &district, &subDivision, &village, &districtStatePin, &prefTrainingDist,
 		&highestQual, &institutionName, &occupation, &prevTraining,
 		&priorExpRaw, &preferredCentre, &trainingMode,
 		&bankHolderName, &bankNameBranch, &accountNumber, &ifscCode,
@@ -179,23 +212,26 @@ func (h *ApplicationHandler) Track(c *gin.Context) {
 	}
 
 	res := gin.H{
-		"application_id":     appID,
-		"registration_no":    regNo,
-		"category_id":        catID,
-		"category":           catTitle,
-		"category_code":      catCode,
-		"full_name":          fullName,
-		"guardian_name":      guardianName,
-		"dob":                dob.Format("2006-01-02"),
-		"gender":             gender,
-		"alt_mobile":         altMobile,
-		"gov_id_type":        govIDType,
-		"gov_id_last4":       govIDLast4,
-		"social_category":    socialCat,
-		"address_full":       addressFull,
-		"district":           district,
-		"district_state_pin": districtStatePin,
-		"highest_qual":       highestQual,
+		"application_id":              appID,
+		"registration_no":             regNo,
+		"category_id":                 catID,
+		"category":                    catTitle,
+		"category_code":               catCode,
+		"full_name":                   fullName,
+		"guardian_name":               guardianName,
+		"dob":                         dob.Format("2006-01-02"),
+		"gender":                      gender,
+		"alt_mobile":                  altMobile,
+		"gov_id_type":                 govIDType,
+		"gov_id_last4":                govIDLast4,
+		"social_category":             socialCat,
+		"address_full":                addressFull,
+		"district":                    district,
+		"sub_division":                subDivision,
+		"village":                     village,
+		"district_state_pin":          districtStatePin,
+		"preferred_training_district": prefTrainingDist,
+		"highest_qual":                highestQual,
 		"institution_name":   institutionName,
 		"occupation":         occupation,
 		"prev_training":      prevTraining,
@@ -229,7 +265,7 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 	var req SubmitApplicationPayload
 	// Bind JSON or Multipart
 	if err := c.ShouldBind(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid application data. Please check required fields and formatting."})
+		respondSubmitFieldError(c, "category_id", "Invalid application data. Please check required fields and formatting.")
 		return
 	}
 
@@ -244,69 +280,49 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 	}
 
 	if req.CategoryID <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Please select a valid artisan training category"})
+		respondSubmitFieldError(c, "category_id", "Please select a valid artisan training category")
 		return
 	}
 
-	// Verify category exists and admissions are open
-	var catCode string
-	var isOpen bool
-	err := h.DB.QueryRow(ctx,
-		`SELECT code, is_approval_open FROM job_categories WHERE id = $1`, req.CategoryID,
-	).Scan(&catCode, &isOpen)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Selected artisan category does not exist"})
+	// Validate Preference of Training (District)
+	normPrefDist, ok := NormalizeManipurDistrict(req.PreferredTrainingDistrict)
+	if !ok {
+		respondSubmitFieldError(c, "preferred_training_district", "Please select a valid Preference of Training district in Manipur.")
+		return
+	}
+	req.PreferredTrainingDistrict = normPrefDist
+
+	// Validate Candidate Full Name & Father's Name
+	req.FullName = sanitizeInputMax(req.FullName, 150)
+	if len([]rune(req.FullName)) < 2 {
+		respondSubmitFieldError(c, "full_name", "Candidate full name is required (at least 2 characters).")
 		return
 	}
 
-	if !isOpen {
-		c.JSON(http.StatusConflict, gin.H{"error": "Admissions for this category are currently closed (quota reached)."})
+	if strings.TrimSpace(req.GuardianName) == "" && strings.TrimSpace(req.FatherName) != "" {
+		req.GuardianName = req.FatherName
+	}
+	req.GuardianName = sanitizeInputMax(req.GuardianName, 150)
+	if len([]rune(req.GuardianName)) < 2 {
+		respondSubmitFieldError(c, "guardian_name", "Father's name is required (at least 2 characters).")
 		return
 	}
 
-	// Block duplicate submissions while an existing application for this trade is PENDING or APPROVED.
-	// Previously REJECTED applications remain archived and allow submitting a new application.
-	var activeStatus string
-	activeErr := h.DB.QueryRow(ctx,
-		`SELECT status FROM applications
-		 WHERE user_id = $1 AND category_id = $2 AND status IN ('PENDING', 'APPROVED')
-		 ORDER BY submitted_at DESC
-		 LIMIT 1`,
-		userID, req.CategoryID,
-	).Scan(&activeStatus)
-	if activeErr == nil {
-		c.JSON(http.StatusConflict, gin.H{
-			"error": fmt.Sprintf(
-				"You already have a %s application for this category. A new application can only be submitted if your previous application for this category was rejected.",
-				strings.ToLower(activeStatus),
-			),
-			"code":            "DUPLICATE_ACTIVE_APPLICATION",
-			"existing_status": activeStatus,
-		})
-		return
-	}
-
-	// Validate Date of Birth (fallback to user profile DOB if omitted)
+	// Validate Date of Birth (strictly from candidate input; do NOT pull from user profile)
 	dobInput := strings.TrimSpace(req.DOB)
 	if dobInput == "" {
-		var profileDOB *string
-		_ = h.DB.QueryRow(ctx, `SELECT dob FROM users WHERE id = $1`, userID).Scan(&profileDOB)
-		if profileDOB != nil {
-			dobInput = strings.TrimSpace(*profileDOB)
-		}
+		respondSubmitFieldError(c, "dob", "Date of birth is required (YYYY-MM-DD).")
+		return
 	}
 	parsedDOB, err := time.Parse("2006-01-02", dobInput)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid Date of Birth format. Please use YYYY-MM-DD."})
+		respondSubmitFieldError(c, "dob", "Invalid Date of Birth format. Please use YYYY-MM-DD.")
 		return
 	}
 	if errMsg := validateApplicantDOBRange(parsedDOB); errMsg != "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
+		respondSubmitFieldError(c, "dob", errMsg)
 		return
 	}
-
-	// Generate system tamper-proof registration number for administrators
-	regNo := generateRegistrationNo(catCode)
 
 	// Defaults & strict enum allowlists
 	req.Gender = strings.ToUpper(strings.TrimSpace(req.Gender))
@@ -314,12 +330,7 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 		req.Gender = "MALE"
 	}
 	if !isAllowedValue(req.Gender, "MALE", "FEMALE", "OTHER") {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid gender selection."})
-		return
-	}
-
-	if errMsg := validateMandatoryGovIDAndBank(&req); errMsg != "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
+		respondSubmitFieldError(c, "gender", "Invalid gender selection.")
 		return
 	}
 
@@ -328,11 +339,24 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 		req.SocialCategory = "ST"
 	}
 	if strings.EqualFold(req.SocialCategory, "GENERAL") {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "General category is not eligible under this scheme."})
+		respondSubmitFieldError(c, "social_category", "General category is not eligible under this scheme.")
 		return
 	}
 	if !isAllowedValue(req.SocialCategory, "ST", "SC", "OBC", "OTHER") {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid social category selection."})
+		respondSubmitFieldError(c, "social_category", "Invalid social category selection.")
+		return
+	}
+
+	cleanAltMobile := strings.TrimSpace(req.AltMobile)
+	if cleanAltMobile != "" && !phone10Regex.MatchString(cleanAltMobile) {
+		respondSubmitFieldError(c, "alt_mobile", "Candidate mobile number must be a valid 10-digit number.")
+		return
+	}
+	req.AltMobile = cleanAltMobile
+
+	cleanEmail := strings.ToLower(strings.TrimSpace(req.Email))
+	if cleanEmail != "" && !isValidEmail(cleanEmail) {
+		respondSubmitFieldError(c, "email", "Please enter a valid email address.")
 		return
 	}
 
@@ -341,20 +365,34 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 		if norm, ok := NormalizeManipurDistrict(req.District); ok {
 			resolvedDistrict = norm
 		} else {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Please select a valid district of Manipur."})
+			respondSubmitFieldError(c, "district", "Please select a valid district of Manipur.")
 			return
 		}
 	} else {
-		var userDistrict *string
-		_ = h.DB.QueryRow(ctx, `SELECT district FROM users WHERE id = $1`, userID).Scan(&userDistrict)
-		userDistVal := ""
-		if userDistrict != nil {
-			userDistVal = *userDistrict
-		}
-		guessed := ResolveDistrictFromTexts(req.DistrictStatePin, req.AddressFull, userDistVal)
+		guessed := ResolveDistrictFromTexts(req.DistrictStatePin, req.AddressFull)
 		if guessed != "Other / Unspecified" {
 			resolvedDistrict = guessed
 		}
+	}
+
+	cleanSubDivision := sanitizeInputMax(req.SubDivision, 100)
+	cleanVillage := sanitizeInputMax(req.Village, 120)
+
+	req.AddressFull = sanitizeInputMax(req.AddressFull, 500)
+	if len([]rune(req.AddressFull)) < 2 {
+		respondSubmitFieldError(c, "address_full", "Full residential address is required.")
+		return
+	}
+
+	req.HighestQual = sanitizeInputMax(req.HighestQual, 20)
+	if req.HighestQual == "" {
+		respondSubmitFieldError(c, "highest_qual", "Highest qualification is required.")
+		return
+	}
+
+	if errField, errMsg := validateMandatoryGovIDAndBankWithField(&req); errMsg != "" {
+		respondSubmitFieldError(c, errField, errMsg)
+		return
 	}
 
 	if req.DistrictStatePin == "" {
@@ -381,21 +419,10 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 	if req.PhotographURL != "" {
 		req.Documents["photograph"] = req.PhotographURL
 	}
-	allowedDocKeys := map[string]bool{
-		"photograph":               true,
-		"id_proof":                 true,
-		"address_proof":            true,
-		"edu_cert":                 true,
-		"bank_passbook":            true,
-		"category_disability_cert": true,
-		"signature_thumb":          true,
-		"other_doc":                true,
-		"other_doc_label":          true,
-	}
 	sanitizedDocs := make(map[string]string)
 	for k, v := range req.Documents {
 		if !allowedDocKeys[k] {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Unsupported document field supplied."})
+			respondSubmitFieldError(c, "id_proof", "Unsupported document field supplied.")
 			return
 		}
 		trimmedVal := strings.TrimSpace(v)
@@ -407,30 +434,64 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 			continue
 		}
 		if !safeUploadURLRegex.MatchString(trimmedVal) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid document URL format. Please re-upload your document."})
+			respondSubmitFieldError(c, k, "Invalid document URL format. Please re-upload your document.")
 			return
 		}
 		sanitizedDocs[k] = trimmedVal
 	}
 	req.Documents = sanitizedDocs
 
-	requiredDocs := []struct {
-		Key   string
-		Label string
-	}{
-		{"photograph", "Passport-size Photograph"},
-		{"id_proof", "Government-issued ID"},
-		{"address_proof", "Address Proof"},
-		{"edu_cert", "Education Certificate"},
-		{"category_disability_cert", "ST / Minority Certificate"},
-	}
-	for _, doc := range requiredDocs {
-		if strings.TrimSpace(req.Documents[doc.Key]) == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": doc.Label + " upload is mandatory."})
-			return
-		}
+	if strings.TrimSpace(req.Documents["id_proof"]) == "" {
+		respondSubmitFieldError(c, "id_proof", "Aadhaar Card document upload is mandatory.")
+		return
 	}
 	docBytes, _ := json.Marshal(req.Documents)
+
+	// Verify category exists and admissions are open
+	var catCode string
+	var isOpen bool
+	err = h.DB.QueryRow(ctx,
+		`SELECT code, is_approval_open FROM job_categories WHERE id = $1`, req.CategoryID,
+	).Scan(&catCode, &isOpen)
+	if err != nil {
+		respondSubmitFieldError(c, "category_id", "Selected artisan category does not exist")
+		return
+	}
+
+	if !isOpen {
+		c.JSON(http.StatusConflict, gin.H{"error": "Admissions for this category are currently closed (quota reached)."})
+		return
+	}
+
+	// Block duplicate active submissions for the same candidate in this trade while PENDING or APPROVED.
+	// Different candidates under the same account are allowed, and previously REJECTED applications remain archived.
+	var activeStatus string
+	activeErr := h.DB.QueryRow(ctx,
+		`SELECT status FROM applications
+		 WHERE user_id = $1
+		   AND category_id = $2
+		   AND LOWER(TRIM(full_name)) = LOWER(TRIM($3))
+		   AND dob = $4::date
+		   AND UPPER(TRIM(gov_id_last4)) = UPPER(TRIM($5))
+		   AND status IN ('PENDING', 'APPROVED')
+		 ORDER BY submitted_at DESC
+		 LIMIT 1`,
+		userID, req.CategoryID, req.FullName, parsedDOB.Format("2006-01-02"), req.GovIDLast4,
+	).Scan(&activeStatus)
+	if activeErr == nil {
+		c.JSON(http.StatusConflict, gin.H{
+			"error": fmt.Sprintf(
+				"This candidate already has a %s application for this category. A new application for the same candidate can only be submitted if their previous application was rejected.",
+				strings.ToLower(activeStatus),
+			),
+			"code":            "DUPLICATE_ACTIVE_APPLICATION",
+			"existing_status": activeStatus,
+		})
+		return
+	}
+
+	// Generate system tamper-proof registration number for administrators
+	regNo := generateRegistrationNo(catCode)
 
 	// Prepare Prior Experience
 	expData := map[string]interface{}{}
@@ -447,23 +508,25 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 	err = h.DB.QueryRow(ctx, `
 		INSERT INTO applications (
 			registration_no, user_id, category_id, full_name, guardian_name, dob, gender,
-			alt_mobile, gov_id_type, gov_id_last4, social_category, address_full, district, district_state_pin,
+			alt_mobile, gov_id_type, gov_id_last4, social_category, address_full,
+			district, sub_division, village, district_state_pin, preferred_training_district,
 			highest_qual, institution_name, occupation, prev_training, prior_experience, preferred_centre, training_mode,
 			bank_holder_name, bank_name_branch, account_number, ifsc_code, documents, status
 		) VALUES (
 			$1, $2, $3, $4, $5, $6, $7,
-			NULLIF($8, ''), $9, $10, $11, $12, NULLIF($13, ''), $14,
-			$15, NULLIF($16, ''), $17, NULLIF($18, ''), $19, NULLIF($20, ''), $21,
-			NULLIF($22, ''), NULLIF($23, ''), NULLIF($24, ''), NULLIF($25, ''), $26, 'PENDING'
+			NULLIF($8, ''), $9, $10, $11, $12,
+			NULLIF($13, ''), NULLIF($14, ''), NULLIF($15, ''), $16, NULLIF($17, ''),
+			$18, NULLIF($19, ''), $20, NULLIF($21, ''), $22, NULLIF($23, ''), $24,
+			NULLIF($25, ''), NULLIF($26, ''), NULLIF($27, ''), NULLIF($28, ''), $29, 'PENDING'
 		) RETURNING id, status, submitted_at`,
 		regNo, userID, req.CategoryID,
-		sanitizeInputMax(req.FullName, 150), sanitizeInputMax(req.GuardianName, 150), parsedDOB, req.Gender,
-		sanitizeInputMax(req.AltMobile, 15), req.GovIDType, sanitizeInputMax(req.GovIDLast4, 4), req.SocialCategory,
-		sanitizeInputMax(req.AddressFull, 500), resolvedDistrict, sanitizeInputMax(req.DistrictStatePin, 150),
-		sanitizeInputMax(req.HighestQual, 20), sanitizeInputMax(req.InstitutionName, 200), sanitizeInputMax(req.Occupation, 20),
+		req.FullName, req.GuardianName, parsedDOB, req.Gender,
+		req.AltMobile, req.GovIDType, req.GovIDLast4, req.SocialCategory,
+		req.AddressFull, resolvedDistrict, cleanSubDivision, cleanVillage,
+		sanitizeInputMax(req.DistrictStatePin, 150), req.PreferredTrainingDistrict,
+		req.HighestQual, sanitizeInputMax(req.InstitutionName, 200), sanitizeInputMax(req.Occupation, 20),
 		sanitizeInputMax(req.PrevTraining, 300), expBytes, sanitizeInputMax(req.PreferredCentre, 150), sanitizeInputMax(req.TrainingMode, 30),
-		sanitizeInputMax(req.BankHolderName, 150), sanitizeInputMax(req.BankNameBranch, 200),
-		sanitizeInputMax(req.AccountNumber, 40), sanitizeInputMax(req.IFSCCode, 20),
+		req.BankHolderName, req.BankNameBranch, req.AccountNumber, req.IFSCCode,
 		docBytes,
 	).Scan(&appID, &status, &submittedAt)
 
@@ -471,7 +534,7 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			c.JSON(http.StatusConflict, gin.H{
-				"error": "You already have a pending or approved application for this category.",
+				"error": "This candidate already has a pending or approved application for this category.",
 				"code":  "DUPLICATE_ACTIVE_APPLICATION",
 			})
 			return
@@ -480,16 +543,6 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to save application. Please verify all fields and try again."})
 		return
 	}
-
-	// Sync full_name and missing profile dob/district back to user record
-	_, _ = h.DB.Exec(ctx,
-		`UPDATE users
-		 SET full_name = COALESCE(NULLIF($1, ''), full_name),
-		     dob = COALESCE(NULLIF(dob, ''), $2),
-		     district = COALESCE(NULLIF(district, ''), NULLIF($3, ''))
-		 WHERE id = $4`,
-		sanitizeInputMax(req.FullName, 150), parsedDOB.Format("2006-01-02"), resolvedDistrict, userID,
-	)
 
 	userRole := c.GetString("role")
 	audit.Log(c.Request.Context(), h.DB, &userID, userRole, audit.ActionApplicationSubmit, &appID, c.ClientIP(), nil, nil, map[string]any{
@@ -512,8 +565,10 @@ func (h *ApplicationHandler) MyApplications(c *gin.Context) {
 
 	rows, err := h.DB.Query(c.Request.Context(), `
 		SELECT a.id, a.registration_no, a.user_id, a.category_id, jc.code, jc.title,
-		       a.full_name, a.guardian_name, a.dob, a.gender, a.social_category,
-		       a.district_state_pin, a.status, a.rejection_reason, a.submitted_at
+		       a.full_name, a.guardian_name, a.dob, a.gender, COALESCE(a.gov_id_last4, ''), a.social_category,
+		       COALESCE(a.district, ''), COALESCE(a.sub_division, ''), COALESCE(a.village, ''),
+		       a.district_state_pin, COALESCE(a.preferred_training_district, ''),
+		       a.status, a.rejection_reason, a.submitted_at, a.reviewed_at
 		FROM applications a
 		JOIN job_categories jc ON jc.id = a.category_id
 		WHERE a.user_id = $1
@@ -527,37 +582,48 @@ func (h *ApplicationHandler) MyApplications(c *gin.Context) {
 	var apps []gin.H
 	for rows.Next() {
 		var (
-			id, regNo, uid, catCode, catTitle, fullName, guardianName, gender, socialCat, district, status string
-			catID                                                                                          int
-			dob                                                                                            time.Time
-			submittedAt                                                                                    time.Time
-			rejectionReason                                                                                *string
+			id, regNo, uid, catCode, catTitle, fullName, guardianName, gender, govIDLast4, socialCat string
+			district, subDivision, village, districtStatePin, prefTrainingDist, status              string
+			catID                                                                                   int
+			dob                                                                                     time.Time
+			submittedAt                                                                             time.Time
+			rejectionReason                                                                         *string
+			reviewedAt                                                                              *time.Time
 		)
 
 		if err := rows.Scan(
 			&id, &regNo, &uid, &catID, &catCode, &catTitle,
-			&fullName, &guardianName, &dob, &gender, &socialCat,
-			&district, &status, &rejectionReason, &submittedAt,
+			&fullName, &guardianName, &dob, &gender, &govIDLast4, &socialCat,
+			&district, &subDivision, &village, &districtStatePin, &prefTrainingDist,
+			&status, &rejectionReason, &submittedAt, &reviewedAt,
 		); err != nil {
 			continue
 		}
 
 		item := gin.H{
-			"id":                 id,
-			"registration_no":    regNo,
-			"user_id":            uid,
-			"category_id":        catID,
-			"category_code":      catCode,
-			"category_title":     catTitle,
-			"full_name":          fullName,
-			"guardian_name":      guardianName,
-			"dob":                dob.Format("2006-01-02"),
-			"gender":             gender,
-			"social_category":    socialCat,
-			"district_state_pin": district,
-			"status":             status,
-			"rejection_reason":   rejectionReason,
-			"submitted_at":       submittedAt.Format(time.RFC3339),
+			"id":                          id,
+			"registration_no":             regNo,
+			"user_id":                     uid,
+			"category_id":                 catID,
+			"category_code":               catCode,
+			"category_title":              catTitle,
+			"full_name":                   fullName,
+			"guardian_name":               guardianName,
+			"dob":                         dob.Format("2006-01-02"),
+			"gender":                      gender,
+			"gov_id_last4":                govIDLast4,
+			"social_category":             socialCat,
+			"district":                    district,
+			"sub_division":                subDivision,
+			"village":                     village,
+			"district_state_pin":          districtStatePin,
+			"preferred_training_district": prefTrainingDist,
+			"status":                      status,
+			"rejection_reason":            rejectionReason,
+			"submitted_at":                submittedAt.Format(time.RFC3339),
+		}
+		if reviewedAt != nil {
+			item["reviewed_at"] = reviewedAt.Format(time.RFC3339)
 		}
 
 		apps = append(apps, item)
@@ -594,7 +660,9 @@ func (h *ApplicationHandler) GetApprovedSlip(c *gin.Context) {
 		SELECT a.id, a.registration_no, a.user_id, a.category_id, jc.code, jc.title,
 		       a.full_name, a.guardian_name, a.dob, a.gender, a.alt_mobile,
 		       a.gov_id_type, a.gov_id_last4, a.social_category, a.address_full,
-		       a.district_state_pin, a.highest_qual, a.institution_name,
+		       COALESCE(a.district, ''), COALESCE(a.sub_division, ''), COALESCE(a.village, ''),
+		       a.district_state_pin, COALESCE(a.preferred_training_district, ''),
+		       a.highest_qual, a.institution_name,
 		       a.occupation, a.prev_training, a.preferred_centre, a.training_mode,
 		       a.bank_holder_name, a.bank_name_branch, a.account_number, a.ifsc_code,
 		       a.status, a.reviewed_by, a.reviewed_at, a.submitted_at
@@ -605,7 +673,8 @@ func (h *ApplicationHandler) GetApprovedSlip(c *gin.Context) {
 
 	var (
 		id, regNo, appUserID, catCode, catTitle, fullName, guardian, gender, govIDType, govIDLast4 string
-		socialCat, addressFull, districtState, highestQual, occupation, trainingMode, status       string
+		socialCat, addressFull, district, subDivision, village, districtState, prefTrainingDist    string
+		highestQual, occupation, trainingMode, status                                              string
 		catID                                                                                      int
 		dob, submittedAt                                                                           time.Time
 		altMobile, institutionName, prevTraining, preferredCentre                                  *string
@@ -618,7 +687,8 @@ func (h *ApplicationHandler) GetApprovedSlip(c *gin.Context) {
 		&id, &regNo, &appUserID, &catID, &catCode, &catTitle,
 		&fullName, &guardian, &dob, &gender, &altMobile,
 		&govIDType, &govIDLast4, &socialCat, &addressFull,
-		&districtState, &highestQual, &institutionName,
+		&district, &subDivision, &village, &districtState, &prefTrainingDist,
+		&highestQual, &institutionName,
 		&occupation, &prevTraining, &preferredCentre, &trainingMode,
 		&bankHolderName, &bankNameBranch, &accountNumber, &ifscCode,
 		&status, &reviewedBy, &reviewedAt, &submittedAt,
@@ -641,22 +711,26 @@ func (h *ApplicationHandler) GetApprovedSlip(c *gin.Context) {
 	}
 
 	res := gin.H{
-		"id":                 id,
-		"registration_no":    regNo,
-		"category_id":        catID,
-		"category_code":      catCode,
-		"category_title":     catTitle,
-		"full_name":          fullName,
-		"guardian_name":      guardian,
-		"dob":                dob.Format("2006-01-02"),
-		"gender":             gender,
-		"alt_mobile":         altMobile,
-		"gov_id_type":        govIDType,
-		"gov_id_last4":       govIDLast4,
-		"social_category":    socialCat,
-		"address_full":       addressFull,
-		"district_state_pin": districtState,
-		"highest_qual":       highestQual,
+		"id":                          id,
+		"registration_no":             regNo,
+		"category_id":                 catID,
+		"category_code":               catCode,
+		"category_title":              catTitle,
+		"full_name":                   fullName,
+		"guardian_name":               guardian,
+		"dob":                         dob.Format("2006-01-02"),
+		"gender":                      gender,
+		"alt_mobile":                  altMobile,
+		"gov_id_type":                 govIDType,
+		"gov_id_last4":                govIDLast4,
+		"social_category":             socialCat,
+		"address_full":                addressFull,
+		"district":                    district,
+		"sub_division":                subDivision,
+		"village":                     village,
+		"district_state_pin":          districtState,
+		"preferred_training_district": prefTrainingDist,
+		"highest_qual":                highestQual,
 		"institution_name":   institutionName,
 		"occupation":         occupation,
 		"prev_training":      prevTraining,
@@ -888,9 +962,15 @@ func (h *ApplicationHandler) ServeUploadedFile(c *gin.Context) {
 		contentType = fallbackContentType
 	}
 
+	disposition := "inline"
+	downloadParam := strings.ToLower(strings.TrimSpace(c.Query("download")))
+	if downloadParam == "1" || downloadParam == "true" {
+		disposition = "attachment"
+	}
+
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Cache-Control", "private, no-store")
-	c.Header("Content-Disposition", fmt.Sprintf("inline; filename=%q", filename))
+	c.Header("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, filename))
 	c.Header("Content-Type", contentType)
 	c.DataFromReader(http.StatusOK, response.ContentLength, contentType, response.Body, nil)
 }
@@ -911,7 +991,9 @@ func (h *ApplicationHandler) GetApplicationDossier(c *gin.Context) {
 		SELECT a.id, a.registration_no, a.user_id, a.category_id, jc.code, jc.title,
 		       a.full_name, a.guardian_name, a.dob, a.gender, a.alt_mobile,
 		       a.gov_id_type, a.gov_id_last4, a.social_category, a.address_full,
-		       a.district_state_pin, a.highest_qual, a.institution_name,
+		       COALESCE(a.district, ''), COALESCE(a.sub_division, ''), COALESCE(a.village, ''),
+		       a.district_state_pin, COALESCE(a.preferred_training_district, ''),
+		       a.highest_qual, a.institution_name,
 		       a.occupation, a.prev_training, a.prior_experience, a.preferred_centre, a.training_mode,
 		       a.bank_holder_name, a.bank_name_branch, a.account_number, a.ifsc_code,
 		       a.documents, a.status, a.rejection_reason, a.submitted_at
@@ -922,7 +1004,8 @@ func (h *ApplicationHandler) GetApplicationDossier(c *gin.Context) {
 
 	var (
 		id, regNo, appUserID, catCode, catTitle, fullName, guardian, gender, govIDType, govIDLast4 string
-		socialCat, addressFull, districtState, highestQual, occupation, trainingMode, status       string
+		socialCat, addressFull, district, subDivision, village, districtState, prefTrainingDist    string
+		highestQual, occupation, trainingMode, status                                              string
 		catID                                                                                      int
 		dob, submittedAt                                                                           time.Time
 		altMobile, institutionName, prevTraining, preferredCentre                                  *string
@@ -934,7 +1017,8 @@ func (h *ApplicationHandler) GetApplicationDossier(c *gin.Context) {
 		&id, &regNo, &appUserID, &catID, &catCode, &catTitle,
 		&fullName, &guardian, &dob, &gender, &altMobile,
 		&govIDType, &govIDLast4, &socialCat, &addressFull,
-		&districtState, &highestQual, &institutionName,
+		&district, &subDivision, &village, &districtState, &prefTrainingDist,
+		&highestQual, &institutionName,
 		&occupation, &prevTraining, &priorExpRaw, &preferredCentre, &trainingMode,
 		&bankHolderName, &bankNameBranch, &accountNumber, &ifscCode,
 		&documentsRaw, &status, &rejectionReason, &submittedAt,
@@ -960,21 +1044,25 @@ func (h *ApplicationHandler) GetApplicationDossier(c *gin.Context) {
 	}
 
 	res := gin.H{
-		"id":                 id,
-		"category_id":        catID,
-		"category_code":      catCode,
-		"category_title":     catTitle,
-		"full_name":          fullName,
-		"guardian_name":      guardian,
-		"dob":                dob.Format("2006-01-02"),
-		"gender":             gender,
-		"alt_mobile":         altMobile,
-		"gov_id_type":        govIDType,
-		"gov_id_last4":       govIDLast4,
-		"social_category":    socialCat,
-		"address_full":       addressFull,
-		"district_state_pin": districtState,
-		"highest_qual":       highestQual,
+		"id":                          id,
+		"category_id":                 catID,
+		"category_code":               catCode,
+		"category_title":              catTitle,
+		"full_name":                   fullName,
+		"guardian_name":               guardian,
+		"dob":                         dob.Format("2006-01-02"),
+		"gender":                      gender,
+		"alt_mobile":                  altMobile,
+		"gov_id_type":                 govIDType,
+		"gov_id_last4":                govIDLast4,
+		"social_category":             socialCat,
+		"address_full":                addressFull,
+		"district":                    district,
+		"sub_division":                subDivision,
+		"village":                     village,
+		"district_state_pin":          districtState,
+		"preferred_training_district": prefTrainingDist,
+		"highest_qual":                highestQual,
 		"institution_name":   institutionName,
 		"occupation":         occupation,
 		"prev_training":      prevTraining,
@@ -1060,6 +1148,29 @@ func (h *ApplicationHandler) UpdateApplication(c *gin.Context) {
 	if req.PhotographURL != "" {
 		req.Documents["photograph"] = req.PhotographURL
 	}
+	if req.Documents != nil {
+		sanitizedDocs := make(map[string]string)
+		for k, v := range req.Documents {
+			if !allowedDocKeys[k] {
+				respondSubmitFieldError(c, "id_proof", "Unsupported document field supplied.")
+				return
+			}
+			trimmedVal := strings.TrimSpace(v)
+			if trimmedVal == "" {
+				continue
+			}
+			if k == "other_doc_label" {
+				sanitizedDocs[k] = sanitizeInputMax(trimmedVal, 120)
+				continue
+			}
+			if !safeUploadURLRegex.MatchString(trimmedVal) {
+				respondSubmitFieldError(c, k, "Invalid document URL format. Please re-upload your document.")
+				return
+			}
+			sanitizedDocs[k] = trimmedVal
+		}
+		req.Documents = sanitizedDocs
+	}
 	docBytes, _ := json.Marshal(req.Documents)
 
 	expData := map[string]interface{}{}
@@ -1092,8 +1203,11 @@ func (h *ApplicationHandler) UpdateApplication(c *gin.Context) {
 			bank_name_branch = $19,
 			account_number = $20,
 			ifsc_code = $21,
-			documents = CASE WHEN $22::jsonb != '{}'::jsonb THEN $22::jsonb ELSE documents END
-		WHERE id = $23
+			documents = CASE WHEN $22::jsonb != '{}'::jsonb THEN $22::jsonb ELSE documents END,
+			sub_division = COALESCE(NULLIF($23, ''), sub_division),
+			village = COALESCE(NULLIF($24, ''), village),
+			preferred_training_district = COALESCE(NULLIF($25, ''), preferred_training_district)
+		WHERE id = $26
 	`,
 		strings.TrimSpace(req.FullName), strings.TrimSpace(req.GuardianName),
 		parsedDOB, req.Gender,
@@ -1103,17 +1217,14 @@ func (h *ApplicationHandler) UpdateApplication(c *gin.Context) {
 		strings.TrimSpace(req.PrevTraining), expBytes, strings.TrimSpace(req.PreferredCentre), req.TrainingMode,
 		strings.TrimSpace(req.BankHolderName), strings.TrimSpace(req.BankNameBranch),
 		strings.TrimSpace(req.AccountNumber), strings.TrimSpace(req.IFSCCode),
-		docBytes, appID,
+		docBytes, sanitizeInputMax(req.SubDivision, 100), sanitizeInputMax(req.Village, 120),
+		sanitizeInputMax(req.PreferredTrainingDistrict, 80), appID,
 	)
 
 	if err != nil {
 		log.Printf("[UPDATE APPLICATION ERROR] app=%s err=%v", appID, err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update application."})
 		return
-	}
-
-	if strings.TrimSpace(req.FullName) != "" {
-		_, _ = h.DB.Exec(ctx, `UPDATE users SET full_name = $1 WHERE id = (SELECT user_id FROM applications WHERE id = $2)`, strings.TrimSpace(req.FullName), appID)
 	}
 
 	if isAdmin {

@@ -31,23 +31,34 @@ const candidateSummaryCTE = `
 			COALESCE(u.country, 'India') AS country,
 			COALESCE(u.state, 'Manipur') AS state,
 			COALESCE(u.district, '') AS district,
+			COALESCE(NULLIF(u.sub_division, ''), latest_app.sub_division, '') AS sub_division,
+			COALESCE(NULLIF(u.village, ''), latest_app.village, '') AS village,
+			COALESCE(u.sub_division, '') AS user_sub_division,
+			COALESCE(u.village, '') AS user_village,
 			COALESCE(u.address_line1, '') AS address_line1,
 			COALESCE(u.address_line2, '') AS address_line2,
 			COALESCE(u.address_line3, '') AS address_line3,
 			COUNT(a.id)::int AS application_count,
 			COALESCE(latest_app.status, 'NONE') AS latest_status,
-			COALESCE(latest_app.social_category, 'NONE') AS social_category
+			COALESCE(latest_app.social_category, 'NONE') AS social_category,
+			COALESCE(latest_app.sub_division, '') AS latest_app_sub_division,
+			COALESCE(latest_app.village, '') AS latest_app_village,
+			COALESCE(latest_app.address_full, '') AS latest_app_address_full,
+			COALESCE(latest_app.preferred_training_district, '') AS preferred_training_district
 		FROM users u
 		LEFT JOIN applications a ON a.user_id = u.id
 		LEFT JOIN (
-			SELECT DISTINCT ON (user_id) user_id, full_name, status, social_category, submitted_at
+			SELECT DISTINCT ON (user_id) user_id, full_name, status, social_category,
+			       sub_division, village, address_full, preferred_training_district, submitted_at
 			FROM applications
 			ORDER BY user_id, submitted_at DESC
 		) latest_app ON latest_app.user_id = u.id
 		WHERE u.role = 'APPLICANT'
 		GROUP BY u.id, u.mobile_number, u.email, u.created_at, u.full_name, u.father_name, u.mother_name,
-			u.dob, u.country, u.state, u.district, u.address_line1, u.address_line2, u.address_line3,
-			latest_app.full_name, latest_app.status, latest_app.social_category
+			u.dob, u.country, u.state, u.district, u.sub_division, u.village,
+			u.address_line1, u.address_line2, u.address_line3,
+			latest_app.full_name, latest_app.status, latest_app.social_category,
+			latest_app.sub_division, latest_app.village, latest_app.address_full, latest_app.preferred_training_district
 	)
 `
 
@@ -57,6 +68,8 @@ func buildCandidateFilterQuery(c *gin.Context) (string, []any, string) {
 	mobileFilter := strings.TrimSpace(c.Query("mobile"))
 	emailFilter := strings.TrimSpace(c.Query("email"))
 	districtFilter := strings.TrimSpace(c.Query("district"))
+	subDivFilter := strings.TrimSpace(c.Query("sub_division"))
+	villageFilter := strings.TrimSpace(c.Query("village"))
 	minAppsStr := strings.TrimSpace(c.Query("min_applications"))
 	maxAppsStr := strings.TrimSpace(c.Query("max_applications"))
 	hasAppsStr := strings.ToLower(strings.TrimSpace(c.Query("has_applications")))
@@ -89,12 +102,28 @@ func buildCandidateFilterQuery(c *gin.Context) (string, []any, string) {
 		args = append(args, "%"+districtFilter+"%")
 		argIdx++
 	}
+	if subDivFilter != "" {
+		whereClauses = append(whereClauses, fmt.Sprintf(
+			"(user_sub_division ILIKE $%d OR latest_app_sub_division ILIKE $%d OR address_line1 ILIKE $%d OR address_line2 ILIKE $%d OR address_line3 ILIKE $%d OR latest_app_address_full ILIKE $%d OR EXISTS (SELECT 1 FROM applications a2 WHERE a2.user_id = candidate_summary.id AND (COALESCE(a2.sub_division, '') ILIKE $%d OR a2.address_full ILIKE $%d)))",
+			argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx,
+		))
+		args = append(args, "%"+subDivFilter+"%")
+		argIdx++
+	}
+	if villageFilter != "" {
+		whereClauses = append(whereClauses, fmt.Sprintf(
+			"(user_village ILIKE $%d OR latest_app_village ILIKE $%d OR address_line1 ILIKE $%d OR address_line2 ILIKE $%d OR address_line3 ILIKE $%d OR latest_app_address_full ILIKE $%d OR EXISTS (SELECT 1 FROM applications a2 WHERE a2.user_id = candidate_summary.id AND (COALESCE(a2.village, '') ILIKE $%d OR a2.address_full ILIKE $%d)))",
+			argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx, argIdx,
+		))
+		args = append(args, "%"+villageFilter+"%")
+		argIdx++
+	}
 
 	if search != "" {
 		sPattern := "%" + search + "%"
 		whereClauses = append(whereClauses, fmt.Sprintf(
-			"(mobile_number ILIKE $%d OR full_name ILIKE $%d OR father_name ILIKE $%d OR mother_name ILIKE $%d OR email ILIKE $%d OR id::text ILIKE $%d)",
-			argIdx, argIdx, argIdx, argIdx, argIdx, argIdx,
+			"(mobile_number ILIKE $%d OR full_name ILIKE $%d OR father_name ILIKE $%d OR email ILIKE $%d OR id::text ILIKE $%d)",
+			argIdx, argIdx, argIdx, argIdx, argIdx,
 		))
 		args = append(args, sPattern)
 		argIdx++
@@ -196,8 +225,8 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 	dataQuery := fmt.Sprintf(`
 		%s
 		SELECT 
-			id, mobile_number, email, COALESCE(district, ''), created_at, full_name,
-			application_count, latest_status, social_category
+			id, mobile_number, email, COALESCE(district, ''), COALESCE(sub_division, ''), COALESCE(village, ''),
+			created_at, full_name, application_count, latest_status, social_category
 		FROM candidate_summary
 		%s
 		ORDER BY created_at DESC
@@ -216,11 +245,11 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 	var candidates []gin.H
 	for rows.Next() {
 		var (
-			id, mobileNumber, email, district, fullName, latestStatus, socialCategory string
-			createdAt                                                                 time.Time
-			applicationCount                                                          int
+			id, mobileNumber, email, district, subDivision, village, fullName, latestStatus, socialCategory string
+			createdAt                                                                                       time.Time
+			applicationCount                                                                                int
 		)
-		if err := rows.Scan(&id, &mobileNumber, &email, &district, &createdAt, &fullName, &applicationCount, &latestStatus, &socialCategory); err != nil {
+		if err := rows.Scan(&id, &mobileNumber, &email, &district, &subDivision, &village, &createdAt, &fullName, &applicationCount, &latestStatus, &socialCategory); err != nil {
 			continue
 		}
 		candidates = append(candidates, gin.H{
@@ -228,6 +257,8 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 			"mobile_number":     mobileNumber,
 			"email":             email,
 			"district":          district,
+			"sub_division":      subDivision,
+			"village":           village,
 			"created_at":        createdAt,
 			"full_name":         fullName,
 			"application_count": applicationCount,
@@ -262,21 +293,23 @@ func (h *AdminHandler) ListCandidates(c *gin.Context) {
 		nil,
 		nil,
 		map[string]any{
-			"page":              page,
-			"page_size":         pageSize,
-			"search":            strings.TrimSpace(c.Query("search")),
-			"name_filter":       strings.TrimSpace(c.Query("name")),
-			"mobile_filter":     strings.TrimSpace(c.Query("mobile")),
-			"email_filter":      strings.TrimSpace(c.Query("email")),
-			"district_filter":   strings.TrimSpace(c.Query("district")),
-			"min_applications":  strings.TrimSpace(c.Query("min_applications")),
-			"max_applications":  strings.TrimSpace(c.Query("max_applications")),
-			"has_applications":  strings.TrimSpace(c.Query("has_applications")),
-			"status_filter":     strings.TrimSpace(c.Query("status")),
-			"social_cat_filter": strings.TrimSpace(c.Query("social_category")),
-			"date_from":         strings.TrimSpace(c.Query("date_from")),
-			"date_to":           strings.TrimSpace(c.Query("date_to")),
-			"total_matches":     total,
+			"page":                page,
+			"page_size":           pageSize,
+			"search":              strings.TrimSpace(c.Query("search")),
+			"name_filter":         strings.TrimSpace(c.Query("name")),
+			"mobile_filter":       strings.TrimSpace(c.Query("mobile")),
+			"email_filter":        strings.TrimSpace(c.Query("email")),
+			"district_filter":     strings.TrimSpace(c.Query("district")),
+			"sub_division_filter": strings.TrimSpace(c.Query("sub_division")),
+			"village_filter":      strings.TrimSpace(c.Query("village")),
+			"min_applications":    strings.TrimSpace(c.Query("min_applications")),
+			"max_applications":    strings.TrimSpace(c.Query("max_applications")),
+			"has_applications":    strings.TrimSpace(c.Query("has_applications")),
+			"status_filter":       strings.TrimSpace(c.Query("status")),
+			"social_cat_filter":   strings.TrimSpace(c.Query("social_category")),
+			"date_from":           strings.TrimSpace(c.Query("date_from")),
+			"date_to":             strings.TrimSpace(c.Query("date_to")),
+			"total_matches":       total,
 		},
 		"SUCCESS",
 	)
@@ -1212,13 +1245,17 @@ func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Candidate ID is required."})
 		return
 	}
+	if !isValidUUID(candidateID) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid candidate ID format"})
+		return
+	}
 
 	ctx := c.Request.Context()
 	var (
-		id, mobile, email, fullName, fatherName, motherName string
-		dob, country, state, district, addr1, addr2, addr3  string
-		createdAt                                           time.Time
-		isDisabled                                          bool
+		id, mobile, email, fullName, fatherName, motherName           string
+		dob, country, state, district, subDiv, village, addr1, addr2, addr3 string
+		createdAt                                                     time.Time
+		isDisabled                                                    bool
 	)
 
 	err := h.DB.QueryRow(ctx, `
@@ -1233,6 +1270,8 @@ func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
 			COALESCE(country, 'India'),
 			COALESCE(state, 'Manipur'),
 			COALESCE(district, ''),
+			COALESCE(sub_division, ''),
+			COALESCE(village, ''),
 			COALESCE(address_line1, ''),
 			COALESCE(address_line2, ''),
 			COALESCE(address_line3, ''),
@@ -1242,7 +1281,7 @@ func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
 		WHERE id = $1 AND role = 'APPLICANT'
 	`, candidateID).Scan(
 		&id, &mobile, &email, &fullName, &fatherName, &motherName,
-		&dob, &country, &state, &district, &addr1, &addr2, &addr3,
+		&dob, &country, &state, &district, &subDiv, &village, &addr1, &addr2, &addr3,
 		&createdAt, &isDisabled,
 	)
 	if err != nil {
@@ -1268,6 +1307,9 @@ func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
 			COALESCE(a.alt_mobile, ''),
 			COALESCE(a.social_category, ''),
 			COALESCE(a.district, ''),
+			COALESCE(a.sub_division, ''),
+			COALESCE(a.village, ''),
+			COALESCE(a.preferred_training_district, ''),
 			COALESCE(a.address_full, ''),
 			COALESCE(a.highest_qual, ''),
 			COALESCE(a.gov_id_type, ''),
@@ -1287,20 +1329,20 @@ func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
 	applications := make([]gin.H, 0)
 	for rows.Next() {
 		var (
-			appID, regNo, catCode, catTitle, status, rejReason string
-			appFullName, guardian, gender, altMobile           string
-			socialCat, appDistrict, addressFull, highestQual   string
-			govIDType, govIDLast4                              string
-			catID                                              int
-			submittedAt, appDOB                                time.Time
-			reviewedAt                                         *time.Time
-			docBytes                                           []byte
+			appID, regNo, catCode, catTitle, status, rejReason             string
+			appFullName, guardian, gender, altMobile                       string
+			socialCat, appDistrict, appSubDiv, appVillage, appPrefDist     string
+			addressFull, highestQual, govIDType, govIDLast4                string
+			catID                                                          int
+			submittedAt, appDOB                                            time.Time
+			reviewedAt                                                     *time.Time
+			docBytes                                                       []byte
 		)
 		if err := rows.Scan(
 			&appID, &regNo, &catID, &catCode, &catTitle, &status, &rejReason,
 			&submittedAt, &reviewedAt, &appFullName, &guardian, &appDOB,
-			&gender, &altMobile, &socialCat, &appDistrict, &addressFull,
-			&highestQual, &govIDType, &govIDLast4, &docBytes,
+			&gender, &altMobile, &socialCat, &appDistrict, &appSubDiv, &appVillage, &appPrefDist,
+			&addressFull, &highestQual, &govIDType, &govIDLast4, &docBytes,
 		); err != nil {
 			continue
 		}
@@ -1309,27 +1351,30 @@ func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
 		_ = json.Unmarshal(docBytes, &docs)
 
 		applications = append(applications, gin.H{
-			"id":               appID,
-			"registration_no":  regNo,
-			"category_id":      catID,
-			"category_code":    catCode,
-			"category_title":   catTitle,
-			"status":           status,
-			"rejection_reason": rejReason,
-			"submitted_at":     submittedAt,
-			"reviewed_at":      reviewedAt,
-			"full_name":        appFullName,
-			"guardian_name":    guardian,
-			"dob":              appDOB.Format("2006-01-02"),
-			"gender":           gender,
-			"alt_mobile":       altMobile,
-			"social_category":  socialCat,
-			"district":         appDistrict,
-			"address_full":     addressFull,
-			"highest_qual":     highestQual,
-			"gov_id_type":      govIDType,
-			"gov_id_last4":     govIDLast4,
-			"documents":        docs,
+			"id":                          appID,
+			"registration_no":             regNo,
+			"category_id":                 catID,
+			"category_code":               catCode,
+			"category_title":              catTitle,
+			"status":                      status,
+			"rejection_reason":            rejReason,
+			"submitted_at":                submittedAt,
+			"reviewed_at":                 reviewedAt,
+			"full_name":                   appFullName,
+			"guardian_name":               guardian,
+			"dob":                         appDOB.Format("2006-01-02"),
+			"gender":                      gender,
+			"alt_mobile":                  altMobile,
+			"social_category":             socialCat,
+			"district":                    appDistrict,
+			"sub_division":                appSubDiv,
+			"village":                     appVillage,
+			"preferred_training_district": appPrefDist,
+			"address_full":                addressFull,
+			"highest_qual":                highestQual,
+			"gov_id_type":                 govIDType,
+			"gov_id_last4":                govIDLast4,
+			"documents":                   docs,
 		})
 	}
 
@@ -1352,6 +1397,8 @@ func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
 			"country":       country,
 			"state":         state,
 			"district":      district,
+			"sub_division":  subDiv,
+			"village":       village,
 			"address_line1": addr1,
 			"address_line2": addr2,
 			"address_line3": addr3,
@@ -1364,7 +1411,7 @@ func (h *AdminHandler) GetCandidateDetail(c *gin.Context) {
 
 // ExportCandidatesCSV streams filtered registered candidates with all signup fields as CSV.
 func (h *AdminHandler) ExportCandidatesCSV(c *gin.Context) {
-	if !checkAdminPermission(c.Request.Context(), h.DB, c.GetString("user_id"), c.GetString("role"), "can_review") {
+	if !checkAdminPermission(c.Request.Context(), h.DB, c.GetString("user_id"), c.GetString("role"), "can_export") {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Your administrator account does not have permission to export candidates."})
 		return
 	}
@@ -1378,8 +1425,8 @@ func (h *AdminHandler) ExportCandidatesCSV(c *gin.Context) {
 	ctx := c.Request.Context()
 	query := candidateSummaryCTE + `
 		SELECT
-			id, full_name, father_name, mother_name, dob,
-			mobile_number, email, country, state, district,
+			id, full_name, father_name, dob,
+			mobile_number, email, country, state, district, sub_division, village,
 			address_line1, address_line2, address_line3,
 			application_count, latest_status, social_category, created_at
 		FROM candidate_summary
@@ -1402,13 +1449,14 @@ func (h *AdminHandler) ExportCandidatesCSV(c *gin.Context) {
 		"Candidate ID",
 		"Full Name",
 		"Father's Name",
-		"Mother's Name",
 		"Date of Birth",
 		"Mobile Number",
 		"Email",
 		"Country",
 		"State",
 		"District",
+		"Sub-Division",
+		"Village",
 		"Address Line 1",
 		"Address Line 2",
 		"Address Line 3",
@@ -1421,15 +1469,16 @@ func (h *AdminHandler) ExportCandidatesCSV(c *gin.Context) {
 	count := 0
 	for rows.Next() {
 		var (
-			id, fullName, fatherName, motherName, dob          string
+			id, fullName, fatherName, dob                      string
 			mobile, email, country, state, district            string
+			subDiv, village                                    string
 			addr1, addr2, addr3, latestStatus, socialCategory  string
 			appCount                                           int
 			createdAt                                          time.Time
 		)
 		if err := rows.Scan(
-			&id, &fullName, &fatherName, &motherName, &dob,
-			&mobile, &email, &country, &state, &district,
+			&id, &fullName, &fatherName, &dob,
+			&mobile, &email, &country, &state, &district, &subDiv, &village,
 			&addr1, &addr2, &addr3,
 			&appCount, &latestStatus, &socialCategory, &createdAt,
 		); err != nil {
@@ -1439,13 +1488,14 @@ func (h *AdminHandler) ExportCandidatesCSV(c *gin.Context) {
 			sanitizeCSVCell(id),
 			sanitizeCSVCell(fullName),
 			sanitizeCSVCell(fatherName),
-			sanitizeCSVCell(motherName),
 			sanitizeCSVCell(dob),
 			sanitizeCSVCell(mobile),
 			sanitizeCSVCell(email),
 			sanitizeCSVCell(country),
 			sanitizeCSVCell(state),
 			sanitizeCSVCell(district),
+			sanitizeCSVCell(subDiv),
+			sanitizeCSVCell(village),
 			sanitizeCSVCell(addr1),
 			sanitizeCSVCell(addr2),
 			sanitizeCSVCell(addr3),

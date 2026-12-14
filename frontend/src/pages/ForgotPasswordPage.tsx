@@ -27,28 +27,41 @@ export default function ForgotPasswordPage() {
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const focusFieldById = (id: string) => {
+    const el = document.getElementById(id) as HTMLElement | null;
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => el.focus({ preventScroll: true }), 100);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
     if (!/^\d{10}$/.test(mobile.trim())) {
       setError("Please enter your valid 10-digit registered phone number.");
+      focusFieldById("fp-mobile");
       return;
     }
     if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
       setError("Please select your registered Date of Birth.");
+      focusFieldById("fp-dob");
       return;
     }
     if (fatherName.trim().length < 2) {
       setError("Please enter your Father's Name as registered.");
+      focusFieldById("fp-father");
       return;
     }
     if (newPassword.length < 8) {
       setError("New password must be at least 8 characters long.");
+      focusFieldById("fp-new-pass");
       return;
     }
     if (newPassword !== confirmPassword) {
       setError("New password and confirm password do not match.");
+      focusFieldById("fp-confirm-pass");
       return;
     }
 

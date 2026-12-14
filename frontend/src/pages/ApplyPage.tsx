@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getCategories, submitApplication, getCurrentUser, getMyApplications } from "../api";
+import { getCategories, submitApplication, getCurrentUser } from "../api";
 import { MANIPUR_DISTRICTS } from "../lib/constants";
 import FileUploadField, { type FileUploadStatus } from "../components/FileUploadField";
 import CandidateWorkspaceShell from "../components/CandidateWorkspaceShell";
@@ -11,7 +11,7 @@ import { Modal, Button } from "../components/ui";
 import { validateEligibleDob } from "../lib/dob";
 import { APPLY_TUTORIAL_STEPS, APPLY_TUTORIAL_STORAGE_KEY } from "../data/tutorials";
 import manipurBanksData from "../data/manipurBanks.json";
-import type { User, Application } from "../types";
+import type { User } from "../types";
 import {
   CheckCircle2,
   AlertCircle,
@@ -21,8 +21,10 @@ import {
   Check,
   Edit3,
   PhoneCall,
-  RotateCcw,
   HelpCircle,
+  UserCheck,
+  Eraser,
+  PlusCircle,
 } from "lucide-react";
 
 type ManipurBankEntry = {
@@ -34,19 +36,13 @@ type ManipurBankEntry = {
 
 const MANIPUR_BANKS = manipurBanksData as ManipurBankEntry[];
 const OTHER_BANK_OPTION = "__OTHER__";
+const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 const STEPS = [
   { id: 1, title: "Personal, course & address details", short: "Personal & course" },
   { id: 2, title: "Education, ID & stipend bank details", short: "Education, ID & bank" },
   { id: 3, title: "Review & submit", short: "Review & submit" },
 ];
-
-const GOV_ID_LABELS: Record<string, string> = {
-  Aadhaar: "Aadhaar Card",
-  "Voter ID": "Voter ID",
-  PAN: "PAN Card",
-  "Ration Card": "Ration Card",
-};
 
 const SOCIAL_CERT_LABELS: Record<string, string> = {
   ST: "ST Certificate",
@@ -56,12 +52,75 @@ const SOCIAL_CERT_LABELS: Record<string, string> = {
 };
 
 const QUAL_LABELS: Record<string, string> = {
+  NO_FORMAL: "No Formal Schooling",
+  CLASS_V: "Class 5 Pass",
   BELOW_VIII: "Below Class 8",
   CLASS_VIII: "Class 8 Pass",
   CLASS_X: "Class 10 Pass",
   CLASS_XII: "Class 12 Pass",
   GRADUATE: "Graduate or Higher",
+  OTHER: "Other",
 };
+
+const FIELD_ALIASES: Record<string, string> = {
+  father_name: "guardian_name",
+  mobile_number: "alt_mobile",
+  "documents.id_proof": "id_proof",
+};
+
+const STEP_BY_FIELD: Record<string, 1 | 2 | 3> = {
+  category_id: 1,
+  preferred_training_district: 1,
+  full_name: 1,
+  guardian_name: 1,
+  dob: 1,
+  gender: 1,
+  social_category: 1,
+  district: 1,
+  sub_division: 1,
+  village: 1,
+  alt_mobile: 1,
+  email: 1,
+  address_full: 1,
+  highest_qual: 2,
+  gov_id_type: 2,
+  gov_id_last4: 2,
+  id_proof: 2,
+  bank_holder_name: 2,
+  bank_select: 2,
+  bank_branch_select: 2,
+  bank_name_branch: 2,
+  account_number: 2,
+  ifsc_code: 2,
+  confirmed_review: 3,
+};
+
+const ORDERED_FIELDS = [
+  "category_id",
+  "preferred_training_district",
+  "full_name",
+  "guardian_name",
+  "dob",
+  "gender",
+  "social_category",
+  "district",
+  "sub_division",
+  "village",
+  "alt_mobile",
+  "email",
+  "address_full",
+  "highest_qual",
+  "gov_id_type",
+  "gov_id_last4",
+  "id_proof",
+  "bank_holder_name",
+  "bank_select",
+  "bank_branch_select",
+  "bank_name_branch",
+  "account_number",
+  "ifsc_code",
+  "confirmed_review",
+] as const;
 
 export default function ApplyPage() {
   const [params] = useSearchParams();
@@ -74,30 +133,15 @@ export default function ApplyPage() {
     queryFn: getCategories,
   });
 
-  const { data: myApplications } = useQuery({
-    queryKey: ["myApplications"],
-    queryFn: getMyApplications,
+  const [profileUser, setProfileUser] = useState<User | null>(() => {
+    try {
+      const raw = localStorage.getItem("user");
+      return raw ? (JSON.parse(raw) as User) : null;
+    } catch {
+      return null;
+    }
   });
-
-  const activeAppByCategory = React.useMemo(() => {
-    const map = new Map<number, Application>();
-    (myApplications || []).forEach((app) => {
-      if (app.status === "PENDING" || app.status === "APPROVED") {
-        map.set(app.category_id, app);
-      }
-    });
-    return map;
-  }, [myApplications]);
-
-  const rejectedAppByCategory = React.useMemo(() => {
-    const map = new Map<number, Application>();
-    (myApplications || []).forEach((app) => {
-      if (app.status === "REJECTED" && !activeAppByCategory.has(app.category_id) && !map.has(app.category_id)) {
-        map.set(app.category_id, app);
-      }
-    });
-    return map;
-  }, [myApplications, activeAppByCategory]);
+  const [autofillNotice, setAutofillNotice] = useState<string | null>(null);
 
   const [step, setStep] = useState(1);
   const [tutorialOpen, setTutorialOpen] = useState<boolean>(() => {
@@ -109,8 +153,9 @@ export default function ApplyPage() {
   });
   const [tutorialMinimized, setTutorialMinimized] = useState(false);
 
-  // Step 1: Course & Personal
+  // Step 1: Course & Personal (strictly blank by default — no auto-fill on mount)
   const [selectedRoleId, setSelectedRoleId] = useState<number | string>(initialCatParam);
+  const [preferredTrainingDistrict, setPreferredTrainingDistrict] = useState("");
   const [fullName, setFullName] = useState("");
   const [guardianName, setGuardianName] = useState("");
   const [dob, setDob] = useState("");
@@ -119,9 +164,11 @@ export default function ApplyPage() {
   const [mobileNumber, setMobileNumber] = useState("");
   const [email, setEmail] = useState("");
   const [district, setDistrict] = useState("");
+  const [subDivision, setSubDivision] = useState("");
+  const [village, setVillage] = useState("");
   const [permanentAddress, setPermanentAddress] = useState("");
 
-  // Step 2: Education & Bank
+  // Step 2: Education, Mandatory Aadhaar & Bank
   const [highestQual, setHighestQual] = useState("CLASS_X");
   const [experience, setExperience] = useState("None");
   const [govIdType, setGovIdType] = useState("Aadhaar");
@@ -146,7 +193,7 @@ export default function ApplyPage() {
     [selectedBank]
   );
 
-  // Step 3: Documents
+  // Documents (only documents.id_proof / Aadhaar Card is mandatory)
   const [photographUrl, setPhotographUrl] = useState("");
   const [documents, setDocuments] = useState<Record<string, string>>({});
   const [otherDocLabel, setOtherDocLabel] = useState("");
@@ -158,20 +205,15 @@ export default function ApplyPage() {
 
   const hasUploadingFiles = Object.values(uploadStates).some((s) => s === "uploading");
   const hasFailedUploads = Object.values(uploadStates).some((s) => s === "error");
-  const allMandatoryDocsUploaded = Boolean(
-    photographUrl &&
-    documents.category_disability_cert &&
-    documents.address_proof &&
-    documents.edu_cert &&
-    documents.id_proof
-  );
+  const allMandatoryDocsUploaded = Boolean(documents.id_proof);
 
-  // Step 4: Declaration & Submit
+  // Step 3: Declaration & Submit
   const [confirmedReview, setConfirmedReview] = useState(false);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const submittingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [isDuplicateError, setIsDuplicateError] = useState(false);
   const [copiedReg, setCopiedReg] = useState(false);
@@ -181,42 +223,26 @@ export default function ApplyPage() {
     return /^\d{4}-\d{2}-\d{2}$/.test(clean) ? clean : "";
   };
 
-  const applyUserDefaults = (u: User | null) => {
-    if (!u) return;
-    const cleanDOB = normalizeDOB(u.dob);
-    setFullName((prev) => prev || u.full_name || "");
-    setGuardianName((prev) => prev || u.father_name || "");
-    setDob((prev) => prev || cleanDOB);
-    setEmail((prev) => prev || u.email || "");
-    setMobileNumber((prev) => prev || u.mobile_number || "");
-    setDistrict((prev) => prev || u.district || "");
-    const composedAddr = [u.address_line1, u.address_line2, u.address_line3]
-      .filter((x) => Boolean(x && x.trim()))
-      .join(", ");
-    setPermanentAddress((prev) => prev || composedAddr);
+  const clearFieldError = (...keys: string[]) => {
+    setFieldErrors((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const k of keys) {
+        if (next[k]) {
+          delete next[k];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
   };
 
+  // Load current user profile in background ONLY for on-demand autofill button
   useEffect(() => {
-    if (!myApplications || myApplications.length === 0) return;
-    const appDOB = myApplications.map((a) => normalizeDOB(a.dob)).find(Boolean);
-    if (appDOB) {
-      setDob((prev) => prev || appDOB);
-    }
-  }, [myApplications]);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem("user");
-      if (raw) {
-        applyUserDefaults(JSON.parse(raw) as User);
-      }
-    } catch {
-      // ignore
-    }
     getCurrentUser()
       .then((res) => {
         if (res?.user) {
-          applyUserDefaults(res.user);
+          setProfileUser(res.user);
           localStorage.setItem("user", JSON.stringify(res.user));
         }
       })
@@ -224,6 +250,78 @@ export default function ApplyPage() {
         // ignore if offline
       });
   }, []);
+
+  const handleAutofillFromProfile = async () => {
+    setAutofillNotice(null);
+    let userToUse = profileUser;
+    if (!userToUse) {
+      try {
+        const res = await getCurrentUser();
+        if (res?.user) {
+          userToUse = res.user;
+          setProfileUser(res.user);
+          localStorage.setItem("user", JSON.stringify(res.user));
+        }
+      } catch {
+        // fallback to localStorage if available
+      }
+    }
+    if (!userToUse) {
+      setAutofillNotice("Could not load your saved profile right now. Please enter details manually.");
+      return;
+    }
+
+    const cleanDOB = normalizeDOB(userToUse.dob);
+    const composedAddr = [userToUse.address_line1, userToUse.address_line2, userToUse.address_line3]
+      .filter((x) => Boolean(x && x.trim()))
+      .join(", ");
+
+    setFullName(userToUse.full_name || "");
+    setGuardianName(userToUse.father_name || "");
+    setDob(cleanDOB);
+    setEmail(userToUse.email || "");
+    setMobileNumber(userToUse.mobile_number || "");
+    setDistrict(userToUse.district || "");
+    setSubDivision(userToUse.sub_division || "");
+    setVillage(userToUse.village || "");
+    setPermanentAddress(composedAddr);
+    clearFieldError(
+      "full_name",
+      "guardian_name",
+      "dob",
+      "email",
+      "alt_mobile",
+      "district",
+      "sub_division",
+      "village",
+      "address_full"
+    );
+    setAutofillNotice("Loaded personal and address details from your profile. Review or edit as needed.");
+  };
+
+  const handleClearCandidateFields = () => {
+    setFullName("");
+    setGuardianName("");
+    setDob("");
+    setEmail("");
+    setMobileNumber("");
+    setDistrict("");
+    setSubDivision("");
+    setVillage("");
+    setPermanentAddress("");
+    clearFieldError(
+      "full_name",
+      "guardian_name",
+      "dob",
+      "email",
+      "alt_mobile",
+      "district",
+      "sub_division",
+      "village",
+      "address_full"
+    );
+    setAutofillNotice("Candidate personal and address fields cleared.");
+  };
 
   const triggerError = (msg: string, duplicate = false) => {
     setError(msg);
@@ -239,41 +337,184 @@ export default function ApplyPage() {
   } | null>(null);
 
   const lastAppliedParamRef = React.useRef<string>("");
+  const hasInitializedCategoryRef = React.useRef<boolean>(Boolean(initialCatParam));
 
   useEffect(() => {
     if (initialCatParam) {
       if (lastAppliedParamRef.current !== initialCatParam) {
         lastAppliedParamRef.current = initialCatParam;
+        hasInitializedCategoryRef.current = true;
         setSelectedRoleId(initialCatParam);
       }
     } else {
       lastAppliedParamRef.current = "";
-      if (categories && categories.length > 0 && !selectedRoleId) {
-        const firstAvailable =
-          categories.find((c) => c.is_approval_open && !activeAppByCategory.has(c.id)) ||
-          categories.find((c) => c.is_approval_open) ||
-          categories[0];
+      if (!hasInitializedCategoryRef.current && categories && categories.length > 0) {
+        hasInitializedCategoryRef.current = true;
+        const firstAvailable = categories.find((c) => c.is_approval_open) || categories[0];
         if (firstAvailable) {
-          setSelectedRoleId(firstAvailable.id);
+          setSelectedRoleId((prev) => prev || firstAvailable.id);
         }
       }
     }
-  }, [initialCatParam, categories, selectedRoleId, activeAppByCategory]);
+  }, [initialCatParam, categories]);
 
   const selectedCategory = React.useMemo(() => {
     if (!categories || !selectedRoleId) return null;
     return categories.find((c) => String(c.id) === String(selectedRoleId));
   }, [categories, selectedRoleId]);
 
-  const activeAppForSelected = React.useMemo(() => {
-    if (!selectedRoleId) return undefined;
-    return activeAppByCategory.get(Number(selectedRoleId));
-  }, [selectedRoleId, activeAppByCategory]);
+  const normalizeFieldKey = (rawKey: string): string => FIELD_ALIASES[rawKey] || rawKey;
 
-  const rejectedAppForSelected = React.useMemo(() => {
-    if (!selectedRoleId) return undefined;
-    return rejectedAppByCategory.get(Number(selectedRoleId));
-  }, [selectedRoleId, rejectedAppByCategory]);
+  const resolveElementId = (fieldKey: string): string | null => {
+    const key = normalizeFieldKey(fieldKey);
+    switch (key) {
+      case "category_id":
+        return "course-select";
+      case "preferred_training_district":
+        return "pref-training-district";
+      case "full_name":
+        return "full-name";
+      case "guardian_name":
+        return "guardian-name";
+      case "dob":
+        return "dob";
+      case "gender":
+        return "gender";
+      case "social_category":
+        return "social-cat";
+      case "district":
+        return "apply-district";
+      case "sub_division":
+        return "sub-division";
+      case "village":
+        return "village";
+      case "alt_mobile":
+        return "alt-mobile";
+      case "email":
+        return "email";
+      case "address_full":
+        return "address";
+      case "highest_qual":
+        return "qual";
+      case "gov_id_type":
+        return "gov-id-type";
+      case "gov_id_last4":
+        return "gov-id-last4";
+      case "id_proof":
+        return "upload-trigger-id_proof";
+      case "bank_holder_name":
+        return "bank-holder";
+      case "bank_select":
+        return "bank-select";
+      case "bank_branch_select":
+        return "bank-branch-select";
+      case "bank_name_branch":
+      case "ifsc_code":
+        if (selectedBank !== OTHER_BANK_OPTION) {
+          return !selectedBank ? "bank-select" : "bank-branch-select";
+        }
+        return key === "ifsc_code" ? "ifsc" : "bank-name";
+      case "account_number":
+        return "acc-num";
+      case "confirmed_review":
+        return "apply-confirm-review";
+      default:
+        return null;
+    }
+  };
+
+  const routeAndFocusField = (fieldKey: string) => {
+    const key = normalizeFieldKey(fieldKey);
+    const targetStep = STEP_BY_FIELD[key] || 1;
+    const elementId = resolveElementId(key);
+    if (step !== targetStep) {
+      setStep(targetStep);
+    }
+    if (!elementId) return;
+    setTimeout(() => {
+      const el = document.getElementById(elementId) as HTMLElement | null;
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.focus({ preventScroll: true });
+      }
+    }, 90);
+  };
+
+  const getFirstErrorEntry = (errs: Record<string, string>): [string, string] | null => {
+    for (const key of ORDERED_FIELDS) {
+      if (errs[key]) return [key, errs[key]];
+    }
+    const entries = Object.entries(errs);
+    return entries.length > 0 ? entries[0] : null;
+  };
+
+  const validateStep1 = (): Record<string, string> => {
+    const errs: Record<string, string> = {};
+    if (!selectedRoleId) {
+      errs.category_id = "Please select a training course before continuing.";
+    } else if (selectedCategory && !selectedCategory.is_approval_open) {
+      errs.category_id = "Admissions for this training course are currently closed.";
+    }
+    if (!preferredTrainingDistrict) {
+      errs.preferred_training_district = "Please select your Preference of Training (District).";
+    }
+    if (fullName.trim().length < 2) {
+      errs.full_name = "Please enter the candidate's full name (at least 2 characters).";
+    }
+    if (guardianName.trim().length < 2) {
+      errs.guardian_name = "Please enter Father's Name (at least 2 characters).";
+    }
+    const dobErr = validateEligibleDob(dob);
+    if (dobErr) {
+      errs.dob = dobErr;
+    }
+    if (!district) {
+      errs.district = "Please select the candidate's Manipur district.";
+    }
+    if (mobileNumber.trim() && !/^\d{10}$/.test(mobileNumber.trim())) {
+      errs.alt_mobile = "Mobile number must be exactly 10 digits.";
+    }
+    if (email.trim() && !EMAIL_RE.test(email.trim())) {
+      errs.email = "Please enter a valid email address.";
+    }
+    if (permanentAddress.trim().length < 2) {
+      errs.address_full = "Please enter the full residential address.";
+    }
+    return errs;
+  };
+
+  const validateStep2 = (): Record<string, string> => {
+    const errs: Record<string, string> = {};
+    if (govIdType !== "Aadhaar") {
+      errs.gov_id_type = "Aadhaar Card is mandatory as the Government-issued ID.";
+    }
+    if (!/^[A-Za-z0-9]{4}$/.test(govIdLast4.trim())) {
+      errs.gov_id_last4 = "Please enter the exact last 4 digits of the candidate's Aadhaar Card.";
+    }
+    if (!documents.id_proof) {
+      errs.id_proof = "Please upload a clear copy of the candidate's Aadhaar Card.";
+    }
+    if (bankHolderName.trim().length < 2) {
+      errs.bank_holder_name = "Account Holder Name is mandatory for monthly stipend transfers.";
+    }
+    if (selectedBank !== OTHER_BANK_OPTION) {
+      if (!selectedBank) {
+        errs.bank_select = "Please select a bank for stipend transfers.";
+      } else if (!selectedBranchIfsc) {
+        errs.bank_branch_select = "Please select the bank branch.";
+      }
+    }
+    if (bankNameBranch.trim().length < 2) {
+      errs.bank_name_branch = "Bank & Branch Name is mandatory for monthly stipend transfers.";
+    }
+    if (!/^\d{6,20}$/.test(accountNumber.replace(/\s+/g, "").trim())) {
+      errs.account_number = "Please enter a valid Bank Account Number (6 to 20 digits).";
+    }
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode.trim().toUpperCase())) {
+      errs.ifsc_code = "Please enter a valid 11-character IFSC Code (e.g., SBIN0000123).";
+    }
+    return errs;
+  };
 
   const goToStep = (nextStep: number) => {
     setError(null);
@@ -283,98 +524,79 @@ export default function ApplyPage() {
 
   const handleNextFromStep1 = () => {
     setError(null);
-    if (!selectedRoleId) {
-      triggerError("Please select a training course before continuing.");
+    const errs = validateStep1();
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      const first = getFirstErrorEntry(errs);
+      if (first) {
+        setError(first[1]);
+        routeAndFocusField(first[0]);
+      }
       return;
     }
-    if (activeAppForSelected) {
-      triggerError(
-        `You already have a ${activeAppForSelected.status.toLowerCase()} application for this trade. A new application under the same category is only allowed if the previous application was rejected.`,
-        true
-      );
-      return;
-    }
-    if (!fullName.trim()) {
-      triggerError("Please enter your full name as written on your Aadhaar or ID card.");
-      return;
-    }
-    if (!guardianName.trim()) {
-      triggerError("Please enter your Father's, Mother's, or Guardian's name.");
-      return;
-    }
-    const dobErr = validateEligibleDob(dob);
-    if (dobErr) {
-      triggerError(dobErr);
-      return;
-    }
-    if (!photographUrl) {
-      triggerError("Please upload your recent Passport-Size Photograph before continuing.");
-      return;
-    }
-    if (!documents.category_disability_cert) {
-      triggerError(
-        `Please upload your ${SOCIAL_CERT_LABELS[socialCategory] || "ST / Minority Certificate"} beside Social Category.`
-      );
-      return;
-    }
-    if (!district) {
-      triggerError("Please select your Manipur district before continuing.");
-      return;
-    }
-    if (mobileNumber.trim() && !/^\d{10}$/.test(mobileNumber.trim())) {
-      triggerError("Mobile number must be exactly 10 digits.");
-      return;
-    }
-    if (!permanentAddress.trim()) {
-      triggerError("Please enter your full home address.");
-      return;
-    }
-    if (!documents.address_proof) {
-      triggerError("Please upload your Address Proof document beside Full Home Address.");
-      return;
-    }
+    setFieldErrors({});
     goToStep(2);
   };
 
   const handleNextFromStep2 = () => {
     setError(null);
-    if (!documents.edu_cert) {
-      triggerError(
-        `Please upload your Education Certificate (${QUAL_LABELS[highestQual] || "qualification proof"}) before continuing.`
-      );
+    const errs = validateStep2();
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      const first = getFirstErrorEntry(errs);
+      if (first) {
+        setError(first[1]);
+        routeAndFocusField(first[0]);
+      }
       return;
     }
-    if (!govIdType || !GOV_ID_LABELS[govIdType]) {
-      triggerError("Please select a valid Government-issued ID Type.");
-      return;
-    }
-    if (!/^[A-Za-z0-9]{4}$/.test(govIdLast4.trim())) {
-      triggerError("Please enter the exact last 4 digits/characters of your Government-issued ID.");
-      return;
-    }
-    if (!documents.id_proof) {
-      triggerError(
-        `Please upload a clear copy of your ${GOV_ID_LABELS[govIdType] || "Government-issued ID"}.`
-      );
-      return;
-    }
-    if (bankHolderName.trim().length < 2) {
-      triggerError("Account Holder Name is mandatory for monthly stipend transfers.");
-      return;
-    }
-    if (bankNameBranch.trim().length < 2) {
-      triggerError("Bank & Branch Name is mandatory for monthly stipend transfers.");
-      return;
-    }
-    if (!/^\d{6,20}$/.test(accountNumber.replace(/\s+/g, "").trim())) {
-      triggerError("Please enter a valid Bank Account Number (6 to 20 digits).");
-      return;
-    }
-    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode.trim().toUpperCase())) {
-      triggerError("Please enter a valid 11-character IFSC Code (e.g., SBIN0000123).");
-      return;
-    }
+    setFieldErrors({});
     goToStep(3);
+  };
+
+  const handleStep3SubmitClick = () => {
+    setError(null);
+    if (hasUploadingFiles) {
+      setError("Please wait until all document uploads finish before submitting.");
+      return;
+    }
+    if (hasFailedUploads) {
+      setError("One or more document uploads failed. Please retry or replace them before submitting.");
+      return;
+    }
+
+    const s1Errs = validateStep1();
+    if (Object.keys(s1Errs).length > 0) {
+      setFieldErrors(s1Errs);
+      const first = getFirstErrorEntry(s1Errs);
+      if (first) {
+        setError(first[1]);
+        routeAndFocusField(first[0]);
+      }
+      return;
+    }
+
+    const s2Errs = validateStep2();
+    if (Object.keys(s2Errs).length > 0) {
+      setFieldErrors(s2Errs);
+      const first = getFirstErrorEntry(s2Errs);
+      if (first) {
+        setError(first[1]);
+        routeAndFocusField(first[0]);
+      }
+      return;
+    }
+
+    if (!confirmedReview) {
+      const msg = "Please tick the confirmation box below to submit your application.";
+      setFieldErrors({ confirmed_review: msg });
+      setError(msg);
+      routeAndFocusField("confirmed_review");
+      return;
+    }
+
+    setFieldErrors({});
+    setConfirmSubmitOpen(true);
   };
 
   const handleFinalSubmit = async () => {
@@ -388,19 +610,20 @@ export default function ApplyPage() {
       triggerError("One or more document uploads failed. Please retry or replace them before submitting.");
       return;
     }
-    if (activeAppForSelected) {
-      triggerError(
-        `You already have a ${activeAppForSelected.status.toLowerCase()} application for this trade. A new application under the same category is only allowed if your previous application was rejected.`,
-        true
-      );
-      return;
-    }
     if (!allMandatoryDocsUploaded) {
-      triggerError("All 5 mandatory documents must be uploaded before submitting.");
+      setConfirmSubmitOpen(false);
+      const msg = "Aadhaar Card document upload is mandatory before submitting.";
+      setFieldErrors({ id_proof: msg });
+      setError(msg);
+      routeAndFocusField("id_proof");
       return;
     }
     if (!confirmedReview) {
-      triggerError("Please tick the confirmation box below to submit your application.");
+      setConfirmSubmitOpen(false);
+      const msg = "Please tick the confirmation box below to submit your application.";
+      setFieldErrors({ confirmed_review: msg });
+      setError(msg);
+      routeAndFocusField("confirmed_review");
       return;
     }
 
@@ -417,21 +640,26 @@ export default function ApplyPage() {
 
       const payload = {
         category_id: Number(selectedRoleId),
+        preferred_training_district: preferredTrainingDistrict,
         full_name: fullName.trim(),
         guardian_name: guardianName.trim(),
+        father_name: guardianName.trim(),
         dob,
         gender,
         alt_mobile: mobileNumber.trim(),
         email: email.trim(),
         highest_qual: highestQual,
+        relevant_experience: experience !== "None" ? `${experience} experience` : undefined,
         prior_experience: {
           has_experience: experience !== "None",
           details: experience !== "None" ? `${experience} experience` : undefined,
         },
         address_full: permanentAddress.trim(),
         district,
+        sub_division: subDivision.trim(),
+        village: village.trim(),
         district_state_pin: district ? `${district}, Manipur` : permanentAddress.trim(),
-        gov_id_type: govIdType,
+        gov_id_type: "Aadhaar",
         gov_id_last4: govIdLast4.trim().toUpperCase(),
         social_category: socialCategory,
         bank_holder_name: bankHolderName.trim(),
@@ -455,16 +683,48 @@ export default function ApplyPage() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: any) {
       setConfirmSubmitOpen(false);
-      if (err.response?.status === 409) {
+      const status = err.response?.status;
+      const serverData = err.response?.data;
+
+      if (status === 400) {
+        const srvErrs: Record<string, string> = {};
+        if (serverData?.errors && typeof serverData.errors === "object") {
+          for (const [k, v] of Object.entries(serverData.errors)) {
+            if (typeof v === "string" && v) {
+              srvErrs[normalizeFieldKey(k)] = v;
+            }
+          }
+        }
+        if (serverData?.field && typeof serverData.field === "string") {
+          const normKey = normalizeFieldKey(serverData.field);
+          if (!srvErrs[normKey]) {
+            srvErrs[normKey] = serverData?.error || "Please check this field.";
+          }
+        }
+        if (Object.keys(srvErrs).length > 0) {
+          setFieldErrors(srvErrs);
+          const first = getFirstErrorEntry(srvErrs);
+          const msg = serverData?.error || first?.[1] || "Please check the highlighted field.";
+          setError(msg);
+          if (first) {
+            routeAndFocusField(first[0]);
+          }
+          return;
+        }
+        setError(serverData?.error || "Please check your form details and try again.");
+        return;
+      }
+
+      if (status === 409) {
         triggerError(
-          err.response?.data?.error ||
-          "You already have a pending or approved application for this course. A new submission is only allowed if a prior application was rejected.",
+          serverData?.error ||
+            "This candidate already has a pending or approved application for this category. A new submission for the same candidate is only allowed if their previous application was rejected.",
           true
         );
       } else {
         triggerError(
-          err.response?.data?.error ||
-          "We could not submit your application. Please check your details and try again."
+          serverData?.error ||
+            "We could not submit your application. Please check your details and try again."
         );
       }
     } finally {
@@ -473,8 +733,58 @@ export default function ApplyPage() {
     }
   };
 
-  const fieldCls =
-    "w-full border border-[#D9C5A3] rounded-lg px-4 py-2.5 text-sm text-[#3B3028] bg-[#FAF6EE] focus:bg-white focus:ring-2 focus:ring-[#8B5E3C]/25 focus:border-[#8B5E3C] focus:outline-none placeholder-[#8D7B6D] transition";
+  const handleResetForAnotherApplication = () => {
+    setSubmittedData(null);
+    setStep(1);
+    const defaultCat =
+      initialCatParam ||
+      categories?.find((c) => c.is_approval_open)?.id ||
+      categories?.[0]?.id ||
+      "";
+    setSelectedRoleId(defaultCat);
+    setPreferredTrainingDistrict("");
+    setFullName("");
+    setGuardianName("");
+    setDob("");
+    setGender("MALE");
+    setSocialCategory("ST");
+    setMobileNumber("");
+    setEmail("");
+    setDistrict("");
+    setSubDivision("");
+    setVillage("");
+    setPermanentAddress("");
+    setHighestQual("CLASS_X");
+    setExperience("None");
+    setGovIdType("Aadhaar");
+    setGovIdLast4("");
+    setBankHolderName("");
+    setSelectedBank("");
+    setSelectedBranchIfsc("");
+    setBankNameBranch("");
+    setAccountNumber("");
+    setIfscCode("");
+    setPhotographUrl("");
+    setDocuments({});
+    setOtherDocLabel("");
+    setUploadStates({});
+    setConfirmedReview(false);
+    setConfirmSubmitOpen(false);
+    setError(null);
+    setFieldErrors({});
+    setAutofillNotice(null);
+    setShowErrorModal(false);
+    setIsDuplicateError(false);
+    setCopiedReg(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const getFieldCls = (errKey?: string) =>
+    `w-full border rounded-lg px-4 py-2.5 text-sm text-[#3B3028] bg-[#FAF6EE] focus:bg-white focus:ring-2 focus:outline-none placeholder-[#8D7B6D] transition ${
+      errKey && fieldErrors[errKey]
+        ? "border-[#A9442A] focus:ring-[#A9442A]/30"
+        : "border-[#D9C5A3] focus:ring-[#8B5E3C]/25 focus:border-[#8B5E3C]"
+    }`;
 
   if (submittedData) {
     return (
@@ -528,7 +838,15 @@ export default function ApplyPage() {
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+          <div className="flex flex-col sm:flex-row flex-wrap gap-3 justify-center pt-2">
+            <button
+              type="button"
+              onClick={handleResetForAnotherApplication}
+              className="inline-flex items-center justify-center gap-2 bg-[#5C6B45] hover:bg-[#4A5737] text-[#F5EFE3] font-semibold px-6 py-3 rounded-lg text-sm transition cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Submit Another Application</span>
+            </button>
             <Link
               to="/dashboard"
               className="inline-flex items-center justify-center gap-2 bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] font-semibold px-6 py-3 rounded-lg text-sm transition"
@@ -557,8 +875,9 @@ export default function ApplyPage() {
       eyebrow={`NEW APPLICATION • STEP ${step} OF ${STEPS.length}`}
     >
       <div
-        className={`grid grid-cols-1 ${showDockedTutorial ? "xl:grid-cols-[minmax(0,1fr)_390px] gap-6 items-start" : ""
-          }`}
+        className={`grid grid-cols-1 ${
+          showDockedTutorial ? "xl:grid-cols-[minmax(0,1fr)_390px] gap-6 items-start" : ""
+        }`}
       >
         <div className="bg-white rounded-2xl border border-[#D9C5A3] p-6 sm:p-8 shadow-sm space-y-6 min-w-0">
           {/* Top Row & Helpdesk */}
@@ -600,22 +919,24 @@ export default function ApplyPage() {
                     className="flex items-center gap-2 min-w-0 px-1 py-0.5 rounded-lg"
                   >
                     <span
-                      className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 transition ${done
-                        ? "bg-[#5C6B45] text-[#F5EFE3]"
-                        : current
-                          ? "bg-[#8B5E3C] text-[#F5EFE3]"
-                          : "bg-[#FAF6EE] text-[#6E5D50] border border-[#D9C5A3]"
-                        }`}
+                      className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 transition ${
+                        done
+                          ? "bg-[#5C6B45] text-[#F5EFE3]"
+                          : current
+                            ? "bg-[#8B5E3C] text-[#F5EFE3]"
+                            : "bg-[#FAF6EE] text-[#6E5D50] border border-[#D9C5A3]"
+                      }`}
                     >
                       {done ? "✓" : s.id}
                     </span>
                     <span
-                      className={`text-xs truncate hidden sm:inline ${current
-                        ? "font-bold text-[#3B3028]"
-                        : done
-                          ? "font-semibold text-[#5C6B45]"
-                          : "text-[#6E5D50]"
-                        }`}
+                      className={`text-xs truncate hidden sm:inline ${
+                        current
+                          ? "font-bold text-[#3B3028]"
+                          : done
+                            ? "font-semibold text-[#5C6B45]"
+                            : "text-[#6E5D50]"
+                      }`}
                     >
                       {s.short}
                     </span>
@@ -628,7 +949,7 @@ export default function ApplyPage() {
             })}
           </div>
 
-          {/* Pop-out Alert Modal */}
+          {/* Pop-out Alert Modal (used for server 409 / unexpected submission errors) */}
           {showErrorModal && error && (
             <div
               role="alertdialog"
@@ -643,7 +964,7 @@ export default function ApplyPage() {
 
                 <div className="space-y-2">
                   <h3 id="apply-alert-title" className="font-serif text-2xl text-[#3B3028]">
-                    {isDuplicateError ? "Already Applied for This Trade" : "Please Check Your Form"}
+                    {isDuplicateError ? "Candidate Already Applied for This Trade" : "Please Check Your Form"}
                   </h3>
                   <p className="text-sm text-[#6E5D50] leading-relaxed">{error}</p>
                 </div>
@@ -672,10 +993,11 @@ export default function ApplyPage() {
                   <button
                     type="button"
                     onClick={() => setShowErrorModal(false)}
-                    className={`inline-flex items-center justify-center px-6 py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${isDuplicateError
-                      ? "bg-[#EDE3D2] hover:bg-[#D9C5A3] text-[#3B3028]"
-                      : "bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] w-full"
-                      }`}
+                    className={`inline-flex items-center justify-center px-6 py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
+                      isDuplicateError
+                        ? "bg-[#EDE3D2] hover:bg-[#D9C5A3] text-[#3B3028]"
+                        : "bg-[#8B5E3C] hover:bg-[#734C30] text-[#F5EFE3] w-full"
+                    }`}
                   >
                     OK, Got It
                   </button>
@@ -686,7 +1008,10 @@ export default function ApplyPage() {
 
           {/* Inline Error Banner */}
           {error && (
-            <div className="p-4 rounded-xl bg-[#FDF2EE] border border-[#8B5E3C]/50 text-[#632919] text-sm flex items-start gap-3">
+            <div
+              role="alert"
+              className="p-4 rounded-xl bg-[#FDF2EE] border border-[#8B5E3C]/50 text-[#632919] text-sm flex items-start gap-3"
+            >
               <AlertCircle className="w-5 h-5 text-[#8B5E3C] shrink-0 mt-0.5" />
               <div>{error}</div>
             </div>
@@ -695,61 +1020,101 @@ export default function ApplyPage() {
           {/* STEP 1: Course & Personal Details */}
           {step === 1 && (
             <div className="space-y-5">
-              <div data-tutorial-target="apply-trade-select" className="p-2 -mx-2 rounded-xl">
-                <label htmlFor="course-select" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                  Select Training Trade <span className="text-[#8B5E3C]">*</span>
-                </label>
-                <select
-                  id="course-select"
-                  value={selectedRoleId}
-                  onChange={(e) => setSelectedRoleId(e.target.value)}
-                  disabled={isCategoriesLoading}
-                  className={fieldCls}
-                >
-                  <option value="">-- Choose a trade --</option>
-                  {categories?.map((cat) => {
-                    const activeApp = activeAppByCategory.get(cat.id);
-                    const priorRejected = rejectedAppByCategory.get(cat.id);
-                    const isDisabled = !cat.is_approval_open || Boolean(activeApp);
-                    const suffix = activeApp
-                      ? activeApp.status === "APPROVED"
-                        ? " — Already Approved"
-                        : " — Already Applied (Pending)"
-                      : !cat.is_approval_open
-                        ? " — Admissions Closed"
-                        : priorRejected
-                          ? " — Rejected Earlier (Reapply Open)"
-                          : "";
-                    return (
-                      <option key={cat.id} value={cat.id} disabled={isDisabled}>
-                        {cat.title}{suffix}
+              <div data-tutorial-target="apply-trade-select" className="grid grid-cols-1 md:grid-cols-2 gap-4 p-2 -mx-2 rounded-xl">
+                <div>
+                  <label htmlFor="course-select" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Select Training Trade <span className="text-[#8B5E3C]">*</span>
+                  </label>
+                  <select
+                    id="course-select"
+                    value={selectedRoleId}
+                    onChange={(e) => {
+                      setSelectedRoleId(e.target.value);
+                      clearFieldError("category_id");
+                    }}
+                    disabled={isCategoriesLoading}
+                    aria-invalid={Boolean(fieldErrors.category_id)}
+                    className={getFieldCls("category_id")}
+                  >
+                    <option value="">-- Choose a trade --</option>
+                    {categories?.map((cat) => {
+                      const isDisabled = !cat.is_approval_open;
+                      const suffix = !cat.is_approval_open ? " — Admissions Closed" : "";
+                      return (
+                        <option key={cat.id} value={cat.id} disabled={isDisabled}>
+                          {cat.title}
+                          {suffix}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  {fieldErrors.category_id && (
+                    <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.category_id}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="pref-training-district" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                    Preference of Training (District) <span className="text-[#8B5E3C]">*</span>
+                  </label>
+                  <select
+                    id="pref-training-district"
+                    value={preferredTrainingDistrict}
+                    onChange={(e) => {
+                      setPreferredTrainingDistrict(e.target.value);
+                      clearFieldError("preferred_training_district");
+                    }}
+                    aria-invalid={Boolean(fieldErrors.preferred_training_district)}
+                    className={getFieldCls("preferred_training_district")}
+                  >
+                    <option value="">-- Select preferred training district --</option>
+                    {MANIPUR_DISTRICTS.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
                       </option>
-                    );
-                  })}
-                </select>
+                    ))}
+                  </select>
+                  {fieldErrors.preferred_training_district && (
+                    <p className="text-xs font-medium text-[#A9442A] mt-1">
+                      {fieldErrors.preferred_training_district}
+                    </p>
+                  )}
+                </div>
+              </div>
 
-                {activeAppForSelected && (
-                  <div className="mt-2 p-3 rounded-lg bg-[#FDF2EE] border border-[#8B5E3C]/50 text-xs text-[#632919] flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      You already have a <strong>{activeAppForSelected.status.toLowerCase()}</strong> application for this category. Duplicate applications are not allowed while pending or approved.
-                    </span>
-                    <Link
-                      to={`/applications/${activeAppForSelected.id}`}
-                      className="font-bold text-[#8B5E3C] underline hover:text-[#734C30]"
-                    >
-                      View Application
-                    </Link>
+              {/* On-demand Autofill from My Profile / Clear Bar */}
+              <div className="p-4 rounded-xl bg-[#FAF6EE] border border-[#D9C5A3] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#5C6B45]">
+                    Candidate Details
                   </div>
-                )}
-
-                {rejectedAppForSelected && !activeAppForSelected && (
-                  <div className="mt-2 p-3 rounded-lg bg-[#EEF2E7] border border-[#5C6B45]/40 text-xs text-[#3E492D] flex items-start gap-2">
-                    <RotateCcw className="w-4 h-4 text-[#5C6B45] shrink-0 mt-0.5" />
-                    <div>
-                      <strong>Reapplication Allowed:</strong> Your earlier application for this category was rejected. Submitting this form will create a new application for review.
-                    </div>
-                  </div>
-                )}
+                  <p className="text-xs text-[#6E5D50]">
+                    Fields start blank so you can apply for yourself or another candidate.
+                  </p>
+                  {autofillNotice && (
+                    <p className="text-xs font-medium text-[#3E492D] pt-0.5">{autofillNotice}</p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    id="autofill-profile-btn"
+                    type="button"
+                    onClick={handleAutofillFromProfile}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#5C6B45] hover:bg-[#4A5737] text-[#F5EFE3] text-xs font-semibold transition cursor-pointer"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Autofill from My Profile</span>
+                  </button>
+                  <button
+                    id="clear-candidate-fields-btn"
+                    type="button"
+                    onClick={handleClearCandidateFields}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-[#EDE3D2] text-[#3B3028] border border-[#D9C5A3] text-xs font-semibold transition cursor-pointer"
+                  >
+                    <Eraser className="w-3.5 h-3.5 text-[#8B5E3C]" />
+                    <span>Clear</span>
+                  </button>
+                </div>
               </div>
 
               <div data-tutorial-target="apply-personal-identity" className="space-y-5 p-2 -mx-2 rounded-xl">
@@ -762,24 +1127,38 @@ export default function ApplyPage() {
                       id="full-name"
                       type="text"
                       value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="As written on Aadhaar / ID"
-                      className={fieldCls}
+                      onChange={(e) => {
+                        setFullName(e.target.value);
+                        clearFieldError("full_name");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.full_name)}
+                      placeholder="As written on Aadhaar Card"
+                      className={getFieldCls("full_name")}
                     />
+                    {fieldErrors.full_name && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.full_name}</p>
+                    )}
                   </div>
 
                   <div>
                     <label htmlFor="guardian-name" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                      Father&apos;s / Guardian&apos;s Name <span className="text-[#8B5E3C]">*</span>
+                      Father&apos;s Name <span className="text-[#8B5E3C]">*</span>
                     </label>
                     <input
                       id="guardian-name"
                       type="text"
                       value={guardianName}
-                      onChange={(e) => setGuardianName(e.target.value)}
-                      placeholder="Enter father or guardian name"
-                      className={fieldCls}
+                      onChange={(e) => {
+                        setGuardianName(e.target.value);
+                        clearFieldError("guardian_name");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.guardian_name)}
+                      placeholder="Enter father's full name"
+                      className={getFieldCls("guardian_name")}
                     />
+                    {fieldErrors.guardian_name && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.guardian_name}</p>
+                    )}
                   </div>
                 </div>
 
@@ -791,9 +1170,15 @@ export default function ApplyPage() {
                     <DateOfBirthPicker
                       id="dob"
                       value={dob}
-                      onChange={setDob}
-                      inputClassName={fieldCls}
+                      onChange={(val) => {
+                        setDob(val);
+                        clearFieldError("dob");
+                      }}
+                      inputClassName={getFieldCls("dob")}
                     />
+                    {fieldErrors.dob && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.dob}</p>
+                    )}
                   </div>
 
                   <div>
@@ -804,7 +1189,7 @@ export default function ApplyPage() {
                       id="gender"
                       value={gender}
                       onChange={(e) => setGender(e.target.value)}
-                      className={fieldCls}
+                      className={getFieldCls("gender")}
                     >
                       <option value="MALE">Male</option>
                       <option value="FEMALE">Female</option>
@@ -819,11 +1204,10 @@ export default function ApplyPage() {
                     onStatusChange={(s) => setUploadState("photograph", s)}
                     buttonText="Upload Photo"
                     compact
-                    required
                   />
                 </div>
 
-                {/* Social Category Dropdown + Certificate Upload Side-by-Side */}
+                {/* Social Category Dropdown + Optional Certificate Upload Side-by-Side */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start p-4 rounded-xl bg-[#FAF6EE]/60 border border-[#E9DEC8]">
                   <div>
                     <label htmlFor="social-cat" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
@@ -833,7 +1217,7 @@ export default function ApplyPage() {
                       id="social-cat"
                       value={socialCategory}
                       onChange={(e) => setSocialCategory(e.target.value)}
-                      className={fieldCls}
+                      className={getFieldCls("social_category")}
                     >
                       <option value="ST">ST</option>
                       <option value="OBC">OBC</option>
@@ -851,7 +1235,6 @@ export default function ApplyPage() {
                     onStatusChange={(s) => setUploadState("category_disability_cert", s)}
                     buttonText="Upload Certificate"
                     compact
-                    required
                   />
                 </div>
 
@@ -863,8 +1246,12 @@ export default function ApplyPage() {
                     <select
                       id="apply-district"
                       value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                      className={fieldCls}
+                      onChange={(e) => {
+                        setDistrict(e.target.value);
+                        clearFieldError("district");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.district)}
+                      className={getFieldCls("district")}
                     >
                       <option value="">-- Select district --</option>
                       {MANIPUR_DISTRICTS.map((d) => (
@@ -873,11 +1260,50 @@ export default function ApplyPage() {
                         </option>
                       ))}
                     </select>
+                    {fieldErrors.district && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.district}</p>
+                    )}
                   </div>
 
                   <div>
+                    <label htmlFor="sub-division" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                      Sub-Division <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
+                    </label>
+                    <input
+                      id="sub-division"
+                      type="text"
+                      value={subDivision}
+                      onChange={(e) => {
+                        setSubDivision(e.target.value);
+                        clearFieldError("sub_division");
+                      }}
+                      placeholder="e.g. Lamphel"
+                      className={getFieldCls("sub_division")}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="village" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                      Village <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
+                    </label>
+                    <input
+                      id="village"
+                      type="text"
+                      value={village}
+                      onChange={(e) => {
+                        setVillage(e.target.value);
+                        clearFieldError("village");
+                      }}
+                      placeholder="Village / Locality name"
+                      className={getFieldCls("village")}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
                     <label htmlFor="alt-mobile" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                      Contact / Alt Mobile
+                      Contact / Alt Mobile <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
                     </label>
                     <input
                       id="alt-mobile"
@@ -885,28 +1311,42 @@ export default function ApplyPage() {
                       inputMode="numeric"
                       maxLength={10}
                       value={mobileNumber}
-                      onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      onChange={(e) => {
+                        setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10));
+                        clearFieldError("alt_mobile");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.alt_mobile)}
                       placeholder="10-digit mobile number"
-                      className={fieldCls}
+                      className={getFieldCls("alt_mobile")}
                     />
+                    {fieldErrors.alt_mobile && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.alt_mobile}</p>
+                    )}
                   </div>
 
                   <div>
                     <label htmlFor="email" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                      Email Address
+                      Email Address <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
                     </label>
                     <input
                       id="email"
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="name@example.com"
-                      className={fieldCls}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        clearFieldError("email");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      placeholder="name@example.com (optional)"
+                      className={getFieldCls("email")}
                     />
+                    {fieldErrors.email && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.email}</p>
+                    )}
                   </div>
                 </div>
 
-                {/* Address + Address Proof Upload Side-by-Side */}
+                {/* Address + Optional Address Proof Upload Side-by-Side */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                   <div>
                     <label htmlFor="address" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
@@ -916,10 +1356,17 @@ export default function ApplyPage() {
                       id="address"
                       rows={3}
                       value={permanentAddress}
-                      onChange={(e) => setPermanentAddress(e.target.value)}
+                      onChange={(e) => {
+                        setPermanentAddress(e.target.value);
+                        clearFieldError("address_full");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.address_full)}
                       placeholder="House No, Street/Village, Post Office, District, PIN Code"
-                      className={fieldCls}
+                      className={getFieldCls("address_full")}
                     />
+                    {fieldErrors.address_full && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.address_full}</p>
+                    )}
                   </div>
 
                   <FileUploadField
@@ -929,7 +1376,6 @@ export default function ApplyPage() {
                     onStatusChange={(s) => setUploadState("address_proof", s)}
                     buttonText="Upload Proof"
                     compact
-                    required
                   />
                 </div>
               </div>
@@ -949,11 +1395,11 @@ export default function ApplyPage() {
             </div>
           )}
 
-          {/* STEP 2: Education, Mandatory Govt ID & Stipend Bank Details */}
+          {/* STEP 2: Education, Mandatory Aadhaar & Stipend Bank Details */}
           {step === 2 && (
             <div className="space-y-6">
               <div data-tutorial-target="apply-edu-id-section" className="space-y-6 p-2 -mx-2 rounded-xl">
-                {/* Education Dropdown + Certificate Upload Side-by-Side */}
+                {/* Education Dropdown + Optional Certificate Upload Side-by-Side */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start p-4 rounded-xl bg-[#FAF6EE]/60 border border-[#E9DEC8]">
                   <div>
                     <label htmlFor="qual" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
@@ -963,8 +1409,10 @@ export default function ApplyPage() {
                       id="qual"
                       value={highestQual}
                       onChange={(e) => setHighestQual(e.target.value)}
-                      className={fieldCls}
+                      className={getFieldCls("highest_qual")}
                     >
+                      <option value="NO_FORMAL">No Formal Schooling</option>
+                      <option value="CLASS_V">Class 5 Pass</option>
                       <option value="BELOW_VIII">Below Class 8</option>
                       <option value="CLASS_VIII">Class 8 Pass</option>
                       <option value="CLASS_X">Class 10 Pass</option>
@@ -980,7 +1428,6 @@ export default function ApplyPage() {
                     onStatusChange={(s) => setUploadState("edu_cert", s)}
                     buttonText="Upload Certificate"
                     compact
-                    required
                   />
 
                   <div>
@@ -991,7 +1438,7 @@ export default function ApplyPage() {
                       id="exp"
                       value={experience}
                       onChange={(e) => setExperience(e.target.value)}
-                      className={fieldCls}
+                      className={getFieldCls()}
                     >
                       <option value="None">None / Beginner</option>
                       <option value="1-3 years">1 to 3 years</option>
@@ -1000,14 +1447,14 @@ export default function ApplyPage() {
                   </div>
                 </div>
 
-                {/* Mandatory Government-Issued ID + Upload Immediately Beside Dropdown */}
+                {/* Mandatory Aadhaar Card + Upload Immediately Beside */}
                 <div className="pt-4 border-t border-[#E9DEC8] space-y-4">
                   <div>
                     <h3 className="text-sm font-bold text-[#3B3028]">
-                      Government-Issued ID Details <span className="text-[#8B5E3C]">*</span>
+                      Aadhaar Card Details (Mandatory ID) <span className="text-[#8B5E3C]">*</span>
                     </h3>
                     <p className="text-xs text-[#6E5D50]">
-                      Select your ID type, enter the last 4 characters/digits, and upload a clear copy beside it.
+                      Aadhaar is the only mandatory identity document. Enter the last 4 digits and upload a clear copy of your Aadhaar Card.
                     </p>
                   </div>
 
@@ -1019,46 +1466,60 @@ export default function ApplyPage() {
                       <select
                         id="gov-id-type"
                         value={govIdType}
-                        onChange={(e) => setGovIdType(e.target.value)}
+                        onChange={(e) => {
+                          setGovIdType(e.target.value);
+                          clearFieldError("gov_id_type");
+                        }}
                         required
-                        className={fieldCls}
+                        className={getFieldCls("gov_id_type")}
                       >
                         <option value="Aadhaar">Aadhaar Card</option>
-                        <option value="Voter ID">Voter ID</option>
-                        <option value="PAN">PAN Card</option>
-                        <option value="Ration Card">Ration Card</option>
                       </select>
                     </div>
 
                     <div>
                       <label htmlFor="gov-id-last4" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                        Last 4 Digits of ID <span className="text-[#8B5E3C]">*</span>
+                        Last 4 Digits of Aadhaar <span className="text-[#8B5E3C]">*</span>
                       </label>
                       <input
                         id="gov-id-last4"
                         type="text"
                         maxLength={4}
                         value={govIdLast4}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setGovIdLast4(
                             e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 4).toUpperCase()
-                          )
-                        }
+                          );
+                          clearFieldError("gov_id_last4");
+                        }}
                         required
+                        aria-invalid={Boolean(fieldErrors.gov_id_last4)}
                         placeholder="e.g. 4321"
-                        className={fieldCls}
+                        className={getFieldCls("gov_id_last4")}
                       />
+                      {fieldErrors.gov_id_last4 && (
+                        <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.gov_id_last4}</p>
+                      )}
                     </div>
 
-                    <FileUploadField
-                      label={`${GOV_ID_LABELS[govIdType] || govIdType} Upload`}
-                      value={documents.id_proof}
-                      onChange={(url) => setDocuments((prev) => ({ ...prev, id_proof: url }))}
-                      onStatusChange={(s) => setUploadState("id_proof", s)}
-                      buttonText="Upload ID"
-                      compact
-                      required
-                    />
+                    <div>
+                      <FileUploadField
+                        label="Aadhaar Card Upload"
+                        triggerId="upload-trigger-id_proof"
+                        value={documents.id_proof}
+                        onChange={(url) => {
+                          setDocuments((prev) => ({ ...prev, id_proof: url }));
+                          clearFieldError("id_proof");
+                        }}
+                        onStatusChange={(s) => setUploadState("id_proof", s)}
+                        buttonText="Upload Aadhaar"
+                        compact
+                        required
+                      />
+                      {fieldErrors.id_proof && (
+                        <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.id_proof}</p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1083,10 +1544,17 @@ export default function ApplyPage() {
                       type="text"
                       required
                       value={bankHolderName}
-                      onChange={(e) => setBankHolderName(e.target.value)}
+                      onChange={(e) => {
+                        setBankHolderName(e.target.value);
+                        clearFieldError("bank_holder_name");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.bank_holder_name)}
                       placeholder="Name as on bank passbook"
-                      className={fieldCls}
+                      className={getFieldCls("bank_holder_name")}
                     />
+                    {fieldErrors.bank_holder_name && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.bank_holder_name}</p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="bank-select" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
@@ -1102,8 +1570,10 @@ export default function ApplyPage() {
                         setSelectedBranchIfsc("");
                         setBankNameBranch("");
                         setIfscCode("");
+                        clearFieldError("bank_select", "bank_branch_select", "bank_name_branch", "ifsc_code");
                       }}
-                      className={fieldCls}
+                      aria-invalid={Boolean(fieldErrors.bank_select)}
+                      className={getFieldCls("bank_select")}
                     >
                       <option value="">Select bank</option>
                       {uniqueBanks.map((bank) => (
@@ -1113,6 +1583,9 @@ export default function ApplyPage() {
                       ))}
                       <option value={OTHER_BANK_OPTION}>Other (Enter manually)</option>
                     </select>
+                    {fieldErrors.bank_select && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.bank_select}</p>
+                    )}
                   </div>
                   {selectedBank !== OTHER_BANK_OPTION && (
                     <div>
@@ -1135,8 +1608,10 @@ export default function ApplyPage() {
                             setBankNameBranch("");
                             setIfscCode("");
                           }
+                          clearFieldError("bank_branch_select", "bank_name_branch", "ifsc_code");
                         }}
-                        className={fieldCls}
+                        aria-invalid={Boolean(fieldErrors.bank_branch_select)}
+                        className={getFieldCls("bank_branch_select")}
                       >
                         <option value="">{selectedBank ? "Select branch" : "Select a bank first"}</option>
                         {branchesForSelectedBank.map((b) => (
@@ -1145,6 +1620,9 @@ export default function ApplyPage() {
                           </option>
                         ))}
                       </select>
+                      {fieldErrors.bank_branch_select && (
+                        <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.bank_branch_select}</p>
+                      )}
                     </div>
                   )}
                   <div>
@@ -1157,14 +1635,21 @@ export default function ApplyPage() {
                       required
                       readOnly={selectedBank !== OTHER_BANK_OPTION}
                       value={bankNameBranch}
-                      onChange={(e) => setBankNameBranch(e.target.value)}
+                      onChange={(e) => {
+                        setBankNameBranch(e.target.value);
+                        clearFieldError("bank_name_branch");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.bank_name_branch)}
                       placeholder={
                         selectedBank === OTHER_BANK_OPTION
                           ? "e.g. SBI Imphal Main Branch"
                           : "Auto-filled from selected branch"
                       }
-                      className={fieldCls}
+                      className={getFieldCls("bank_name_branch")}
                     />
+                    {fieldErrors.bank_name_branch && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.bank_name_branch}</p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="acc-num" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
@@ -1177,10 +1662,17 @@ export default function ApplyPage() {
                       maxLength={20}
                       required
                       value={accountNumber}
-                      onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, "").slice(0, 20))}
+                      onChange={(e) => {
+                        setAccountNumber(e.target.value.replace(/\D/g, "").slice(0, 20));
+                        clearFieldError("account_number");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.account_number)}
                       placeholder="6 to 20 digit bank account number"
-                      className={fieldCls}
+                      className={getFieldCls("account_number")}
                     />
+                    {fieldErrors.account_number && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.account_number}</p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="ifsc" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
@@ -1193,16 +1685,21 @@ export default function ApplyPage() {
                       required
                       readOnly={selectedBank !== OTHER_BANK_OPTION}
                       value={ifscCode}
-                      onChange={(e) =>
-                        setIfscCode(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 11).toUpperCase())
-                      }
+                      onChange={(e) => {
+                        setIfscCode(e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 11).toUpperCase());
+                        clearFieldError("ifsc_code");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.ifsc_code)}
                       placeholder={
                         selectedBank === OTHER_BANK_OPTION
                           ? "e.g. SBIN0000123"
                           : "Auto-filled from selected branch"
                       }
-                      className={`${fieldCls} uppercase`}
+                      className={`${getFieldCls("ifsc_code")} uppercase`}
                     />
+                    {fieldErrors.ifsc_code && (
+                      <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.ifsc_code}</p>
+                    )}
                   </div>
                 </div>
 
@@ -1276,11 +1773,16 @@ export default function ApplyPage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-[#3B3028]">
                   <div><span className="text-[#6E5D50]">Trade:</span> <strong>{selectedCategory?.title}</strong></div>
+                  <div><span className="text-[#6E5D50]">Preference of Training:</span> <strong>{preferredTrainingDistrict || "—"}</strong></div>
                   <div><span className="text-[#6E5D50]">Full Name:</span> <strong>{fullName}</strong></div>
-                  <div><span className="text-[#6E5D50]">Father/Guardian:</span> <strong>{guardianName}</strong></div>
+                  <div><span className="text-[#6E5D50]">Father&apos;s Name:</span> <strong>{guardianName}</strong></div>
                   <div><span className="text-[#6E5D50]">Date of Birth:</span> <strong>{dob}</strong></div>
                   <div><span className="text-[#6E5D50]">Gender / Category:</span> <strong>{gender} / {socialCategory}</strong></div>
                   <div><span className="text-[#6E5D50]">District:</span> <strong>{district}</strong></div>
+                  {subDivision && <div><span className="text-[#6E5D50]">Sub-Division:</span> <strong>{subDivision}</strong></div>}
+                  {village && <div><span className="text-[#6E5D50]">Village:</span> <strong>{village}</strong></div>}
+                  {mobileNumber && <div><span className="text-[#6E5D50]">Contact Mobile:</span> <strong className="font-mono">{mobileNumber}</strong></div>}
+                  {email && <div><span className="text-[#6E5D50]">Email:</span> <strong>{email}</strong></div>}
                   <div className="sm:col-span-2"><span className="text-[#6E5D50]">Address:</span> <strong>{permanentAddress}</strong></div>
                 </div>
               </div>
@@ -1288,7 +1790,7 @@ export default function ApplyPage() {
               {/* Summary Section 2 */}
               <div className="rounded-xl border border-[#D9C5A3] bg-[#FAF6EE]/60 p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-[#D9C5A3] pb-2">
-                  <h3 className="font-bold text-sm text-[#3B3028]">Education, Government ID &amp; Bank Details</h3>
+                  <h3 className="font-bold text-sm text-[#3B3028]">Education, Aadhaar ID &amp; Bank Details</h3>
                   <button
                     type="button"
                     onClick={() => goToStep(2)}
@@ -1300,7 +1802,7 @@ export default function ApplyPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-[#3B3028]">
                   <div><span className="text-[#6E5D50]">Education:</span> <strong>{QUAL_LABELS[highestQual] || highestQual}</strong></div>
                   <div><span className="text-[#6E5D50]">Experience:</span> <strong>{experience}</strong></div>
-                  <div><span className="text-[#6E5D50]">Government ID:</span> <strong>{GOV_ID_LABELS[govIdType] || govIdType} (****{govIdLast4})</strong></div>
+                  <div><span className="text-[#6E5D50]">Government ID:</span> <strong>Aadhaar Card (****{govIdLast4})</strong></div>
                   <div><span className="text-[#6E5D50]">Account Holder:</span> <strong>{bankHolderName}</strong></div>
                   <div><span className="text-[#6E5D50]">Bank &amp; Branch:</span> <strong>{bankNameBranch}</strong></div>
                   <div><span className="text-[#6E5D50]">Account Number / IFSC:</span> <strong className="font-mono">{accountNumber} / {ifscCode}</strong></div>
@@ -1330,37 +1832,57 @@ export default function ApplyPage() {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#3B3028]">
                   {[
-                    { label: "Passport-Size Photograph", ok: Boolean(photographUrl) },
-                    { label: SOCIAL_CERT_LABELS[socialCategory] || "ST / Minority Certificate", ok: Boolean(documents.category_disability_cert) },
-                    { label: "Address Proof", ok: Boolean(documents.address_proof) },
-                    { label: `Education Certificate (${QUAL_LABELS[highestQual] || highestQual})`, ok: Boolean(documents.edu_cert) },
-                    { label: `${GOV_ID_LABELS[govIdType] || govIdType} Copy`, ok: Boolean(documents.id_proof) },
-                    ...(documents.other_doc ? [{ label: otherDocLabel.trim() || "Other Supporting Document", ok: true }] : []),
+                    { label: "Aadhaar Card Copy (Required)", ok: Boolean(documents.id_proof), required: true },
+                    { label: "Passport-Size Photograph (Optional)", ok: Boolean(photographUrl), required: false },
+                    { label: `${SOCIAL_CERT_LABELS[socialCategory] || "ST / Minority Certificate"} (Optional)`, ok: Boolean(documents.category_disability_cert), required: false },
+                    { label: "Address Proof (Optional)", ok: Boolean(documents.address_proof), required: false },
+                    { label: `Education Certificate (${QUAL_LABELS[highestQual] || highestQual}) (Optional)`, ok: Boolean(documents.edu_cert), required: false },
+                    ...(documents.other_doc ? [{ label: otherDocLabel.trim() || "Other Supporting Document", ok: true, required: false }] : []),
                   ].map((d) => (
-                    <div key={d.label} className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-[#D9C5A3]">
-                      <CheckCircle2 className={`w-4 h-4 shrink-0 ${d.ok ? "text-[#5C6B45]" : "text-[#A9442A]"}`} />
-                      <span className="font-medium truncate">{d.label}</span>
+                    <div key={d.label} className="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-[#D9C5A3]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 ${
+                            d.ok ? "text-[#5C6B45]" : d.required ? "text-[#A9442A]" : "text-[#D9C5A3]"
+                          }`}
+                        />
+                        <span className="font-medium truncate">{d.label}</span>
+                      </div>
+                      <span className="text-[11px] text-[#6E5D50] shrink-0">
+                        {d.ok ? "Uploaded" : d.required ? "Missing" : "Not attached"}
+                      </span>
                     </div>
                   ))}
                 </div>
               </div>
 
               {/* Declaration */}
-              <label
-                htmlFor="apply-confirm-review"
-                className="flex items-start gap-3 p-4 rounded-xl bg-[#EEF2E7] border border-[#5C6B45]/35 cursor-pointer"
-              >
-                <input
-                  id="apply-confirm-review"
-                  type="checkbox"
-                  checked={confirmedReview}
-                  onChange={(e) => setConfirmedReview(e.target.checked)}
-                  className="mt-1 w-4 h-4 accent-[#5C6B45] rounded border-[#D9C5A3]"
-                />
-                <span className="text-sm text-[#3B3028] leading-relaxed">
-                  I confirm that all the information and documents provided above are true and correct to the best of my knowledge.
-                </span>
-              </label>
+              <div>
+                <label
+                  htmlFor="apply-confirm-review"
+                  className={`flex items-start gap-3 p-4 rounded-xl bg-[#EEF2E7] border cursor-pointer ${
+                    fieldErrors.confirmed_review ? "border-[#A9442A] ring-2 ring-[#A9442A]/20" : "border-[#5C6B45]/35"
+                  }`}
+                >
+                  <input
+                    id="apply-confirm-review"
+                    type="checkbox"
+                    checked={confirmedReview}
+                    onChange={(e) => {
+                      setConfirmedReview(e.target.checked);
+                      if (e.target.checked) clearFieldError("confirmed_review");
+                    }}
+                    aria-invalid={Boolean(fieldErrors.confirmed_review)}
+                    className="mt-1 w-4 h-4 accent-[#5C6B45] rounded border-[#D9C5A3]"
+                  />
+                  <span className="text-sm text-[#3B3028] leading-relaxed">
+                    I confirm that all the information and documents provided above are true and correct to the best of my knowledge.
+                  </span>
+                </label>
+                {fieldErrors.confirmed_review && (
+                  <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.confirmed_review}</p>
+                )}
+              </div>
 
               {(hasUploadingFiles || hasFailedUploads || !allMandatoryDocsUploaded) && (
                 <div className="p-3.5 rounded-xl bg-[#FDF2EE] border border-[#8B5E3C]/40 text-xs text-[#632919] flex items-center gap-2">
@@ -1370,7 +1892,7 @@ export default function ApplyPage() {
                       ? "Please wait for all file uploads to finish before submitting."
                       : hasFailedUploads
                         ? "One or more file uploads failed. Please retry or re-upload them before submitting."
-                        : "All 5 mandatory documents must be uploaded before submitting."}
+                        : "Mandatory Aadhaar Card copy must be uploaded before submitting."}
                   </span>
                 </div>
               )}
@@ -1387,8 +1909,8 @@ export default function ApplyPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setConfirmSubmitOpen(true)}
-                  disabled={loading || hasUploadingFiles || hasFailedUploads || !allMandatoryDocsUploaded || !confirmedReview}
+                  onClick={handleStep3SubmitClick}
+                  disabled={loading || hasUploadingFiles || hasFailedUploads}
                   className="inline-flex items-center gap-2 bg-[#5C6B45] hover:bg-[#4A5737] text-[#F5EFE3] font-semibold px-8 py-3 rounded-lg text-sm shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   <CheckCircle2 className="w-4 h-4" />
@@ -1444,8 +1966,9 @@ export default function ApplyPage() {
             </p>
             <div className="p-3.5 rounded-xl bg-[#FAF6EE] border border-[#D9C5A3] text-xs space-y-1.5">
               <div><span className="text-[#6E5D50]">Applicant:</span> <strong>{fullName}</strong></div>
+              <div><span className="text-[#6E5D50]">Preference of Training:</span> <strong>{preferredTrainingDistrict}</strong></div>
               <div><span className="text-[#6E5D50]">Bank IFSC:</span> <strong className="font-mono">{ifscCode}</strong></div>
-              <div className="text-[#3E492D] font-semibold">All 5 mandatory documents verified and uploaded</div>
+              <div className="text-[#3E492D] font-semibold">Mandatory Aadhaar Card verified and uploaded</div>
             </div>
           </div>
         </Modal>

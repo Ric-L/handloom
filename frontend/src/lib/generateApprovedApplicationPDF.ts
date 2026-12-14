@@ -232,6 +232,14 @@ export function generateApprovedApplicationPDF(app: ApprovedSlipData) {
         { content: "Allocated Training Centre:", styles: { fontStyle: "bold" } },
         { content: app.preferred_centre || "District Handloom Skill & Production Training Centre", colSpan: 3 },
       ],
+      ...(app.preferred_training_district
+        ? [
+            [
+              { content: "Training Preference District:", styles: { fontStyle: "bold" as const } },
+              { content: app.preferred_training_district, colSpan: 3, styles: { fontStyle: "bold" as const } },
+            ],
+          ]
+        : []),
       [
         { content: "Current Trainee Status:", styles: { fontStyle: "bold" } },
         { content: app.occupation || "SELF_EMPLOYED", colSpan: 3 },

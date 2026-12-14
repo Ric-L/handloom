@@ -13,6 +13,8 @@ type User struct {
 	Country      *string   `json:"country,omitempty" db:"country"`
 	State        *string   `json:"state,omitempty" db:"state"`
 	District     *string   `json:"district,omitempty" db:"district"`
+	SubDivision  *string   `json:"sub_division,omitempty" db:"sub_division"`
+	Village      *string   `json:"village,omitempty" db:"village"`
 	AddressLine1 *string   `json:"address_line1,omitempty" db:"address_line1"`
 	AddressLine2 *string   `json:"address_line2,omitempty" db:"address_line2"`
 	AddressLine3 *string   `json:"address_line3,omitempty" db:"address_line3"`
@@ -45,8 +47,12 @@ type Application struct {
 	GovIDType        string      `json:"gov_id_type"`
 	GovIDLast4       string      `json:"gov_id_last4"`
 	SocialCategory   string      `json:"social_category"`
-	AddressFull      string      `json:"address_full"`
-	DistrictStatePin string      `json:"district_state_pin"`
+	AddressFull               string      `json:"address_full"`
+	District                  *string     `json:"district,omitempty"`
+	SubDivision               *string     `json:"sub_division,omitempty"`
+	Village                   *string     `json:"village,omitempty"`
+	DistrictStatePin          string      `json:"district_state_pin"`
+	PreferredTrainingDistrict *string     `json:"preferred_training_district,omitempty"`
 	EmergencyContact interface{} `json:"emergency_contact"`
 	HighestQual      string      `json:"highest_qual"`
 	InstitutionName  *string     `json:"institution_name,omitempty"`

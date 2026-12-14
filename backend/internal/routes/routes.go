@@ -37,9 +37,13 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 		SkynetUploadURL:   cfg.SkynetUploadURL,
 		SkynetUploadToken: cfg.SkynetUploadToken,
 	}
-	adminH := &handlers.AdminHandler{DB: pool}
+	adminH := &handlers.AdminHandler{
+		DB:                pool,
+		SkynetUploadURL:   cfg.SkynetUploadURL,
+		SkynetUploadToken: cfg.SkynetUploadToken,
+	}
 
-	// Middleware with DB session validation and 10-minute idle timeout
+	// Middleware with DB session validation and 30-minute idle timeout
 	authM := middleware.Auth(cfg.JWTSecret, pool)
 	adminM := middleware.Auth(cfg.JWTSecret, pool, "REVIEWER_ADMIN", "SUPER_ADMIN")
 	superAdminM := middleware.Auth(cfg.JWTSecret, pool, "SUPER_ADMIN")
@@ -81,6 +85,7 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 		admin.GET("/metrics", adminH.Metrics)
 		admin.GET("/applications", adminH.ListApplications)
 		admin.GET("/applications/:id", adminH.GetApplication)
+		admin.GET("/applications/:id/documents/zip", adminH.GetApplicationDocumentsZip)
 		admin.PATCH("/applications/:id/approve", adminH.Approve)
 		admin.PATCH("/applications/:id/reject", adminH.Reject)
 		admin.GET("/export/csv", adminH.ExportCSV)

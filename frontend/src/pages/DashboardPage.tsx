@@ -24,7 +24,22 @@ import {
   Clock,
   CheckCircle2,
   PlayCircle,
+  RefreshCw,
 } from "lucide-react";
+
+function candidateIdentityKey(app: {
+  category_id: number;
+  full_name?: string;
+  dob?: string;
+  gov_id_last4?: string;
+}): string {
+  return [
+    String(app.category_id),
+    (app.full_name || "").trim().toLowerCase(),
+    (app.dob || "").trim().slice(0, 10),
+    (app.gov_id_last4 || "").trim().toUpperCase(),
+  ].join("|");
+}
 
 export default function DashboardPage() {
   const [searchParams] = useSearchParams();
@@ -64,10 +79,15 @@ export default function DashboardPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ["myApplications"],
     queryFn: getMyApplications,
-    staleTime: 5000,
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
+    refetchOnMount: "always",
+    refetchOnReconnect: "always",
   });
 
   const handleDownloadPDF = async (appId: string) => {
@@ -88,10 +108,10 @@ export default function DashboardPage() {
   const totalCount = data?.length || 0;
   const pendingCount = data?.filter((a) => a.status === "PENDING").length || 0;
   const approvedCount = data?.filter((a) => a.status === "APPROVED").length || 0;
-  const activeCategoryIds = new Set(
+  const activeCandidateKeys = new Set(
     (data || [])
       .filter((a) => a.status === "PENDING" || a.status === "APPROVED")
-      .map((a) => a.category_id)
+      .map((a) => candidateIdentityKey(a))
   );
 
   if (isProfileTab) {
@@ -180,7 +200,7 @@ export default function DashboardPage() {
                 Start a new application
               </h3>
               <p className="text-xs sm:text-sm text-[#6E5D50] mt-0.5">
-                Choose a training trade, verify your details, and upload mandatory documents below 5 MB.
+                Choose a training trade, enter candidate details, and upload mandatory Aadhaar below 5 MB.
               </p>
             </div>
           </div>
@@ -204,8 +224,179 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Quick Links Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Download Error */}
+        {downloadError && downloadingId === null && (
+          <Alert variant="error" onDismiss={() => setDownloadError(null)}>
+            {downloadError}
+          </Alert>
+        )}
+
+        {/* Loading / Error / Applications List (directly below CTA card, above Quick Links) */}
+        {isLoading ? (
+          <LoadingState message="Loading your applications..." />
+        ) : error ? (
+          <ErrorState
+            title="Could Not Load Applications"
+            description="Please sign in again or check your connection."
+            onRetry={() => refetch()}
+          />
+        ) : !data || data.length === 0 ? (
+          <div className="p-6 rounded-xl bg-[#FAF6EE] border border-[#D9C5A3] flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-[#8B5E3C] shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="text-sm font-semibold text-[#3B3028]">No applications submitted yet</div>
+              <p className="text-xs text-[#6E5D50] leading-relaxed">
+                Click &ldquo;Start application&rdquo; above to choose a training trade and submit an application.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4 pt-2 border-t border-[#E9DEC8]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#5C6B45]">
+                MY SUBMITTED APPLICATIONS
+              </h3>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                disabled={isFetching}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9C5A3] bg-[#FAF6EE] hover:bg-[#EDE3D2] text-xs font-semibold text-[#3B3028] transition cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-[#5C6B45] ${isFetching ? "animate-spin" : ""}`} />
+                <span>{isFetching ? "Refreshing..." : "Refresh Status"}</span>
+              </button>
+            </div>
+
+            {data.map((app) => {
+              const hasActiveSameCandidate = activeCandidateKeys.has(candidateIdentityKey(app));
+              return (
+                <div
+                  key={app.id}
+                  className="bg-[#FAF6EE] rounded-xl border border-[#D9C5A3] p-5 sm:p-6 space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#D9C5A3]">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`px-3 py-0.5 rounded-full text-xs ${statusBadgeColor(app.status)}`}>
+                          {app.status === "PENDING"
+                            ? "Under Review"
+                            : app.status === "APPROVED"
+                            ? "Approved"
+                            : "Rejected"}
+                        </span>
+                      </div>
+                      <h4 className="font-serif text-xl text-[#3B3028]">
+                        {app.category_title || "Artisan Skill Training"}
+                      </h4>
+                    </div>
+
+                    {app.registration_no && (
+                      <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-[#D9C5A3] shrink-0">
+                        <div className="text-left">
+                          <span className="text-[10px] font-bold text-[#6E5D50] uppercase block">
+                            Registration No.
+                          </span>
+                          <span className="font-mono text-xs font-bold text-[#3B3028]">
+                            {app.registration_no}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Copy registration number ${app.registration_no}`}
+                          onClick={(e) => copyToClipboard(app.registration_no!, app.id, e)}
+                          className="p-1 text-[#6E5D50] hover:text-[#8B5E3C] transition cursor-pointer"
+                          title="Copy Registration Number"
+                        >
+                          {copiedId === app.id ? (
+                            <Check className="w-4 h-4 text-[#5C6B45]" aria-hidden="true" />
+                          ) : (
+                            <Copy className="w-4 h-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                    <div>
+                      <span className="text-xs text-[#6E5D50] block">Applicant Name</span>
+                      <span className="font-semibold text-[#3B3028]">{app.full_name}</span>
+                    </div>
+                    <div>
+                      <span className="text-xs text-[#6E5D50] block">District / Category</span>
+                      <span className="font-semibold text-[#3B3028]">
+                        {app.district ? `${app.district} • ` : ""}
+                        {app.social_category}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-xs text-[#6E5D50] block">Submitted On</span>
+                      <span className="font-medium text-[#3B3028]">{formatDate(app.submitted_at)}</span>
+                    </div>
+                  </div>
+
+                  {app.preferred_training_district && (
+                    <div className="text-xs text-[#6E5D50]">
+                      Preference of Training (District):{" "}
+                      <strong className="text-[#3B3028]">{app.preferred_training_district}</strong>
+                    </div>
+                  )}
+
+                  {app.status === "REJECTED" && app.rejection_reason && (
+                    <div className="p-3.5 bg-[#FDF2EE] border border-[#8B5E3C]/50 rounded-xl text-sm text-[#632919]">
+                      <strong>Reason from Reviewer:</strong> {app.rejection_reason}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <Link
+                      to={`/applications/${app.id}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#3B3028] bg-white hover:bg-[#EDE3D2] rounded-lg border border-[#D9C5A3] transition"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-[#8B5E3C]" />
+                      <span>View Application</span>
+                    </Link>
+
+                    {app.status === "REJECTED" && !hasActiveSameCandidate && (
+                      <Link
+                        to={`/apply?category=${app.category_id}`}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#F5EFE3] bg-[#8B5E3C] hover:bg-[#734C30] rounded-lg shadow-sm transition"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Submit New Application</span>
+                      </Link>
+                    )}
+
+                    {app.status === "REJECTED" && hasActiveSameCandidate && (
+                      <span className="text-xs font-medium text-[#5C6B45] bg-[#EEF2E7] px-3 py-1.5 rounded-lg border border-[#5C6B45]/25">
+                        Resubmitted for this candidate &amp; trade
+                      </span>
+                    )}
+
+                    {app.status === "APPROVED" && (
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadPDF(app.id)}
+                        disabled={downloadingId === app.id}
+                        className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-[#F5EFE3] bg-[#5C6B45] hover:bg-[#4A5737] rounded-lg shadow-sm transition cursor-pointer disabled:opacity-50"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>
+                          {downloadingId === app.id
+                            ? "Generating PDF..."
+                            : "Download Approval Letter (PDF)"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Quick Links Row (below MY SUBMITTED APPLICATIONS) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#E9DEC8]">
           <Link
             to="/categories"
             className="p-4 rounded-xl border border-[#D9C5A3] bg-white hover:bg-[#FAF6EE] transition flex items-center justify-between gap-3"
@@ -238,156 +429,6 @@ export default function DashboardPage() {
             <ArrowRight className="w-4 h-4 text-[#5C6B45]" />
           </Link>
         </div>
-
-        {/* Download Error */}
-        {downloadError && downloadingId === null && (
-          <Alert variant="error" onDismiss={() => setDownloadError(null)}>
-            {downloadError}
-          </Alert>
-        )}
-
-        {/* Loading / Error / Applications List */}
-        {isLoading ? (
-          <LoadingState message="Loading your applications..." />
-        ) : error ? (
-          <ErrorState
-            title="Could Not Load Applications"
-            description="Please sign in again or check your connection."
-            onRetry={() => refetch()}
-          />
-        ) : !data || data.length === 0 ? (
-          <div className="p-6 rounded-xl bg-[#FAF6EE] border border-[#D9C5A3] flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-[#8B5E3C] shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <div className="text-sm font-semibold text-[#3B3028]">No applications submitted yet</div>
-              <p className="text-xs text-[#6E5D50] leading-relaxed">
-                Click &ldquo;Start application&rdquo; above to choose a training trade and upload your required documents.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4 pt-2 border-t border-[#E9DEC8]">
-            <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[#5C6B45]">
-              MY SUBMITTED APPLICATIONS
-            </h3>
-
-            {data.map((app) => (
-              <div
-                key={app.id}
-                className="bg-[#FAF6EE] rounded-xl border border-[#D9C5A3] p-5 sm:p-6 space-y-4"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#D9C5A3]">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`px-3 py-0.5 rounded-full text-xs ${statusBadgeColor(app.status)}`}>
-                        {app.status === "PENDING"
-                          ? "Under Review"
-                          : app.status === "APPROVED"
-                          ? "Approved"
-                          : "Rejected"}
-                      </span>
-                    </div>
-                    <h4 className="font-serif text-xl text-[#3B3028]">
-                      {app.category_title || "Artisan Skill Training"}
-                    </h4>
-                  </div>
-
-                  {app.registration_no && (
-                    <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-[#D9C5A3] shrink-0">
-                      <div className="text-left">
-                        <span className="text-[10px] font-bold text-[#6E5D50] uppercase block">
-                          Registration No.
-                        </span>
-                        <span className="font-mono text-xs font-bold text-[#3B3028]">
-                          {app.registration_no}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        aria-label={`Copy registration number ${app.registration_no}`}
-                        onClick={(e) => copyToClipboard(app.registration_no!, app.id, e)}
-                        className="p-1 text-[#6E5D50] hover:text-[#8B5E3C] transition cursor-pointer"
-                        title="Copy Registration Number"
-                      >
-                        {copiedId === app.id ? (
-                          <Check className="w-4 h-4 text-[#5C6B45]" aria-hidden="true" />
-                        ) : (
-                          <Copy className="w-4 h-4" aria-hidden="true" />
-                        )}
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
-                  <div>
-                    <span className="text-xs text-[#6E5D50] block">Applicant Name</span>
-                    <span className="font-semibold text-[#3B3028]">{app.full_name}</span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-[#6E5D50] block">District / Category</span>
-                    <span className="font-semibold text-[#3B3028]">
-                      {app.district ? `${app.district} • ` : ""}
-                      {app.social_category}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-xs text-[#6E5D50] block">Submitted On</span>
-                    <span className="font-medium text-[#3B3028]">{formatDate(app.submitted_at)}</span>
-                  </div>
-                </div>
-
-                {app.status === "REJECTED" && app.rejection_reason && (
-                  <div className="p-3.5 bg-[#FDF2EE] border border-[#8B5E3C]/50 rounded-xl text-sm text-[#632919]">
-                    <strong>Reason from Reviewer:</strong> {app.rejection_reason}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <Link
-                    to={`/applications/${app.id}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#3B3028] bg-white hover:bg-[#EDE3D2] rounded-lg border border-[#D9C5A3] transition"
-                  >
-                    <Eye className="w-3.5 h-3.5 text-[#8B5E3C]" />
-                    <span>View Application</span>
-                  </Link>
-
-                  {app.status === "REJECTED" && !activeCategoryIds.has(app.category_id) && (
-                    <Link
-                      to={`/apply?category=${app.category_id}`}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#F5EFE3] bg-[#8B5E3C] hover:bg-[#734C30] rounded-lg shadow-sm transition"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Submit New Application</span>
-                    </Link>
-                  )}
-
-                  {app.status === "REJECTED" && activeCategoryIds.has(app.category_id) && (
-                    <span className="text-xs font-medium text-[#5C6B45] bg-[#EEF2E7] px-3 py-1.5 rounded-lg border border-[#5C6B45]/25">
-                      Resubmitted for this trade
-                    </span>
-                  )}
-
-                  {app.status === "APPROVED" && (
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadPDF(app.id)}
-                      disabled={downloadingId === app.id}
-                      className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-[#F5EFE3] bg-[#5C6B45] hover:bg-[#4A5737] rounded-lg shadow-sm transition cursor-pointer disabled:opacity-50"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>
-                        {downloadingId === app.id
-                          ? "Generating PDF..."
-                          : "Download Approval Letter (PDF)"}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       <HowToApplyVideoModal

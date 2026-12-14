@@ -142,7 +142,7 @@ func corsMiddleware(allowedOrigins []string, allowRenderOrigins ...bool) gin.Han
 			c.Header("Access-Control-Allow-Credentials", "true")
 			c.Header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
 			c.Header("Access-Control-Allow-Headers", "Authorization,Content-Type,X-CSRF-Token,X-Requested-With")
-			c.Header("Access-Control-Expose-Headers", "X-CSRF-Token,Retry-After")
+			c.Header("Access-Control-Expose-Headers", "X-CSRF-Token,Retry-After,Content-Disposition")
 			c.Header("Access-Control-Max-Age", "86400")
 			if c.Request.Method == http.MethodOptions {
 				c.AbortWithStatus(http.StatusNoContent)

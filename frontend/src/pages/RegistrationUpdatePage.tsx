@@ -38,12 +38,22 @@ export default function RegistrationUpdatePage() {
   const { data: myApps } = useQuery({
     queryKey: ["myApplications"],
     queryFn: getMyApplications,
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
+    refetchOnMount: "always",
   });
 
   const { data: dossier, isLoading, error } = useQuery({
     queryKey: ["appDossier", id],
     queryFn: () => (id ? getApplicationDossier(id) : null),
     enabled: !!id,
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
+    refetchOnMount: "always",
   });
 
   if (isLoading) {
@@ -75,10 +85,16 @@ export default function RegistrationUpdatePage() {
 
   const docs = (dossier.documents as Record<string, string>) || {};
   const priorExp = (dossier.prior_experience as { has_experience?: boolean; details?: string }) || {};
+  const dossierDob = (dossier.dob || "").trim().slice(0, 10);
+  const dossierName = (dossier.full_name || "").trim().toLowerCase();
+  const dossierLast4 = (dossier.gov_id_last4 || "").trim().toUpperCase();
   const hasActiveSameCategory = Boolean(
     myApps?.some(
       (a) =>
         a.category_id === dossier.category_id &&
+        (a.full_name || "").trim().toLowerCase() === dossierName &&
+        (a.dob || "").trim().slice(0, 10) === dossierDob &&
+        (a.gov_id_last4 || "").trim().toUpperCase() === dossierLast4 &&
         (a.status === "PENDING" || a.status === "APPROVED")
     )
   );
@@ -226,7 +242,7 @@ export default function RegistrationUpdatePage() {
               </div>
               <div>
                 <label htmlFor="rec-guardian-name" className="block text-[#6E5D50] font-semibold mb-1">
-                  Father&apos;s / Guardian&apos;s Name
+                  Father&apos;s Name
                 </label>
                 <input id="rec-guardian-name" type="text" readOnly value={dossier.guardian_name || ""} className={readFieldCls} />
               </div>
@@ -275,6 +291,38 @@ export default function RegistrationUpdatePage() {
                   type="text"
                   readOnly
                   value={dossier.district_state_pin || dossier.district || "—"}
+                  className={readFieldCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="rec-subdivision" className="block text-[#6E5D50] font-semibold mb-1">Sub-Division</label>
+                <input
+                  id="rec-subdivision"
+                  type="text"
+                  readOnly
+                  value={dossier.sub_division || "—"}
+                  className={readFieldCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="rec-village" className="block text-[#6E5D50] font-semibold mb-1">Village</label>
+                <input
+                  id="rec-village"
+                  type="text"
+                  readOnly
+                  value={dossier.village || "—"}
+                  className={readFieldCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="rec-pref-training-district" className="block text-[#6E5D50] font-semibold mb-1">
+                  Preference of Training (District)
+                </label>
+                <input
+                  id="rec-pref-training-district"
+                  type="text"
+                  readOnly
+                  value={dossier.preferred_training_district || "—"}
                   className={readFieldCls}
                 />
               </div>
@@ -370,39 +418,35 @@ export default function RegistrationUpdatePage() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FileUploadField
-                label="Passport-Size Photograph"
-                value={docs["photograph"]}
-                onChange={() => {}}
-                readOnly
-                required
-              />
-              <FileUploadField
-                label={dossier.gov_id_type ? `${dossier.gov_id_type} Copy` : "Government-Issued ID"}
+                label={dossier.gov_id_type ? `${dossier.gov_id_type} Copy` : "Aadhaar Card Copy"}
                 value={docs["id_proof"]}
                 onChange={() => {}}
                 readOnly
                 required
               />
               <FileUploadField
+                label="Passport-Size Photograph"
+                value={docs["photograph"]}
+                onChange={() => {}}
+                readOnly
+              />
+              <FileUploadField
                 label="Address Proof"
                 value={docs["address_proof"]}
                 onChange={() => {}}
                 readOnly
-                required
               />
               <FileUploadField
                 label="Education Certificate"
                 value={docs["edu_cert"]}
                 onChange={() => {}}
                 readOnly
-                required
               />
               <FileUploadField
                 label="ST / Minority Certificate"
                 value={docs["category_disability_cert"]}
                 onChange={() => {}}
                 readOnly
-                required
               />
               {docs["other_doc"] && (
                 <FileUploadField

@@ -160,11 +160,6 @@ export default function AdminLayout() {
 
         {/* Bottom Pinned Capsule */}
         <div className="p-3 border-t border-[#2A211B] bg-[#2A211B]/85 space-y-2.5 shrink-0">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-[#3B3028] border border-[#D9C5A3]/20 rounded-lg text-[11px] text-[#D9C5A3] font-mono">
-            <span className="w-2 h-2 rounded-full bg-[#5C6B45] animate-pulse inline-block shrink-0" aria-hidden="true" />
-            <span className="truncate">ACID Quota Guard Active</span>
-          </div>
-
           <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#3B3028] border border-[#D9C5A3]/25 rounded-xl">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
@@ -287,7 +282,7 @@ export default function AdminLayout() {
               Manipur Handloom &amp; Handicrafts Development Corporation Ltd. • Admissions &amp; Quota Guard
             </span>
             <span className="font-mono text-[#6E5D50]">
-              PostgreSQL ACID Concurrency • PM VIKAS Scheme Quota
+              PM VIKAS Scheme Quota
             </span>
           </div>
         </footer>

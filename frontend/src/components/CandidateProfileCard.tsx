@@ -23,7 +23,6 @@ interface CandidateProfileCardProps {
 type ProfileField =
   | "full_name"
   | "father_name"
-  | "mother_name"
   | "dob"
   | "email"
   | "country"
@@ -36,6 +35,17 @@ type ProfileField =
 type ProfileErrors = Partial<Record<ProfileField, string>>;
 
 const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+const PROFILE_FIELD_ORDER: { key: ProfileField; id: string }[] = [
+  { key: "full_name", id: "prof-fullname" },
+  { key: "dob", id: "prof-dob" },
+  { key: "father_name", id: "prof-father" },
+  { key: "email", id: "prof-email" },
+  { key: "country", id: "prof-country" },
+  { key: "state", id: "prof-state" },
+  { key: "district", id: "prof-district" },
+  { key: "address_line1", id: "prof-addr1" },
+];
 
 function normalizeISODate(iso?: string): string {
   const s = (iso || "").trim().slice(0, 10);
@@ -59,7 +69,6 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
   const [form, setForm] = useState({
     full_name: "",
     father_name: "",
-    mother_name: "",
     dob: "",
     email: "",
     country: DEFAULT_COUNTRY,
@@ -74,7 +83,6 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
     setForm({
       full_name: u?.full_name || "",
       father_name: u?.father_name || "",
-      mother_name: u?.mother_name || "",
       dob: normalizeISODate(u?.dob),
       email: u?.email || "",
       country: u?.country || DEFAULT_COUNTRY,
@@ -103,7 +111,17 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
     }
   };
 
-  const validate = (): boolean => {
+  const focusFirstInvalidField = (errs: ProfileErrors) => {
+    const first = PROFILE_FIELD_ORDER.find((f) => Boolean(errs[f.key]));
+    if (!first) return;
+    const el = document.getElementById(first.id) as HTMLElement | null;
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => el.focus({ preventScroll: true }), 120);
+    }
+  };
+
+  const validate = (): ProfileErrors => {
     const errs: ProfileErrors = {};
     if (form.full_name.trim().length < 2) {
       errs.full_name = "Full name is required (at least 2 characters).";
@@ -111,16 +129,11 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
     if (form.father_name.trim().length < 2) {
       errs.father_name = "Father's name is required (at least 2 characters).";
     }
-    if (form.mother_name.trim().length < 2) {
-      errs.mother_name = "Mother's name is required (at least 2 characters).";
-    }
     const dobErr = validateEligibleDob(form.dob);
     if (dobErr) {
       errs.dob = dobErr;
     }
-    if (!form.email.trim()) {
-      errs.email = "Email address is required.";
-    } else if (!EMAIL_RE.test(form.email.trim())) {
+    if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) {
       errs.email = "Please enter a valid email address.";
     }
     if (!form.country.trim()) {
@@ -136,7 +149,7 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
       errs.address_line1 = "Address Line 1 is required.";
     }
     setFieldErrors(errs);
-    return Object.keys(errs).length === 0;
+    return errs;
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -144,19 +157,21 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
     setFormError("");
     setSuccessMsg("");
 
-    if (!validate()) {
+    const clientErrs = validate();
+    if (Object.keys(clientErrs).length > 0) {
       setFormError("Please review and correct the highlighted fields below.");
+      focusFirstInvalidField(clientErrs);
       return;
     }
 
     setSaving(true);
     try {
+      const trimmedEmail = form.email.trim().toLowerCase();
       const res = await updateProfile({
         full_name: form.full_name.trim(),
         father_name: form.father_name.trim(),
-        mother_name: form.mother_name.trim(),
         dob: form.dob,
-        email: form.email.trim().toLowerCase(),
+        email: trimmedEmail || undefined,
         country: form.country.trim() || DEFAULT_COUNTRY,
         state: form.state.trim() || DEFAULT_STATE,
         district: form.district,
@@ -170,7 +185,15 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
     } catch (err: any) {
       const serverData = err.response?.data;
       if (serverData?.errors && typeof serverData.errors === "object") {
-        setFieldErrors(serverData.errors as ProfileErrors);
+        const srvErrs = serverData.errors as ProfileErrors;
+        setFieldErrors(srvErrs);
+        focusFirstInvalidField(srvErrs);
+      } else if (serverData?.field && typeof serverData.field === "string") {
+        const srvErrs: ProfileErrors = {
+          [serverData.field as ProfileField]: serverData.error || "Invalid value",
+        };
+        setFieldErrors(srvErrs);
+        focusFirstInvalidField(srvErrs);
       }
       setFormError(serverData?.error || "Could not update profile details. Please try again.");
     } finally {
@@ -205,7 +228,7 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
           <p className="text-xs text-[#6E5D50] mt-0.5">
             {editing
               ? "Update your personal details or permanent Manipur address. Phone number stays tied to your login ID."
-              : "Saved during candidate registration and automatically carried into new applications."}
+              : "Saved during candidate registration. You can load these details on demand using \"Autofill from My Profile\" when applying for yourself."}
           </p>
         </div>
 
@@ -307,23 +330,6 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
             </div>
 
             <div>
-              <label htmlFor="prof-mother" className="block text-xs font-semibold text-[#3B3028] mb-1.5">
-                Mother&apos;s Name <span className="text-[#8B5E3C]">*</span>
-              </label>
-              <input
-                id="prof-mother"
-                type="text"
-                value={form.mother_name}
-                onChange={(e) => setField("mother_name", e.target.value)}
-                required
-                className={cls(fieldErrors.mother_name)}
-              />
-              {fieldErrors.mother_name && (
-                <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.mother_name}</p>
-              )}
-            </div>
-
-            <div>
               <label htmlFor="prof-mobile" className="block text-xs font-semibold text-[#3B3028] mb-1.5">
                 Phone Number <span className="text-[11px] font-normal text-[#6E5D50]">(Login ID)</span>
               </label>
@@ -338,14 +344,15 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
 
             <div>
               <label htmlFor="prof-email" className="block text-xs font-semibold text-[#3B3028] mb-1.5">
-                Email Address <span className="text-[#8B5E3C]">*</span>
+                Email Address <span className="font-normal text-[#6E5D50]">(Optional)</span>
               </label>
               <input
                 id="prof-email"
                 type="email"
                 value={form.email}
                 onChange={(e) => setField("email", e.target.value)}
-                required
+                placeholder="name@example.com (optional)"
+                aria-invalid={!!fieldErrors.email}
                 className={cls(fieldErrors.email)}
               />
               {fieldErrors.email && (
@@ -510,15 +517,6 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
 
             <div className="p-3.5 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6E5D50] block">
-                Mother&apos;s Name
-              </span>
-              <span className="text-sm font-bold text-[#3B3028] mt-1 block">
-                {user?.mother_name || "—"}
-              </span>
-            </div>
-
-            <div className="p-3.5 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6E5D50] block">
                 Phone Number
               </span>
               <span className="text-sm font-mono font-bold text-[#3B3028] mt-1 block">
@@ -526,7 +524,7 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
               </span>
             </div>
 
-            <div className="p-3.5 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl">
+            <div className="sm:col-span-2 p-3.5 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6E5D50] block">
                 Email Address
               </span>
@@ -560,7 +558,7 @@ export default function CandidateProfileCard({ user, onUpdated }: CandidateProfi
 
           <div className="pt-4 border-t border-[#E9DEC8] flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-[#6E5D50]">
-              Ready to apply? Your personal and address details will pre-fill Step 1 automatically.
+              Ready to apply? New forms start blank — click &ldquo;Autofill from My Profile&rdquo; on Step 1 whenever applying for yourself.
             </span>
             <Link
               to="/apply"

@@ -1,11 +1,16 @@
 package handlers
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -14,10 +19,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"handloom-portal/internal/audit"
 	"handloom-portal/internal/models"
+	"handloom-portal/internal/skynet"
 )
 
 type AdminHandler struct {
-	DB *pgxpool.Pool
+	DB                *pgxpool.Pool
+	SkynetUploadURL   string
+	SkynetUploadToken string
 }
 
 // Metrics returns live counters and per-category capacity breakdowns
@@ -112,6 +120,80 @@ func (h *AdminHandler) Metrics(c *gin.Context) {
 	})
 }
 
+func buildApplicationFilterWhere(c *gin.Context) (string, []interface{}, int, string) {
+	categoryIDStr := strings.TrimSpace(c.Query("category_id"))
+	status := strings.ToUpper(strings.TrimSpace(c.Query("status")))
+	district := strings.TrimSpace(c.Query("district"))
+	subDivision := strings.TrimSpace(c.Query("sub_division"))
+	village := strings.TrimSpace(c.Query("village"))
+	socialCategory := strings.ToUpper(strings.TrimSpace(c.Query("social_category")))
+	prefTrainingDist := strings.TrimSpace(c.Query("preferred_training_district"))
+	searchQuery := strings.TrimSpace(c.Query("search_query"))
+	if searchQuery == "" {
+		searchQuery = strings.TrimSpace(c.Query("search"))
+	}
+
+	if status != "" && status != "ALL" && !isAllowedValue(status, "APPROVED", "PENDING", "REJECTED") {
+		return "", nil, 0, "Invalid status filter. Allowed: ALL, APPROVED, PENDING, REJECTED."
+	}
+
+	baseWhere := " WHERE 1=1"
+	args := []interface{}{}
+	argIdx := 1
+
+	if categoryIDStr != "" {
+		if catID, err := strconv.Atoi(categoryIDStr); err == nil && catID > 0 {
+			baseWhere += fmt.Sprintf(" AND a.category_id = $%d", argIdx)
+			args = append(args, catID)
+			argIdx++
+		}
+	}
+
+	if status != "" && status != "ALL" {
+		baseWhere += fmt.Sprintf(" AND a.status = $%d", argIdx)
+		args = append(args, status)
+		argIdx++
+	}
+
+	if district != "" && !strings.EqualFold(district, "ALL") {
+		baseWhere += fmt.Sprintf(" AND (COALESCE(a.district, '') ILIKE $%d OR a.district_state_pin ILIKE $%d OR a.address_full ILIKE $%d)", argIdx, argIdx, argIdx)
+		args = append(args, "%"+district+"%")
+		argIdx++
+	}
+
+	if subDivision != "" {
+		baseWhere += fmt.Sprintf(" AND (COALESCE(a.sub_division, '') ILIKE $%d OR a.address_full ILIKE $%d OR a.district_state_pin ILIKE $%d)", argIdx, argIdx, argIdx)
+		args = append(args, "%"+subDivision+"%")
+		argIdx++
+	}
+
+	if village != "" {
+		baseWhere += fmt.Sprintf(" AND (COALESCE(a.village, '') ILIKE $%d OR a.address_full ILIKE $%d)", argIdx, argIdx)
+		args = append(args, "%"+village+"%")
+		argIdx++
+	}
+
+	if socialCategory != "" && socialCategory != "ALL" {
+		baseWhere += fmt.Sprintf(" AND a.social_category = $%d", argIdx)
+		args = append(args, socialCategory)
+		argIdx++
+	}
+
+	if prefTrainingDist != "" && !strings.EqualFold(prefTrainingDist, "ALL") {
+		baseWhere += fmt.Sprintf(" AND COALESCE(a.preferred_training_district, '') ILIKE $%d", argIdx)
+		args = append(args, "%"+prefTrainingDist+"%")
+		argIdx++
+	}
+
+	if searchQuery != "" {
+		baseWhere += fmt.Sprintf(" AND (a.registration_no ILIKE $%d OR a.full_name ILIKE $%d OR a.guardian_name ILIKE $%d OR COALESCE(a.alt_mobile, '') ILIKE $%d)", argIdx, argIdx, argIdx, argIdx)
+		args = append(args, "%"+searchQuery+"%")
+		argIdx++
+	}
+
+	return baseWhere, args, argIdx, ""
+}
+
 // ListApplications provides a paginated, filtered list of candidate registrations
 func (h *AdminHandler) ListApplications(c *gin.Context) {
 	if !checkAdminPermission(c.Request.Context(), h.DB, c.GetString("user_id"), c.GetString("role"), "can_review") {
@@ -130,46 +212,22 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 	}
 	offset := (page - 1) * pageSize
 
+	baseWhere, args, argIdx, errMsg := buildApplicationFilterWhere(c)
+	if errMsg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
+		return
+	}
+
 	categoryIDStr := c.Query("category_id")
 	status := c.Query("status")
 	district := c.Query("district")
+	subDivision := c.Query("sub_division")
+	village := c.Query("village")
 	socialCategory := c.Query("social_category")
+	prefTrainingDist := c.Query("preferred_training_district")
 	searchQuery := c.Query("search_query")
-
-	baseWhere := " WHERE 1=1"
-	args := []interface{}{}
-	argIdx := 1
-
-	if categoryIDStr != "" {
-		if catID, err := strconv.Atoi(categoryIDStr); err == nil && catID > 0 {
-			baseWhere += fmt.Sprintf(" AND a.category_id = $%d", argIdx)
-			args = append(args, catID)
-			argIdx++
-		}
-	}
-
-	if status != "" && status != "ALL" {
-		baseWhere += fmt.Sprintf(" AND a.status = $%d", argIdx)
-		args = append(args, strings.ToUpper(status))
-		argIdx++
-	}
-
-	if district != "" {
-		baseWhere += fmt.Sprintf(" AND (COALESCE(a.district, '') ILIKE $%d OR a.district_state_pin ILIKE $%d OR a.address_full ILIKE $%d)", argIdx, argIdx, argIdx)
-		args = append(args, "%"+district+"%")
-		argIdx++
-	}
-
-	if socialCategory != "" && socialCategory != "ALL" {
-		baseWhere += fmt.Sprintf(" AND a.social_category = $%d", argIdx)
-		args = append(args, strings.ToUpper(socialCategory))
-		argIdx++
-	}
-
-	if searchQuery != "" {
-		baseWhere += fmt.Sprintf(" AND (a.registration_no ILIKE $%d OR a.full_name ILIKE $%d)", argIdx, argIdx)
-		args = append(args, "%"+searchQuery+"%")
-		argIdx++
+	if searchQuery == "" {
+		searchQuery = c.Query("search")
 	}
 
 	// Count total records
@@ -185,7 +243,9 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 	dataQuery := fmt.Sprintf(`
 		SELECT a.id, a.registration_no, a.user_id, a.category_id, jc.code, jc.title,
 		       a.full_name, a.guardian_name, a.dob, a.gender, a.social_category,
-		       a.district_state_pin, a.gov_id_type, a.gov_id_last4, a.highest_qual,
+		       COALESCE(a.district, ''), COALESCE(a.sub_division, ''), COALESCE(a.village, ''),
+		       a.district_state_pin, COALESCE(a.preferred_training_district, ''),
+		       a.gov_id_type, a.gov_id_last4, a.highest_qual,
 		       a.training_mode, a.status, a.rejection_reason, a.submitted_at, a.reviewed_at
 		FROM applications a
 		JOIN job_categories jc ON jc.id = a.category_id
@@ -206,7 +266,8 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 	for rows.Next() {
 		var (
 			id, regNo, userID, catCode, catTitle, fullName, guardian, gender, socialCat string
-			districtState, govIDType, govIDLast4, highestQual, trainingMode, appStatus string
+			appDistrict, appSubDiv, appVillage, districtState, prefDist                 string
+			govIDType, govIDLast4, highestQual, trainingMode, appStatus                 string
 			catID                                                                      int
 			dob                                                                        time.Time
 			submittedAt                                                                time.Time
@@ -217,7 +278,8 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 		err := rows.Scan(
 			&id, &regNo, &userID, &catID, &catCode, &catTitle,
 			&fullName, &guardian, &dob, &gender, &socialCat,
-			&districtState, &govIDType, &govIDLast4, &highestQual,
+			&appDistrict, &appSubDiv, &appVillage, &districtState, &prefDist,
+			&govIDType, &govIDLast4, &highestQual,
 			&trainingMode, &appStatus, &rejectionReason, &submittedAt, &reviewedAt,
 		)
 		if err != nil {
@@ -225,26 +287,30 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 		}
 
 		apps = append(apps, gin.H{
-			"id":                 id,
-			"registration_no":    regNo,
-			"user_id":            userID,
-			"category_id":        catID,
-			"category_code":      catCode,
-			"category_title":     catTitle,
-			"full_name":          fullName,
-			"guardian_name":      guardian,
-			"dob":                dob.Format("2006-01-02"),
-			"gender":             gender,
-			"social_category":    socialCat,
-			"district_state_pin": districtState,
-			"gov_id_type":        govIDType,
-			"gov_id_last4":       govIDLast4,
-			"highest_qual":       highestQual,
-			"training_mode":      trainingMode,
-			"status":             appStatus,
-			"rejection_reason":   rejectionReason,
-			"submitted_at":       submittedAt,
-			"reviewed_at":        reviewedAt,
+			"id":                          id,
+			"registration_no":             regNo,
+			"user_id":                     userID,
+			"category_id":                 catID,
+			"category_code":               catCode,
+			"category_title":              catTitle,
+			"full_name":                   fullName,
+			"guardian_name":               guardian,
+			"dob":                         dob.Format("2006-01-02"),
+			"gender":                      gender,
+			"social_category":             socialCat,
+			"district":                    appDistrict,
+			"sub_division":                appSubDiv,
+			"village":                     appVillage,
+			"district_state_pin":          districtState,
+			"preferred_training_district": prefDist,
+			"gov_id_type":                 govIDType,
+			"gov_id_last4":                govIDLast4,
+			"highest_qual":                highestQual,
+			"training_mode":               trainingMode,
+			"status":                      appStatus,
+			"rejection_reason":            rejectionReason,
+			"submitted_at":                submittedAt,
+			"reviewed_at":                 reviewedAt,
 		})
 	}
 	if apps == nil {
@@ -274,14 +340,17 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 		nil,
 		nil,
 		map[string]any{
-			"page":            page,
-			"page_size":       pageSize,
-			"category_id":     categoryIDStr,
-			"status":          status,
-			"district":        district,
-			"social_category": socialCategory,
-			"search_query":    searchQuery,
-			"total_results":   total,
+			"page":                        page,
+			"page_size":                   pageSize,
+			"category_id":                 categoryIDStr,
+			"status":                      status,
+			"district":                    district,
+			"sub_division":                subDivision,
+			"village":                     village,
+			"preferred_training_district": prefTrainingDist,
+			"social_category":             socialCategory,
+			"search_query":                searchQuery,
+			"total_results":               total,
 		},
 		"SUCCESS",
 	)
@@ -313,7 +382,9 @@ func (h *AdminHandler) GetApplication(c *gin.Context) {
 		       jc.approval_limit, jc.approved_count, jc.is_approval_open,
 		       a.full_name, a.guardian_name, a.dob, a.gender, a.alt_mobile,
 		       a.gov_id_type, a.gov_id_last4, a.social_category, a.address_full,
-		       a.district_state_pin, a.emergency_contact, a.highest_qual, a.institution_name,
+		       COALESCE(a.district, ''), COALESCE(a.sub_division, ''), COALESCE(a.village, ''),
+		       a.district_state_pin, COALESCE(a.preferred_training_district, ''),
+		       a.emergency_contact, a.highest_qual, a.institution_name,
 		       a.occupation, a.prev_training, a.prior_experience, a.disability_req,
 		       a.preferred_centre, a.training_mode, a.bank_holder_name, a.bank_name_branch,
 		       a.account_number, a.ifsc_code, a.documents, a.status,
@@ -325,7 +396,8 @@ func (h *AdminHandler) GetApplication(c *gin.Context) {
 
 	var (
 		id, regNo, userID, catCode, catTitle, fullName, guardian, gender, govIDType, govIDLast4 string
-		socialCat, addressFull, districtState, highestQual, occupation, trainingMode, status    string
+		socialCat, addressFull, district, subDivision, village, districtState, prefTrainingDist string
+		highestQual, occupation, trainingMode, status                                           string
 		catID, approvalLimit, approvedCount                                                     int
 		isApprovalOpen                                                                          bool
 		dob, submittedAt                                                                        time.Time
@@ -341,7 +413,8 @@ func (h *AdminHandler) GetApplication(c *gin.Context) {
 		&approvalLimit, &approvedCount, &isApprovalOpen,
 		&fullName, &guardian, &dob, &gender, &altMobile,
 		&govIDType, &govIDLast4, &socialCat, &addressFull,
-		&districtState, &emergencyContactRaw, &highestQual, &institutionName,
+		&district, &subDivision, &village, &districtState, &prefTrainingDist,
+		&emergencyContactRaw, &highestQual, &institutionName,
 		&occupation, &prevTraining, &priorExpRaw, &disabilityReqRaw,
 		&preferredCentre, &trainingMode, &bankHolderName, &bankNameBranch,
 		&accountNumber, &ifscCode, &documentsRaw, &status,
@@ -384,26 +457,30 @@ func (h *AdminHandler) GetApplication(c *gin.Context) {
 	)
 
 	c.JSON(http.StatusOK, gin.H{
-		"id":                 id,
-		"registration_no":    regNo,
-		"user_id":            userID,
-		"category_id":        catID,
-		"category_code":      catCode,
-		"category_title":     catTitle,
-		"approval_limit":     approvalLimit,
-		"approved_count":     approvedCount,
-		"is_approval_open":   isApprovalOpen,
-		"full_name":          fullName,
-		"guardian_name":      guardian,
-		"dob":                dob.Format("2006-01-02"),
-		"gender":             gender,
-		"alt_mobile":         altMobile,
-		"gov_id_type":        govIDType,
-		"gov_id_last4":       govIDLast4,
-		"social_category":    socialCat,
-		"address_full":       addressFull,
-		"district_state_pin": districtState,
-		"emergency_contact":  emergencyContact,
+		"id":                          id,
+		"registration_no":             regNo,
+		"user_id":                     userID,
+		"category_id":                 catID,
+		"category_code":               catCode,
+		"category_title":              catTitle,
+		"approval_limit":              approvalLimit,
+		"approved_count":              approvedCount,
+		"is_approval_open":            isApprovalOpen,
+		"full_name":                   fullName,
+		"guardian_name":               guardian,
+		"dob":                         dob.Format("2006-01-02"),
+		"gender":                      gender,
+		"alt_mobile":                  altMobile,
+		"gov_id_type":                 govIDType,
+		"gov_id_last4":                govIDLast4,
+		"social_category":             socialCat,
+		"address_full":                addressFull,
+		"district":                    district,
+		"sub_division":                subDivision,
+		"village":                     village,
+		"district_state_pin":          districtState,
+		"preferred_training_district": prefTrainingDist,
+		"emergency_contact":           emergencyContact,
 		"highest_qual":       highestQual,
 		"institution_name":   institutionName,
 		"occupation":         occupation,
@@ -672,7 +749,191 @@ func (h *AdminHandler) Reject(c *gin.Context) {
 	})
 }
 
-// ExportCSV streams a CSV file of verified and approved trainees for training centers
+func buildApplicationDocumentsZip(ctx context.Context, client *skynet.Client, regNo, appID string, rawDocs map[string]string) ([]byte, string, int, int, int, string) {
+	keys := make([]string, 0, len(rawDocs))
+	for k := range rawDocs {
+		if k == "other_doc_label" {
+			continue
+		}
+		if strings.TrimSpace(rawDocs[k]) != "" {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+
+	if len(keys) == 0 {
+		return nil, "", 0, 0, http.StatusNotFound, "No uploaded documents found for this application."
+	}
+
+	safeRegNo := strings.ReplaceAll(strings.TrimSpace(regNo), "/", "_")
+	safeRegNo = strings.ReplaceAll(safeRegNo, "\\", "_")
+	if safeRegNo == "" {
+		safeRegNo = appID
+	}
+
+	type zipEntry struct {
+		Name string
+		Data []byte
+	}
+	var validEntries []zipEntry
+	var skippedNotes []string
+	notFoundCount := 0
+	transportErrCount := 0
+
+	fetchOne := func(filename string) ([]byte, int, error) {
+		resp, fetchErr := client.Fetch(ctx, filename)
+		if fetchErr != nil {
+			return nil, 0, fetchErr
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return nil, resp.StatusCode, nil
+		}
+		data, readErr := io.ReadAll(io.LimitReader(resp.Body, 10*1024*1024))
+		if readErr != nil {
+			return nil, http.StatusBadGateway, readErr
+		}
+		return data, http.StatusOK, nil
+	}
+
+	for _, docKey := range keys {
+		rawURL := strings.TrimSpace(rawDocs[docKey])
+		filename := filepath.Base(rawURL)
+		if !safeUploadFileRegex.MatchString(filename) {
+			skippedNotes = append(skippedNotes, fmt.Sprintf("%s (%s): invalid filename format", docKey, filename))
+			continue
+		}
+
+		data, statusCode, fetchErr := fetchOne(filename)
+		if fetchErr != nil {
+			transportErrCount++
+			skippedNotes = append(skippedNotes, fmt.Sprintf("%s (%s): remote storage error (%v)", docKey, filename, fetchErr))
+			continue
+		}
+		if statusCode == http.StatusNotFound {
+			notFoundCount++
+			skippedNotes = append(skippedNotes, fmt.Sprintf("%s (%s): not found in remote storage", docKey, filename))
+			continue
+		}
+		if statusCode != http.StatusOK {
+			transportErrCount++
+			skippedNotes = append(skippedNotes, fmt.Sprintf("%s (%s): remote storage returned HTTP %d", docKey, filename, statusCode))
+			continue
+		}
+
+		ext := strings.ToLower(filepath.Ext(filename))
+		validEntries = append(validEntries, zipEntry{
+			Name: fmt.Sprintf("%s_%s%s", safeRegNo, docKey, ext),
+			Data: data,
+		})
+	}
+
+	if len(validEntries) == 0 {
+		if transportErrCount > 0 && notFoundCount == 0 {
+			return nil, "", 0, len(skippedNotes), http.StatusBadGateway, "Remote document storage could not retrieve application documents."
+		}
+		return nil, "", 0, len(skippedNotes), http.StatusNotFound, "No downloadable documents found for this application."
+	}
+
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for _, entry := range validEntries {
+		fw, zErr := zw.Create(entry.Name)
+		if zErr != nil {
+			return nil, "", 0, len(skippedNotes), http.StatusInternalServerError, "Failed to package documents archive"
+		}
+		if _, wErr := fw.Write(entry.Data); wErr != nil {
+			return nil, "", 0, len(skippedNotes), http.StatusInternalServerError, "Failed to write document to archive"
+		}
+	}
+	if len(skippedNotes) > 0 {
+		if fw, zErr := zw.Create("SKIPPED_FILES.txt"); zErr == nil {
+			_, _ = fw.Write([]byte(strings.Join(skippedNotes, "\n") + "\n"))
+		}
+	}
+	if err := zw.Close(); err != nil {
+		return nil, "", 0, len(skippedNotes), http.StatusInternalServerError, "Failed to finalize documents archive"
+	}
+
+	zipName := fmt.Sprintf("documents_%s.zip", safeRegNo)
+	return buf.Bytes(), zipName, len(validEntries), len(skippedNotes), http.StatusOK, ""
+}
+
+// GetApplicationDocumentsZip streams a ZIP archive of all uploaded documents for an application.
+func (h *AdminHandler) GetApplicationDocumentsZip(c *gin.Context) {
+	ctx := c.Request.Context()
+	if !checkAdminPermission(ctx, h.DB, c.GetString("user_id"), c.GetString("role"), "can_review") {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Your administrator account does not have permission to download application documents."})
+		return
+	}
+	appID := c.Param("id")
+	if !isValidUUID(appID) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid application ID"})
+		return
+	}
+	if strings.TrimSpace(h.SkynetUploadToken) == "" {
+		c.JSON(http.StatusServiceUnavailable, gin.H{
+			"error": "Remote document storage is not configured.",
+			"code":  "SKYNET_STORAGE_UNAVAILABLE",
+		})
+		return
+	}
+
+	var regNo string
+	var documentsRaw []byte
+	err := h.DB.QueryRow(ctx, `
+		SELECT registration_no, COALESCE(documents, '{}'::jsonb)
+		FROM applications
+		WHERE id = $1
+	`, appID).Scan(&regNo, &documentsRaw)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Application record not found"})
+		return
+	}
+
+	rawDocs := map[string]string{}
+	if len(documentsRaw) > 0 {
+		_ = json.Unmarshal(documentsRaw, &rawDocs)
+	}
+
+	client := skynet.New(h.SkynetUploadURL, h.SkynetUploadToken)
+	zipBytes, zipName, includedCount, skippedCount, statusCode, errMsg := buildApplicationDocumentsZip(ctx, client, regNo, appID, rawDocs)
+	if statusCode != http.StatusOK {
+		c.JSON(statusCode, gin.H{"error": errMsg})
+		return
+	}
+
+	adminID := c.GetString("user_id")
+	var aID *string
+	if adminID != "" {
+		aID = &adminID
+	}
+	audit.LogDetailed(
+		ctx,
+		h.DB,
+		aID,
+		c.GetString("role"),
+		audit.ActionDataExported,
+		&appID,
+		"application_documents_zip",
+		c.ClientIP(),
+		c.GetHeader("User-Agent"),
+		nil,
+		nil,
+		map[string]any{
+			"registration_no": regNo,
+			"included_files":  includedCount,
+			"skipped_files":   skippedCount,
+		},
+		"SUCCESS",
+	)
+
+	c.Header("Cache-Control", "private, no-store")
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%q", zipName))
+	c.Data(http.StatusOK, "application/zip", zipBytes)
+}
+
+// ExportCSV streams a CSV file of candidate applications matching optional combined filters.
 func (h *AdminHandler) ExportCSV(c *gin.Context) {
 	ctx := c.Request.Context()
 	if !checkAdminPermission(ctx, h.DB, c.GetString("user_id"), c.GetString("role"), "can_export") {
@@ -680,27 +941,22 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 		return
 	}
 
-	categoryIDStr := c.Query("category_id")
-	status := strings.ToUpper(strings.TrimSpace(c.DefaultQuery("status", "APPROVED")))
-	if !isAllowedValue(status, "APPROVED", "PENDING", "REJECTED") {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid export status filter. Allowed: APPROVED, PENDING, REJECTED."})
+	whereClause, args, _, errMsg := buildApplicationFilterWhere(c)
+	if errMsg != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
 		return
 	}
 
-	whereClause := "WHERE a.status = $1"
-	args := []interface{}{status}
-
-	if categoryIDStr != "" {
-		if catID, err := strconv.Atoi(categoryIDStr); err == nil && catID > 0 {
-			whereClause += " AND a.category_id = $2"
-			args = append(args, catID)
-		}
+	status := strings.ToUpper(strings.TrimSpace(c.Query("status")))
+	if status == "" {
+		status = "ALL"
 	}
 
 	query := fmt.Sprintf(`
 		SELECT a.registration_no, a.full_name, a.guardian_name, jc.code, jc.title,
-		       a.gender, a.dob, a.social_category, a.district_state_pin, a.gov_id_type,
-		       a.gov_id_last4, a.highest_qual, a.training_mode, COALESCE(a.bank_holder_name, ''),
+		       a.gender, a.dob, a.social_category, COALESCE(a.district, ''), COALESCE(a.sub_division, ''),
+		       COALESCE(a.village, ''), a.district_state_pin, COALESCE(a.preferred_training_district, ''),
+		       a.gov_id_type, a.gov_id_last4, a.highest_qual, a.training_mode, COALESCE(a.bank_holder_name, ''),
 		       COALESCE(a.bank_name_branch, ''), COALESCE(a.account_number, ''),
 		       COALESCE(a.ifsc_code, ''), a.status, a.submitted_at, a.reviewed_at
 		FROM applications a
@@ -734,8 +990,12 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 		nil,
 		nil,
 		map[string]any{
-			"status":      status,
-			"category_id": categoryIDStr,
+			"status":                      status,
+			"category_id":                 c.Query("category_id"),
+			"district":                    c.Query("district"),
+			"sub_division":                c.Query("sub_division"),
+			"village":                     c.Query("village"),
+			"preferred_training_district": c.Query("preferred_training_district"),
 		},
 		"SUCCESS",
 	)
@@ -754,13 +1014,17 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 	headers := []string{
 		"Registration Number",
 		"Trainee Full Name",
-		"Father / Guardian Name",
+		"Father's Name",
 		"Job Role Code",
 		"Job Role Title",
 		"Gender",
 		"Date of Birth",
 		"Social Category",
+		"Residential District",
+		"Sub-Division",
+		"Village",
 		"District & State",
+		"Training Preference District",
 		"Govt ID Type",
 		"Govt ID Last 4",
 		"Highest Qualification",
@@ -780,7 +1044,8 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 	for rows.Next() {
 		var (
 			regNo, fullName, guardian, catCode, catTitle, gender, socialCat string
-			districtState, govIDType, govIDLast4, highestQual, trainingMode string
+			appDistrict, appSubDiv, appVillage, districtState, prefDist     string
+			govIDType, govIDLast4, highestQual, trainingMode                string
 			bankHolder, bankBranch, accountNum, ifsc, appStatus             string
 			dob, submittedAt                                                time.Time
 			reviewedAt                                                      *time.Time
@@ -788,7 +1053,8 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 
 		err := rows.Scan(
 			&regNo, &fullName, &guardian, &catCode, &catTitle,
-			&gender, &dob, &socialCat, &districtState, &govIDType,
+			&gender, &dob, &socialCat, &appDistrict, &appSubDiv,
+			&appVillage, &districtState, &prefDist, &govIDType,
 			&govIDLast4, &highestQual, &trainingMode, &bankHolder,
 			&bankBranch, &accountNum, &ifsc, &appStatus,
 			&submittedAt, &reviewedAt,
@@ -816,7 +1082,11 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 			sanitizeCSVCell(gender),
 			dob.Format("2006-01-02"),
 			sanitizeCSVCell(socialCat),
+			sanitizeCSVCell(appDistrict),
+			sanitizeCSVCell(appSubDiv),
+			sanitizeCSVCell(appVillage),
 			sanitizeCSVCell(districtState),
+			sanitizeCSVCell(prefDist),
 			sanitizeCSVCell(govIDType),
 			sanitizeCSVCell(govIDLast4),
 			sanitizeCSVCell(highestQual),

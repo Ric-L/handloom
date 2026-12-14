@@ -5,6 +5,8 @@ import {
   approveApplication,
   rejectApplication,
   fetchAuthenticatedDocument,
+  downloadAuthenticatedDocument,
+  downloadApplicationDocumentsZip,
 } from "../../api";
 import { formatDate, statusBadgeColor } from "../../lib/utils";
 import AdminApproveModal from "./AdminApproveModal";
@@ -25,6 +27,7 @@ import {
   GraduationCap,
   Clock,
   ExternalLink,
+  Download,
 } from "lucide-react";
 import { z } from "zod";
 
@@ -51,10 +54,12 @@ export default function ApplicationReviewDrawer({
   const [rejectReason, setRejectReason] = useState("");
   const [rejectError, setRejectError] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
-  const [previewDoc, setPreviewDoc] = useState<{ title: string; url: string; mimeType?: string } | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{ title: string; url: string; mimeType?: string; rawUrl?: string } | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [copiedRegNo, setCopiedRegNo] = useState(false);
+  const [downloadingDocKey, setDownloadingDocKey] = useState<string | null>(null);
+  const [downloadingZip, setDownloadingZip] = useState(false);
 
   const closePreview = () => {
     if (previewDoc?.url.startsWith("blob:")) {
@@ -72,14 +77,39 @@ export default function ApplicationReviewDrawer({
     }
     setPreviewError(null);
     setPreviewLoading(true);
-    setPreviewDoc({ title, url: "" });
+    setPreviewDoc({ title, url: "", rawUrl: docUrl });
     try {
       const { objectUrl, mimeType } = await fetchAuthenticatedDocument(docUrl);
-      setPreviewDoc({ title, url: objectUrl, mimeType });
+      setPreviewDoc({ title, url: objectUrl, mimeType, rawUrl: docUrl });
     } catch {
       setPreviewError("Failed to load document securely. Please verify your session.");
     } finally {
       setPreviewLoading(false);
+    }
+  };
+
+  const handleDownloadSingleDoc = async (docKey: string, docUrl: string) => {
+    setDownloadingDocKey(docKey);
+    setActionError(null);
+    try {
+      await downloadAuthenticatedDocument(docUrl);
+    } catch {
+      setActionError("Failed to download document. Please verify your session.");
+    } finally {
+      setDownloadingDocKey(null);
+    }
+  };
+
+  const handleDownloadAllZip = async () => {
+    if (!app) return;
+    setDownloadingZip(true);
+    setActionError(null);
+    try {
+      await downloadApplicationDocumentsZip(app.id, app.registration_no);
+    } catch {
+      setActionError("Failed to download documents ZIP archive. Please try again.");
+    } finally {
+      setDownloadingZip(false);
     }
   };
 
@@ -327,7 +357,7 @@ export default function ApplicationReviewDrawer({
                         <span className="font-bold text-[#3B3028] text-right min-w-0 break-words">{app.full_name}</span>
                       </div>
                       <div className="flex justify-between gap-2 min-w-0">
-                        <span className="text-[#6E5D50] shrink-0">Father / Guardian</span>
+                        <span className="text-[#6E5D50] shrink-0">Father&apos;s Name</span>
                         <span className="font-bold text-[#3B3028] text-right min-w-0 break-words">{app.guardian_name}</span>
                       </div>
                       <div className="flex justify-between gap-2 min-w-0">
@@ -363,6 +393,14 @@ export default function ApplicationReviewDrawer({
                         <span className="text-[#6E5D50] shrink-0">District &amp; State</span>
                         <span className="font-bold text-[#3B3028] text-right min-w-0 break-words">{app.district_state_pin}</span>
                       </div>
+                      <div className="flex justify-between gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">Sub-Division</span>
+                        <span className="font-bold text-[#3B3028] text-right min-w-0 break-words">{app.sub_division || "—"}</span>
+                      </div>
+                      <div className="flex justify-between gap-2 min-w-0">
+                        <span className="text-[#6E5D50] shrink-0">Village</span>
+                        <span className="font-bold text-[#3B3028] text-right min-w-0 break-words">{app.village || "—"}</span>
+                      </div>
                       <div className="min-w-0">
                         <span className="text-[#6E5D50] block mb-1">Permanent Residential Address:</span>
                         <p className="bg-white p-2.5 rounded-lg border border-[#D9C5A3] text-[#3B3028] leading-relaxed text-xs min-w-0 break-words">
@@ -377,7 +415,7 @@ export default function ApplicationReviewDrawer({
                       <GraduationCap className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
                       <span>Academic &amp; Trade Profile</span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                       <div className="min-w-0">
                         <span className="text-[#6E5D50] block text-[11px]">Highest Qualification</span>
                         <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.highest_qual}</span>
@@ -391,6 +429,10 @@ export default function ApplicationReviewDrawer({
                         <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.training_mode}</span>
                       </div>
                       <div className="min-w-0">
+                        <span className="text-[#6E5D50] block text-[11px]">Preferred Training District</span>
+                        <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.preferred_training_district || "—"}</span>
+                      </div>
+                      <div className="min-w-0 sm:col-span-2">
                         <span className="text-[#6E5D50] block text-[11px]">Preferred Centre</span>
                         <span className="font-bold text-[#3B3028] block min-w-0 break-words">{app.preferred_centre || "District Training Center"}</span>
                       </div>
@@ -448,7 +490,19 @@ export default function ApplicationReviewDrawer({
                       <FileText className="w-4 h-4 text-[#8B5E3C]" aria-hidden="true" />
                       <span>{documentsList.length} Verification Documents</span>
                     </div>
-                    <span className="text-[#6E5D50] font-mono text-[11px]">Formats: JPG, PNG, WEBP, PDF &lt; 5MB</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[#6E5D50] font-mono text-[11px]">Formats: JPG, PNG, WEBP, PDF &lt; 5MB</span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={downloadingZip}
+                        disabled={!documentsList.some((doc) => Boolean(app.documents?.[doc.key]))}
+                        onClick={handleDownloadAllZip}
+                      >
+                        {!downloadingZip && <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />}
+                        <span>{downloadingZip ? "Preparing ZIP..." : "Download All (ZIP)"}</span>
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -457,7 +511,7 @@ export default function ApplicationReviewDrawer({
                       return (
                         <div
                           key={doc.key}
-                          className="bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl p-3.5 flex items-center justify-between gap-2 min-w-0"
+                          className="bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 min-w-0"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <span className="text-2xl shrink-0" aria-hidden="true">
@@ -472,15 +526,28 @@ export default function ApplicationReviewDrawer({
                           </div>
 
                           {docUrl ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="shrink-0"
-                              onClick={() => openDocumentPreview(doc.label, docUrl)}
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>View</span>
-                            </Button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="shrink-0"
+                                onClick={() => openDocumentPreview(doc.label, docUrl)}
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>View</span>
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="shrink-0"
+                                loading={downloadingDocKey === doc.key}
+                                onClick={() => handleDownloadSingleDoc(doc.key, docUrl)}
+                                aria-label={`Download ${doc.label}`}
+                              >
+                                {downloadingDocKey !== doc.key && <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />}
+                                <span>Download</span>
+                              </Button>
+                            </div>
                           ) : (
                             <Badge variant="neutral" className="shrink-0">Missing</Badge>
                           )}

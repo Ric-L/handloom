@@ -3,13 +3,13 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { refreshSession, logoutUser } from "../api";
 
 interface UseIdleTimeoutOptions {
-  timeoutSeconds?: number;   // Total idle duration before logout (default: 600s = 10 minutes)
+  timeoutSeconds?: number;   // Total idle duration before logout (default: 1800s = 30 minutes)
   warningSeconds?: number;   // Warning countdown duration (default: 45s)
   onTimeout?: () => void;
 }
 
 export function useIdleTimeout({
-  timeoutSeconds = 600,
+  timeoutSeconds = 1800,
   warningSeconds = 45,
   onTimeout,
 }: UseIdleTimeoutOptions = {}) {
@@ -34,7 +34,11 @@ export function useIdleTimeout({
 
   // Determine current portal context
   const isAdminPortal = location.pathname.startsWith("/admin");
-  const isLoginPage = location.pathname === "/login" || location.pathname === "/register" || location.pathname === "/admin/login";
+  const isLoginPage =
+    location.pathname === "/login" ||
+    location.pathname === "/register" ||
+    location.pathname === "/forgot-password" ||
+    location.pathname === "/admin/login";
 
   // Perform full server-side invalidation and client logout
   const handleLogout = useCallback(
@@ -42,7 +46,8 @@ export function useIdleTimeout({
       // Clear timers immediately
       if (warningTimerRef.current) clearTimeout(warningTimerRef.current);
       if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
-
+      countdownIntervalRef.current = null;
+      isWarningOpenRef.current = false;
       setIsWarningOpen(false);
 
       try {
@@ -67,6 +72,7 @@ export function useIdleTimeout({
 
   // Start the 45-second countdown timer once warning threshold is reached
   const startCountdown = useCallback(() => {
+    isWarningOpenRef.current = true;
     setIsWarningOpen(true);
     setSecondsRemaining(warningSeconds);
 
@@ -121,6 +127,11 @@ export function useIdleTimeout({
       return;
     }
 
+    isWarningOpenRef.current = false;
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
     setIsWarningOpen(false);
     resetTimer();
   }, [handleLogout, resetTimer]);
@@ -130,6 +141,8 @@ export function useIdleTimeout({
     if (!isAuthenticated || isLoginPage) {
       if (warningTimerRef.current) clearTimeout(warningTimerRef.current);
       if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+      isWarningOpenRef.current = false;
       setIsWarningOpen(false);
       return;
     }

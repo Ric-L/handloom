@@ -25,6 +25,7 @@ import CandidateDetailModal from "../../components/admin/CandidateDetailModal";
 import { MANIPUR_DISTRICTS } from "../../lib/constants";
 import { formatDate } from "../../lib/utils";
 import {
+  Alert,
   PageHeader,
   Badge,
   Button,
@@ -63,6 +64,8 @@ export default function AdminCandidatesPage() {
   const [filterMobile, setFilterMobile] = useState("");
   const [filterEmail, setFilterEmail] = useState("");
   const [filterDistrict, setFilterDistrict] = useState("ALL");
+  const [filterSubDivision, setFilterSubDivision] = useState("");
+  const [filterVillage, setFilterVillage] = useState("");
   const [filterMinApps, setFilterMinApps] = useState("");
   const [filterMaxApps, setFilterMaxApps] = useState("");
   const [filterHasApps, setFilterHasApps] = useState("ALL");
@@ -74,7 +77,8 @@ export default function AdminCandidatesPage() {
   const [showHeaderFilters, setShowHeaderFilters] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
+  const [exportMode, setExportMode] = useState<"filtered" | "all" | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const [page, setPage] = useState(1);
   const pageSize = 20;
@@ -85,6 +89,8 @@ export default function AdminCandidatesPage() {
     mobile: "",
     email: "",
     district: "ALL",
+    sub_division: "",
+    village: "",
     min_applications: "",
     max_applications: "",
     has_applications: "ALL",
@@ -94,22 +100,26 @@ export default function AdminCandidatesPage() {
     date_to: "",
   });
 
+  const getCurrentFilterState = () => ({
+    search: search.trim(),
+    name: filterName.trim(),
+    mobile: filterMobile.trim(),
+    email: filterEmail.trim(),
+    district: filterDistrict,
+    sub_division: filterSubDivision.trim(),
+    village: filterVillage.trim(),
+    min_applications: filterMinApps.trim(),
+    max_applications: filterMaxApps.trim(),
+    has_applications: filterHasApps,
+    status: filterStatus,
+    social_category: filterCategory,
+    date_from: filterDateFrom,
+    date_to: filterDateTo,
+  });
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedParams({
-        search: search.trim(),
-        name: filterName.trim(),
-        mobile: filterMobile.trim(),
-        email: filterEmail.trim(),
-        district: filterDistrict,
-        min_applications: filterMinApps.trim(),
-        max_applications: filterMaxApps.trim(),
-        has_applications: filterHasApps,
-        status: filterStatus,
-        social_category: filterCategory,
-        date_from: filterDateFrom,
-        date_to: filterDateTo,
-      });
+      setDebouncedParams(getCurrentFilterState());
       setPage(1);
     }, 350);
 
@@ -120,6 +130,8 @@ export default function AdminCandidatesPage() {
     filterMobile,
     filterEmail,
     filterDistrict,
+    filterSubDivision,
+    filterVillage,
     filterMinApps,
     filterMaxApps,
     filterHasApps,
@@ -129,32 +141,68 @@ export default function AdminCandidatesPage() {
     filterDateTo,
   ]);
 
-  const buildFilterParams = () => {
+  const buildFilterParams = (params: typeof debouncedParams = debouncedParams) => {
     const queryParams: Record<string, any> = {};
 
-    if (debouncedParams.search) queryParams.search = debouncedParams.search;
-    if (debouncedParams.name) queryParams.name = debouncedParams.name;
-    if (debouncedParams.mobile) queryParams.mobile = debouncedParams.mobile;
-    if (debouncedParams.email) queryParams.email = debouncedParams.email;
-    if (debouncedParams.district && debouncedParams.district !== "ALL") queryParams.district = debouncedParams.district;
-    if (debouncedParams.min_applications !== "") queryParams.min_applications = debouncedParams.min_applications;
-    if (debouncedParams.max_applications !== "") queryParams.max_applications = debouncedParams.max_applications;
-    if (debouncedParams.has_applications === "YES") queryParams.has_applications = "true";
-    if (debouncedParams.has_applications === "NO") queryParams.has_applications = "false";
-    if (debouncedParams.status !== "ALL") queryParams.status = debouncedParams.status;
-    if (debouncedParams.social_category !== "ALL") queryParams.social_category = debouncedParams.social_category;
-    if (debouncedParams.date_from) queryParams.date_from = debouncedParams.date_from;
-    if (debouncedParams.date_to) queryParams.date_to = debouncedParams.date_to;
+    if (params.search) queryParams.search = params.search;
+    if (params.name) queryParams.name = params.name;
+    if (params.mobile) queryParams.mobile = params.mobile;
+    if (params.email) queryParams.email = params.email;
+    if (params.district && params.district !== "ALL") queryParams.district = params.district;
+    if (params.sub_division) queryParams.sub_division = params.sub_division;
+    if (params.village) queryParams.village = params.village;
+    if (params.min_applications !== "") queryParams.min_applications = params.min_applications;
+    if (params.max_applications !== "") queryParams.max_applications = params.max_applications;
+    if (params.has_applications === "YES") queryParams.has_applications = "true";
+    if (params.has_applications === "NO") queryParams.has_applications = "false";
+    if (params.status !== "ALL") queryParams.status = params.status;
+    if (params.social_category !== "ALL") queryParams.social_category = params.social_category;
+    if (params.date_from) queryParams.date_from = params.date_from;
+    if (params.date_to) queryParams.date_to = params.date_to;
 
     return queryParams;
   };
 
-  const handleExportCSV = async () => {
-    setIsExporting(true);
+  const extractExportError = async (err: any): Promise<string> => {
+    const data = err?.response?.data;
+    if (data instanceof Blob) {
+      try {
+        const text = await data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.error) return parsed.error;
+      } catch {
+        // ignore parse failure
+      }
+    } else if (data?.error) {
+      return data.error;
+    }
+    if (err?.response?.status === 403) {
+      return "Your administrator account does not have permission to export candidates.";
+    }
+    return "Failed to export candidates CSV. Please verify your permissions and try again.";
+  };
+
+  const handleExportFilteredCSV = async () => {
+    setExportError(null);
+    setExportMode("filtered");
     try {
-      await downloadAdminCandidatesCSV(buildFilterParams());
+      await downloadAdminCandidatesCSV(buildFilterParams(getCurrentFilterState()));
+    } catch (err: any) {
+      setExportError(await extractExportError(err));
     } finally {
-      setIsExporting(false);
+      setExportMode(null);
+    }
+  };
+
+  const handleExportAllCSV = async () => {
+    setExportError(null);
+    setExportMode("all");
+    try {
+      await downloadAdminCandidatesCSV({});
+    } catch (err: any) {
+      setExportError(await extractExportError(err));
+    } finally {
+      setExportMode(null);
     }
   };
 
@@ -194,6 +242,8 @@ export default function AdminCandidatesPage() {
     setFilterMobile("");
     setFilterEmail("");
     setFilterDistrict("ALL");
+    setFilterSubDivision("");
+    setFilterVillage("");
     setFilterMinApps("");
     setFilterMaxApps("");
     setFilterHasApps("ALL");
@@ -209,6 +259,8 @@ export default function AdminCandidatesPage() {
       filterMobile ||
       filterEmail ||
       filterDistrict !== "ALL" ||
+      filterSubDivision ||
+      filterVillage ||
       filterMinApps ||
       filterMaxApps ||
       filterHasApps !== "ALL" ||
@@ -275,14 +327,26 @@ export default function AdminCandidatesPage() {
               <span>{showHeaderFilters ? "Hide Column Filters" : "Column Filters"}</span>
             </Button>
             <Button
-              variant="outline"
+              variant="accent"
               size="sm"
-              loading={isExporting}
-              onClick={handleExportCSV}
+              loading={exportMode === "filtered"}
+              disabled={exportMode !== null}
+              onClick={handleExportFilteredCSV}
               title="Export filtered candidates to CSV with all signup details"
             >
-              <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
-              <span>{isExporting ? "Exporting..." : "Export CSV"}</span>
+              {exportMode !== "filtered" && <Download className="w-3.5 h-3.5" aria-hidden="true" />}
+              <span>{exportMode === "filtered" ? "Exporting..." : "Download Filtered CSV"}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              loading={exportMode === "all"}
+              disabled={exportMode !== null}
+              onClick={handleExportAllCSV}
+              title="Export all registered candidates to CSV"
+            >
+              {exportMode !== "all" && <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />}
+              <span>{exportMode === "all" ? "Exporting..." : "Download All Candidates (CSV)"}</span>
             </Button>
             {hasActiveFilters && (
               <Button variant="danger-outline" size="sm" onClick={handleResetFilters}>
@@ -294,6 +358,12 @@ export default function AdminCandidatesPage() {
         }
       />
 
+      {exportError && (
+        <Alert variant="error" onDismiss={() => setExportError(null)}>
+          {exportError}
+        </Alert>
+      )}
+
       {/* Table Card */}
       <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden min-w-0">
         {/* Card Search Toolbar */}
@@ -301,8 +371,8 @@ export default function AdminCandidatesPage() {
           <SearchInput
             value={search}
             onChange={setSearch}
-            label="Search candidates by name, phone number, father's name, or mother's name"
-            placeholder="Search name, phone, father/mother name..."
+            label="Search candidates by name, phone number, or father's name"
+            placeholder="Search name, phone, father's name..."
             className="w-full sm:max-w-md min-w-0"
             inputClassName="bg-white text-xs py-2"
           />
@@ -388,6 +458,28 @@ export default function AdminCandidatesPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div className="min-w-0">
+                <input
+                  type="text"
+                  aria-label="Filter by sub-division"
+                  value={filterSubDivision}
+                  onChange={(e) => setFilterSubDivision(e.target.value)}
+                  placeholder="Filter sub-division..."
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D9C5A3] rounded-lg bg-white text-[#3B3028] focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30"
+                />
+              </div>
+
+              <div className="min-w-0">
+                <input
+                  type="text"
+                  aria-label="Filter by village"
+                  value={filterVillage}
+                  onChange={(e) => setFilterVillage(e.target.value)}
+                  placeholder="Filter village..."
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D9C5A3] rounded-lg bg-white text-[#3B3028] focus:outline-none focus:ring-1 focus:ring-[#8B5E3C]/30"
+                />
               </div>
 
               <div className="flex items-center gap-1.5 min-w-0">

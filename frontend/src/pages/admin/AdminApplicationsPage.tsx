@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { getAdminApplications, downloadAdminCSV, getCategories, getAdminMetrics } from "../../api";
 import { MANIPUR_DISTRICTS } from "../../lib/constants";
 import { formatDate, statusBadgeColor } from "../../lib/utils";
 import {
+  Alert,
   PageHeader,
   Button,
   Badge,
@@ -36,18 +37,43 @@ export default function AdminApplicationsPage() {
   const [selectedStatus, setSelectedStatus] = useState<string>(searchParams.get("status") || "");
   const [selectedSocial, setSelectedSocial] = useState<string>(searchParams.get("social_category") || "");
   const [districtQuery, setDistrictQuery] = useState<string>(searchParams.get("district") || "");
+  const [subDivisionQuery, setSubDivisionQuery] = useState<string>(searchParams.get("sub_division") || "");
+  const [villageQuery, setVillageQuery] = useState<string>(searchParams.get("village") || "");
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(20);
-  const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [exportMode, setExportMode] = useState<"filtered" | "all" | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const prevUrlParamsRef = useRef({
+    district: searchParams.get("district") || "",
+    sub_division: searchParams.get("sub_division") || "",
+    village: searchParams.get("village") || "",
+    category_id: searchParams.get("category_id") || "",
+    search_query: searchParams.get("search_query") || searchParams.get("search") || "",
+  });
 
   useEffect(() => {
     const dist = searchParams.get("district") || "";
+    const subDiv = searchParams.get("sub_division") || "";
+    const vil = searchParams.get("village") || "";
     const cat = searchParams.get("category_id") || "";
     const sq = searchParams.get("search_query") || searchParams.get("search") || "";
-    setDistrictQuery(dist);
-    setSelectedCategory(cat);
-    if (sq) setSearchQuery(sq);
+    const prev = prevUrlParamsRef.current;
+
+    if (dist !== prev.district) setDistrictQuery(dist);
+    if (subDiv !== prev.sub_division) setSubDivisionQuery(subDiv);
+    if (vil !== prev.village) setVillageQuery(vil);
+    if (cat !== prev.category_id) setSelectedCategory(cat);
+    if (sq !== prev.search_query && sq) setSearchQuery(sq);
+
+    prevUrlParamsRef.current = {
+      district: dist,
+      sub_division: subDiv,
+      village: vil,
+      category_id: cat,
+      search_query: sq,
+    };
   }, [searchParams]);
 
   const { data: metrics } = useQuery({
@@ -70,6 +96,8 @@ export default function AdminApplicationsPage() {
       selectedStatus,
       selectedSocial,
       districtQuery,
+      subDivisionQuery,
+      villageQuery,
       searchQuery,
     ],
     queryFn: () =>
@@ -80,6 +108,8 @@ export default function AdminApplicationsPage() {
         status: selectedStatus || undefined,
         social_category: selectedSocial || undefined,
         district: districtQuery || undefined,
+        sub_division: subDivisionQuery.trim() || undefined,
+        village: villageQuery.trim() || undefined,
         search_query: searchQuery || undefined,
       }),
     placeholderData: keepPreviousData,
@@ -91,16 +121,60 @@ export default function AdminApplicationsPage() {
     setSelectedStatus("");
     setSelectedSocial("");
     setDistrictQuery("");
+    setSubDivisionQuery("");
+    setVillageQuery("");
     setSearchParams({});
     setPage(1);
   };
 
-  const handleExport = async (status: string = "APPROVED") => {
+  const extractExportError = async (err: any): Promise<string> => {
+    const data = err?.response?.data;
+    if (data instanceof Blob) {
+      try {
+        const text = await data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.error) return parsed.error;
+      } catch {
+        // ignore parse failure
+      }
+    } else if (data?.error) {
+      return data.error;
+    }
+    if (err?.response?.status === 403) {
+      return "Your administrator account does not have permission to export trainee records.";
+    }
+    return "Failed to export CSV. Please verify your permissions and try again.";
+  };
+
+  const handleExportFiltered = async () => {
+    setExportError(null);
     try {
-      setIsExporting(true);
-      await downloadAdminCSV(selectedCategory || undefined, status);
+      setExportMode("filtered");
+      await downloadAdminCSV({
+        category_id: selectedCategory || undefined,
+        status: selectedStatus || "ALL",
+        social_category: selectedSocial || undefined,
+        district: districtQuery || undefined,
+        sub_division: subDivisionQuery.trim() || undefined,
+        village: villageQuery.trim() || undefined,
+        search_query: searchQuery.trim() || undefined,
+      });
+    } catch (err: any) {
+      setExportError(await extractExportError(err));
     } finally {
-      setIsExporting(false);
+      setExportMode(null);
+    }
+  };
+
+  const handleExportAll = async () => {
+    setExportError(null);
+    try {
+      setExportMode("all");
+      await downloadAdminCSV({ status: "ALL" });
+    } catch (err: any) {
+      setExportError(await extractExportError(err));
+    } finally {
+      setExportMode(null);
     }
   };
 
@@ -127,24 +201,32 @@ export default function AdminApplicationsPage() {
             <Button
               variant="accent"
               size="sm"
-              loading={isExporting}
-              onClick={() => handleExport("APPROVED")}
+              loading={exportMode === "filtered"}
+              disabled={exportMode !== null}
+              onClick={handleExportFiltered}
             >
-              {!isExporting && <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}
-              <span>{isExporting ? "Generating..." : "Export Approved"}</span>
+              {exportMode !== "filtered" && <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />}
+              <span>{exportMode === "filtered" ? "Generating..." : "Download Filtered CSV"}</span>
             </Button>
             <Button
               variant="outline"
               size="sm"
-              disabled={isExporting}
-              onClick={() => handleExport("PENDING")}
+              loading={exportMode === "all"}
+              disabled={exportMode !== null}
+              onClick={handleExportAll}
             >
-              <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />
-              <span>Export Queue</span>
+              {exportMode !== "all" && <Download className="w-3.5 h-3.5 text-[#8B5E3C]" aria-hidden="true" />}
+              <span>{exportMode === "all" ? "Generating..." : "Download All Applicants (CSV)"}</span>
             </Button>
           </>
         }
       />
+
+      {exportError && (
+        <Alert variant="error" onDismiss={() => setExportError(null)}>
+          {exportError}
+        </Alert>
+      )}
 
       {/* Filterable Applications Moderation Console */}
       <div className="bg-white rounded-2xl border border-[#D9C5A3] shadow-sm overflow-hidden min-w-0">
@@ -159,7 +241,15 @@ export default function AdminApplicationsPage() {
                 <span className="truncate max-w-[200px] sm:max-w-xs">Trade: {selectedCategoryObj.title}</span>
                 <button
                   type="button"
-                  onClick={() => setSelectedCategory("")}
+                  onClick={() => {
+                    setSelectedCategory("");
+                    setPage(1);
+                    if (searchParams.has("category_id")) {
+                      const next = new URLSearchParams(searchParams);
+                      next.delete("category_id");
+                      setSearchParams(next);
+                    }
+                  }}
                   aria-label="Clear trade filter"
                   className="ml-1 hover:text-[#3B3028] cursor-pointer shrink-0"
                 >
@@ -174,9 +264,56 @@ export default function AdminApplicationsPage() {
                   type="button"
                   onClick={() => {
                     setDistrictQuery("");
-                    setSearchParams({});
+                    setPage(1);
+                    if (searchParams.has("district")) {
+                      const next = new URLSearchParams(searchParams);
+                      next.delete("district");
+                      setSearchParams(next);
+                    }
                   }}
                   aria-label="Clear district filter"
+                  className="ml-1 hover:text-[#3B3028] cursor-pointer shrink-0"
+                >
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              </Badge>
+            )}
+            {subDivisionQuery && (
+              <Badge variant="neutral">
+                <span>Sub-Division: {subDivisionQuery}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubDivisionQuery("");
+                    setPage(1);
+                    if (searchParams.has("sub_division")) {
+                      const next = new URLSearchParams(searchParams);
+                      next.delete("sub_division");
+                      setSearchParams(next);
+                    }
+                  }}
+                  aria-label="Clear sub-division filter"
+                  className="ml-1 hover:text-[#3B3028] cursor-pointer shrink-0"
+                >
+                  <X className="w-3 h-3" aria-hidden="true" />
+                </button>
+              </Badge>
+            )}
+            {villageQuery && (
+              <Badge variant="neutral">
+                <span>Village: {villageQuery}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVillageQuery("");
+                    setPage(1);
+                    if (searchParams.has("village")) {
+                      const next = new URLSearchParams(searchParams);
+                      next.delete("village");
+                      setSearchParams(next);
+                    }
+                  }}
+                  aria-label="Clear village filter"
                   className="ml-1 hover:text-[#3B3028] cursor-pointer shrink-0"
                 >
                   <X className="w-3 h-3" aria-hidden="true" />
@@ -224,7 +361,7 @@ export default function AdminApplicationsPage() {
           </div>
 
           {/* Detailed Search & Filters Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 pt-1">
             <SearchInput
               value={searchQuery}
               onChange={(val) => {
@@ -233,7 +370,7 @@ export default function AdminApplicationsPage() {
               }}
               label="Search Registration Number or Candidate Name"
               placeholder="Search Reg No or Name..."
-              className="min-w-0"
+              className="min-w-0 sm:col-span-2 lg:col-span-1"
               inputClassName="text-xs py-2"
             />
 
@@ -286,6 +423,30 @@ export default function AdminApplicationsPage() {
                 </option>
               ))}
             </select>
+
+            <input
+              type="text"
+              aria-label="Filter by Sub-Division"
+              value={subDivisionQuery}
+              onChange={(e) => {
+                setSubDivisionQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Sub-Division..."
+              className="w-full min-w-0 py-2 px-3 text-xs border border-[#D9C5A3] rounded-lg bg-[#FAF6EE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/25 focus:border-[#8B5E3C] transition text-[#3B3028] placeholder-[#8D7B6D] font-medium"
+            />
+
+            <input
+              type="text"
+              aria-label="Filter by Village"
+              value={villageQuery}
+              onChange={(e) => {
+                setVillageQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Village..."
+              className="w-full min-w-0 py-2 px-3 text-xs border border-[#D9C5A3] rounded-lg bg-[#FAF6EE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/25 focus:border-[#8B5E3C] transition text-[#3B3028] placeholder-[#8D7B6D] font-medium"
+            />
 
             <Button variant="ghost" size="sm" onClick={handleResetFilters} className="w-full min-w-0">
               <RotateCcw className="w-3.5 h-3.5 text-[#8B5E3C] shrink-0" aria-hidden="true" />
@@ -445,6 +606,11 @@ export default function AdminApplicationsPage() {
 
                       <td className="px-2.5 xl:px-3.5 py-3.5">
                         <div className="text-[#3B3028] font-semibold break-words">{app.district_state_pin}</div>
+                        {(app.sub_division || app.village) && (
+                          <div className="text-[11px] text-[#6E5D50] break-words">
+                            {[app.village, app.sub_division].filter(Boolean).join(", ")}
+                          </div>
+                        )}
                         <div className="text-[11px] text-[#6E5D50] font-mono">
                           Category: {app.social_category}
                         </div>

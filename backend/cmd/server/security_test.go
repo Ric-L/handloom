@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -249,8 +250,9 @@ func TestCSRFRejectsMismatchedOrMissingTokenWithCookieAuth(t *testing.T) {
 	if wHeaderCheck.Header().Get("X-CSRF-Token") == "" {
 		t.Fatalf("expected X-CSRF-Token header to be set on API responses")
 	}
-	if wHeaderCheck.Header().Get("Access-Control-Expose-Headers") == "" {
-		t.Fatalf("expected Access-Control-Expose-Headers to expose X-CSRF-Token")
+	exposeHeaders := wHeaderCheck.Header().Get("Access-Control-Expose-Headers")
+	if !strings.Contains(exposeHeaders, "X-CSRF-Token") || !strings.Contains(exposeHeaders, "Content-Disposition") {
+		t.Fatalf("expected Access-Control-Expose-Headers to expose X-CSRF-Token and Content-Disposition, got %q", exposeHeaders)
 	}
 }
 

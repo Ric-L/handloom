@@ -30,9 +30,9 @@ const QUAL_LABELS: Record<string, string> = {
   OTHER: "Other",
 };
 
-const DOC_CHECKLIST: { key: string; label: string }[] = [
+const DOC_CHECKLIST: { key: string; label: string; mandatory?: boolean }[] = [
+  { key: "id_proof", label: "Aadhaar Card Copy", mandatory: true },
   { key: "photograph", label: "Recent Passport-Size Photograph" },
-  { key: "id_proof", label: "Government-Issued ID" },
   { key: "address_proof", label: "Address Proof" },
   { key: "edu_cert", label: "Education Certificate" },
   { key: "category_disability_cert", label: "ST / Minority Certificate" },
@@ -64,6 +64,11 @@ export default function TrackStatusDetailPage() {
     enabled: hasValidParams,
     initialData: initialState,
     retry: false,
+    staleTime: 0,
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
+    refetchOnMount: "always",
   });
 
   const token = localStorage.getItem("token");
@@ -292,7 +297,7 @@ export default function TrackStatusDetailPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
               <DetailTile label="Full Name" value={data.full_name} />
-              <DetailTile label="Father's / Guardian's Name" value={data.guardian_name || "—"} />
+              <DetailTile label="Father's Name" value={data.guardian_name || "—"} />
               <DetailTile label="Date of Birth" value={formatDOBReadOnly(data.dob)} />
               <DetailTile label="Gender" value={data.gender || "—"} />
               <DetailTile
@@ -311,6 +316,12 @@ export default function TrackStatusDetailPage() {
               <DetailTile
                 label="District"
                 value={data.district || data.district_state_pin || "—"}
+              />
+              <DetailTile label="Sub-Division" value={data.sub_division || "—"} />
+              <DetailTile label="Village" value={data.village || "—"} />
+              <DetailTile
+                label="Preference of Training (District)"
+                value={data.preferred_training_district || "—"}
               />
               <DetailTile label="District / State" value={data.district_state_pin || "Manipur"} />
               <div className="sm:col-span-2 lg:col-span-3 p-3.5 bg-[#FAF6EE] border border-[#D9C5A3] rounded-xl">
@@ -387,13 +398,18 @@ export default function TrackStatusDetailPage() {
                         : "bg-[#FAF6EE] border-[#D9C5A3] text-[#6E5D50]"
                       }`}
                   >
-                    <span className="font-semibold">{doc.label}</span>
+                    <span className="font-semibold">
+                      {doc.label}
+                      {doc.mandatory ? " (Required)" : ""}
+                    </span>
                     {uploaded ? (
                       <span className="inline-flex items-center gap-1 text-[#3E492D] font-bold shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#5C6B45]" /> Attached
                       </span>
                     ) : (
-                      <span className="text-[11px] shrink-0">Not provided</span>
+                      <span className="text-[11px] shrink-0">
+                        {doc.mandatory ? "Missing" : "Optional — Not provided"}
+                      </span>
                     )}
                   </div>
                 );

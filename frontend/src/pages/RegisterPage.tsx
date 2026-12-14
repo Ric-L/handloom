@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { register } from "../api";
+import { queryClient } from "../lib/queryClient";
 import { DEFAULT_COUNTRY, DEFAULT_STATE, MANIPUR_DISTRICTS } from "../lib/constants";
 import DateOfBirthPicker from "../components/DateOfBirthPicker";
 import GuidedTutorial from "../components/GuidedTutorial";
@@ -25,7 +26,6 @@ import {
 type RegisterField =
   | "full_name"
   | "father_name"
-  | "mother_name"
   | "dob"
   | "mobile_number"
   | "email"
@@ -41,6 +41,19 @@ type FieldErrors = Partial<Record<RegisterField, string>>;
 
 const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
+const FIELD_ORDER: { key: RegisterField; id: string }[] = [
+  { key: "full_name", id: "reg-fullname" },
+  { key: "dob", id: "reg-dob" },
+  { key: "father_name", id: "reg-father" },
+  { key: "mobile_number", id: "reg-mobile" },
+  { key: "email", id: "reg-email" },
+  { key: "password", id: "reg-password" },
+  { key: "country", id: "reg-country" },
+  { key: "state", id: "reg-state" },
+  { key: "district", id: "reg-district" },
+  { key: "address_line1", id: "reg-addr1" },
+];
+
 export default function RegisterPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -48,7 +61,6 @@ export default function RegisterPage() {
   const [form, setForm] = useState({
     full_name: "",
     father_name: "",
-    mother_name: "",
     dob: "",
     mobile_number: "",
     email: "",
@@ -85,7 +97,17 @@ export default function RegisterPage() {
     }
   };
 
-  const validateClient = (): boolean => {
+  const focusFirstInvalidField = (errs: FieldErrors) => {
+    const first = FIELD_ORDER.find((f) => Boolean(errs[f.key]));
+    if (!first) return;
+    const el = document.getElementById(first.id) as HTMLElement | null;
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => el.focus({ preventScroll: true }), 120);
+    }
+  };
+
+  const validateClient = (): FieldErrors => {
     const errs: FieldErrors = {};
 
     if (form.full_name.trim().length < 2) {
@@ -94,9 +116,6 @@ export default function RegisterPage() {
     if (form.father_name.trim().length < 2) {
       errs.father_name = "Father's name is required (at least 2 characters).";
     }
-    if (form.mother_name.trim().length < 2) {
-      errs.mother_name = "Mother's name is required (at least 2 characters).";
-    }
     const dobErr = validateEligibleDob(form.dob);
     if (dobErr) {
       errs.dob = dobErr;
@@ -104,9 +123,7 @@ export default function RegisterPage() {
     if (!/^\d{10}$/.test(form.mobile_number.trim())) {
       errs.mobile_number = "Phone number must be a valid 10-digit mobile number.";
     }
-    if (!form.email.trim()) {
-      errs.email = "Email address is required.";
-    } else if (!EMAIL_RE.test(form.email.trim())) {
+    if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) {
       errs.email = "Please enter a valid email address.";
     }
     if (form.password.length < 8 || form.password.length > 72) {
@@ -126,27 +143,29 @@ export default function RegisterPage() {
     }
 
     setFieldErrors(errs);
-    return Object.keys(errs).length === 0;
+    return errs;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
 
-    if (!validateClient()) {
+    const clientErrs = validateClient();
+    if (Object.keys(clientErrs).length > 0) {
       setFormError("Please review and correct the highlighted fields below.");
+      focusFirstInvalidField(clientErrs);
       return;
     }
 
     setLoading(true);
     try {
+      const trimmedEmail = form.email.trim().toLowerCase();
       const data = await register({
         full_name: form.full_name.trim(),
         father_name: form.father_name.trim(),
-        mother_name: form.mother_name.trim(),
         dob: form.dob,
         mobile_number: form.mobile_number.trim(),
-        email: form.email.trim().toLowerCase(),
+        email: trimmedEmail || undefined,
         password: form.password,
         country: form.country.trim() || DEFAULT_COUNTRY,
         state: form.state.trim() || DEFAULT_STATE,
@@ -156,6 +175,7 @@ export default function RegisterPage() {
         address_line3: form.address_line3.trim() || undefined,
       });
 
+      queryClient.clear();
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
       const redirectParam = searchParams.get("redirect");
@@ -167,7 +187,9 @@ export default function RegisterPage() {
     } catch (err: any) {
       const serverData = err.response?.data;
       if (serverData?.errors && typeof serverData.errors === "object") {
-        setFieldErrors(serverData.errors as FieldErrors);
+        const srvErrs = serverData.errors as FieldErrors;
+        setFieldErrors(srvErrs);
+        focusFirstInvalidField(srvErrs);
       }
       if (!err.response) {
         setFormError(
@@ -313,50 +335,26 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="reg-father" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                    Father&apos;s Name <span className="text-[#8B5E3C]">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8D7B6D]" />
-                    <input
-                      id="reg-father"
-                      type="text"
-                      value={form.father_name}
-                      onChange={(e) => updateField("father_name", e.target.value)}
-                      required
-                      aria-invalid={!!fieldErrors.father_name}
-                      placeholder="Enter father's full name"
-                      className={inputClass(fieldErrors.father_name)}
-                    />
-                  </div>
-                  {fieldErrors.father_name && (
-                    <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.father_name}</p>
-                  )}
+              <div>
+                <label htmlFor="reg-father" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
+                  Father&apos;s Name <span className="text-[#8B5E3C]">*</span>
+                </label>
+                <div className="relative">
+                  <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8D7B6D]" />
+                  <input
+                    id="reg-father"
+                    type="text"
+                    value={form.father_name}
+                    onChange={(e) => updateField("father_name", e.target.value)}
+                    required
+                    aria-invalid={!!fieldErrors.father_name}
+                    placeholder="Enter father's full name"
+                    className={inputClass(fieldErrors.father_name)}
+                  />
                 </div>
-
-                <div>
-                  <label htmlFor="reg-mother" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                    Mother&apos;s Name <span className="text-[#8B5E3C]">*</span>
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8D7B6D]" />
-                    <input
-                      id="reg-mother"
-                      type="text"
-                      value={form.mother_name}
-                      onChange={(e) => updateField("mother_name", e.target.value)}
-                      required
-                      aria-invalid={!!fieldErrors.mother_name}
-                      placeholder="Enter mother's full name"
-                      className={inputClass(fieldErrors.mother_name)}
-                    />
-                  </div>
-                  {fieldErrors.mother_name && (
-                    <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.mother_name}</p>
-                  )}
-                </div>
+                {fieldErrors.father_name && (
+                  <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.father_name}</p>
+                )}
               </div>
             </div>
 
@@ -405,7 +403,7 @@ export default function RegisterPage() {
 
                 <div>
                   <label htmlFor="reg-email" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                    Email Address <span className="text-[#8B5E3C]">*</span>
+                    Email Address <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8D7B6D]" />
@@ -416,9 +414,8 @@ export default function RegisterPage() {
                       type="email"
                       value={form.email}
                       onChange={(e) => updateField("email", e.target.value)}
-                      required
                       aria-invalid={!!fieldErrors.email}
-                      placeholder="name@example.com"
+                      placeholder="name@example.com (optional)"
                       className={inputClass(fieldErrors.email)}
                     />
                   </div>

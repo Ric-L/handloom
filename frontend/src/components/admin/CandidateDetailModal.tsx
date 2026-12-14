@@ -9,11 +9,12 @@ import {
   Calendar,
   Eye,
   ExternalLink,
+  Download,
 } from "lucide-react";
 import client from "../../api/client";
-import { fetchAuthenticatedDocument } from "../../api";
+import { fetchAuthenticatedDocument, downloadAuthenticatedDocument } from "../../api";
 import { formatDate, statusBadgeColor } from "../../lib/utils";
-import { Modal, Badge, Button, LoadingState, ErrorState } from "../ui";
+import { Alert, Modal, Badge, Button, LoadingState, ErrorState } from "../ui";
 import AdminDocumentLightbox from "./AdminDocumentLightbox";
 
 interface CandidateDetailModalProps {
@@ -32,6 +33,8 @@ interface CandidateProfile {
   country: string;
   state: string;
   district: string;
+  sub_division?: string;
+  village?: string;
   address_line1: string;
   address_line2: string;
   address_line3: string;
@@ -56,6 +59,9 @@ interface CandidateApplicationSummary {
   alt_mobile: string;
   social_category: string;
   district: string;
+  sub_division?: string;
+  village?: string;
+  preferred_training_district?: string;
   address_full: string;
   highest_qual: string;
   gov_id_type: string;
@@ -89,9 +95,12 @@ export default function CandidateDetailModal({
     title: string;
     url: string;
     mimeType?: string;
+    rawUrl?: string;
   } | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [downloadingDocKey, setDownloadingDocKey] = useState<string | null>(null);
+  const [docDownloadError, setDocDownloadError] = useState<string | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery<CandidateDetailResponse>({
     queryKey: ["adminCandidateDetail", candidateId],
@@ -118,14 +127,26 @@ export default function CandidateDetailModal({
     }
     setPreviewError(null);
     setPreviewLoading(true);
-    setPreviewDoc({ title, url: "" });
+    setPreviewDoc({ title, url: "", rawUrl: docUrl });
     try {
       const { objectUrl, mimeType } = await fetchAuthenticatedDocument(docUrl);
-      setPreviewDoc({ title, url: objectUrl, mimeType });
+      setPreviewDoc({ title, url: objectUrl, mimeType, rawUrl: docUrl });
     } catch {
       setPreviewError("Failed to load document securely.");
     } finally {
       setPreviewLoading(false);
+    }
+  };
+
+  const handleDownloadDoc = async (docUniqueKey: string, docUrl: string) => {
+    setDownloadingDocKey(docUniqueKey);
+    setDocDownloadError(null);
+    try {
+      await downloadAuthenticatedDocument(docUrl);
+    } catch {
+      setDocDownloadError("Failed to download document. Please try again.");
+    } finally {
+      setDownloadingDocKey(null);
     }
   };
 
@@ -135,6 +156,8 @@ export default function CandidateDetailModal({
     cand?.address_line1,
     cand?.address_line2,
     cand?.address_line3,
+    cand?.village,
+    cand?.sub_division,
     cand?.district,
     cand?.state,
     cand?.country,
@@ -206,10 +229,6 @@ export default function CandidateDetailModal({
                   <span className="text-xs text-[#6E5D50] block">Father&apos;s Name</span>
                   <strong className="text-[#3B3028] break-words block">{cand.father_name || "—"}</strong>
                 </div>
-                <div className="min-w-0 break-words">
-                  <span className="text-xs text-[#6E5D50] block">Mother&apos;s Name</span>
-                  <strong className="text-[#3B3028] break-words block">{cand.mother_name || "—"}</strong>
-                </div>
               </div>
 
               <div className="pt-3 border-t border-[#E9DEC8] min-w-0">
@@ -235,8 +254,11 @@ export default function CandidateDetailModal({
                 </div>
               ) : (
                 <div className="space-y-4">
+                  {docDownloadError && <Alert variant="error">{docDownloadError}</Alert>}
                   {apps.map((app) => {
-                    const docEntries = Object.entries(app.documents || {}).filter(([, url]) => Boolean(url));
+                    const docEntries = Object.entries(app.documents || {}).filter(
+                      ([key, url]) => key !== "other_doc_label" && Boolean(url)
+                    );
                     return (
                       <div
                         key={app.id}
@@ -272,6 +294,24 @@ export default function CandidateDetailModal({
                             <span className="text-[#6E5D50] block">District</span>
                             <strong className="text-[#3B3028] break-words block">{app.district || "—"}</strong>
                           </div>
+                          {(app.sub_division || app.village) && (
+                            <>
+                              <div className="min-w-0 break-words">
+                                <span className="text-[#6E5D50] block">Sub-Division</span>
+                                <strong className="text-[#3B3028] break-words block">{app.sub_division || "—"}</strong>
+                              </div>
+                              <div className="min-w-0 break-words">
+                                <span className="text-[#6E5D50] block">Village</span>
+                                <strong className="text-[#3B3028] break-words block">{app.village || "—"}</strong>
+                              </div>
+                            </>
+                          )}
+                          {app.preferred_training_district && (
+                            <div className="min-w-0 break-words">
+                              <span className="text-[#6E5D50] block">Preferred Training District</span>
+                              <strong className="text-[#3B3028] break-words block">{app.preferred_training_district}</strong>
+                            </div>
+                          )}
                           <div className="min-w-0 break-words">
                             <span className="text-[#6E5D50] block">Education</span>
                             <strong className="text-[#3B3028] break-words block">{app.highest_qual || "—"}</strong>
@@ -301,18 +341,38 @@ export default function CandidateDetailModal({
                             </span>
                             <div className="flex flex-wrap gap-2">
                               {docEntries.map(([key, url]) => {
-                                const label = DOC_LABELS[key] || key;
+                                const label =
+                                  key === "other_doc"
+                                    ? app.documents?.other_doc_label?.trim() || DOC_LABELS.other_doc
+                                    : DOC_LABELS[key] || key;
+                                const downloadId = `${app.id}:${key}`;
+                                const isDownloading = downloadingDocKey === downloadId;
                                 return (
-                                  <button
+                                  <div
                                     key={key}
-                                    type="button"
-                                    onClick={() => openDocumentPreview(label, String(url))}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF6EE] hover:bg-[#EDE3D2] border border-[#D9C5A3] text-xs font-medium text-[#3B3028] transition cursor-pointer max-w-full min-w-0"
+                                    className="inline-flex items-center rounded-lg bg-[#FAF6EE] border border-[#D9C5A3] text-xs font-medium text-[#3B3028] max-w-full min-w-0 overflow-hidden"
                                   >
-                                    <Eye className="w-3.5 h-3.5 text-[#8B5E3C] shrink-0" aria-hidden="true" />
-                                    <span className="break-words text-left">{label}</span>
-                                    <ExternalLink className="w-3 h-3 text-[#6E5D50] shrink-0" aria-hidden="true" />
-                                  </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openDocumentPreview(label, String(url))}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 hover:bg-[#EDE3D2] transition cursor-pointer min-w-0"
+                                    >
+                                      <Eye className="w-3.5 h-3.5 text-[#8B5E3C] shrink-0" aria-hidden="true" />
+                                      <span className="break-words text-left">{label}</span>
+                                      <ExternalLink className="w-3 h-3 text-[#6E5D50] shrink-0" aria-hidden="true" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadDoc(downloadId, String(url))}
+                                      disabled={isDownloading}
+                                      aria-label={`Download ${label}`}
+                                      title={`Download ${label}`}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 border-l border-[#D9C5A3] bg-white hover:bg-[#EDE3D2] text-[#8B5E3C] font-semibold transition cursor-pointer disabled:opacity-50 shrink-0"
+                                    >
+                                      <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                      <span>{isDownloading ? "..." : "Download"}</span>
+                                    </button>
+                                  </div>
                                 );
                               })}
                             </div>

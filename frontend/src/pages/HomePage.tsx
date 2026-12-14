@@ -332,7 +332,10 @@ export default function HomePage() {
       </section>
 
       {/* 5. Dark Showcase Eligibility Band ("WHO CAN APPLY") */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#2A211B] via-[#342921] to-[#2A211B] text-[#F5EFE3] py-16 sm:py-20 border-y border-[#D9C5A3]/25">
+      <section
+        id="who-can-apply"
+        className="scroll-mt-20 relative overflow-hidden bg-gradient-to-br from-[#2A211B] via-[#342921] to-[#2A211B] text-[#F5EFE3] py-16 sm:py-20 border-y border-[#D9C5A3]/25"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             <div className="lg:col-span-5 space-y-5">
@@ -461,44 +464,44 @@ export default function HomePage() {
                 Keep these documents ready.
               </h2>
               <p className="text-sm text-[#6E5D50] leading-relaxed">
-                All five uploads below are mandatory for submission. Ensure clear JPG, PNG, WEBP, or PDF files strictly under <strong>5 MB</strong> each.
+                Only your <strong>Aadhaar Card</strong> is mandatory among identity and document uploads. Supporting certificates and photograph below are optional. Ensure clear JPG, PNG, WEBP, or PDF files strictly under <strong>5 MB</strong> each.
               </p>
             </div>
 
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-[#3B3028]">
-              <div className="flex items-start gap-2.5 bg-white/75 p-4 rounded-xl border border-[#D9C5A3]">
+              <div className="flex items-start gap-2.5 bg-white/95 p-4 rounded-xl border-2 border-[#5C6B45]/50 shadow-sm">
                 <CheckCircle2 className="w-4 h-4 text-[#5C6B45] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block">Government-Issued ID</strong>
-                  <span className="text-xs text-[#6E5D50]">Aadhaar, Voter ID, PAN, or Ration Card + last 4 digits</span>
+                  <strong className="block">Aadhaar Card (Mandatory)</strong>
+                  <span className="text-xs text-[#6E5D50]">Clear copy of your Aadhaar Card + last 4 digits</span>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 bg-white/75 p-4 rounded-xl border border-[#D9C5A3]">
-                <CheckCircle2 className="w-4 h-4 text-[#5C6B45] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#8D7B6D] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block">ST / Minority Certificate</strong>
-                  <span className="text-xs text-[#6E5D50]">Community, ST/SC/OBC, or minority proof</span>
+                  <strong className="block">ST / Minority Certificate <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span></strong>
+                  <span className="text-xs text-[#6E5D50]">Community, ST/SC/OBC, or minority proof if available</span>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 bg-white/75 p-4 rounded-xl border border-[#D9C5A3]">
-                <CheckCircle2 className="w-4 h-4 text-[#5C6B45] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#8D7B6D] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block">Address Proof</strong>
-                  <span className="text-xs text-[#6E5D50]">Residential address verification document</span>
+                  <strong className="block">Address Proof <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span></strong>
+                  <span className="text-xs text-[#6E5D50]">Additional residential address proof if available</span>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 bg-white/75 p-4 rounded-xl border border-[#D9C5A3]">
-                <CheckCircle2 className="w-4 h-4 text-[#5C6B45] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#8D7B6D] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block">Education Certificate</strong>
-                  <span className="text-xs text-[#6E5D50]">School / age proof per job-role norms</span>
+                  <strong className="block">Education Certificate <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span></strong>
+                  <span className="text-xs text-[#6E5D50]">School / age proof if available</span>
                 </div>
               </div>
               <div className="flex items-start gap-2.5 sm:col-span-2 bg-white/75 p-4 rounded-xl border border-[#D9C5A3]">
-                <CheckCircle2 className="w-4 h-4 text-[#5C6B45] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#8D7B6D] shrink-0 mt-0.5" />
                 <div>
-                  <strong className="block">Recent Passport-Size Photograph &amp; Stipend Bank Details</strong>
-                  <span className="text-xs text-[#6E5D50]">Mandatory Aadhaar-linked bank passbook account number &amp; IFSC code for stipend transfers</span>
+                  <strong className="block">Passport-Size Photograph <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span> &amp; Stipend Bank Details</strong>
+                  <span className="text-xs text-[#6E5D50]">Optional recent photograph; bank passbook account number &amp; IFSC code for stipend transfers</span>
                 </div>
               </div>
             </div>

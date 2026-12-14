@@ -1,5 +1,7 @@
-import { FileText } from "lucide-react";
+import { useState } from "react";
+import { FileText, Download } from "lucide-react";
 import { Modal, Button, Alert, LoadingState } from "../ui";
+import { downloadAuthenticatedDocument } from "../../api";
 import type { Application } from "../../types";
 
 export interface DocumentSuiteItem {
@@ -24,7 +26,13 @@ export function buildAdminDocumentsList(app?: Application | null): DocumentSuite
   ];
 
   if (app?.documents?.other_doc) {
-    base.push({ key: "other_doc", label: "Other Supporting Document", icon: "📎", type: "Optional Supplement" });
+    const customLabel = app.documents.other_doc_label?.trim();
+    base.push({
+      key: "other_doc",
+      label: customLabel || "Other Supporting Document",
+      icon: "📎",
+      type: "Optional Supplement",
+    });
   }
   if (app?.documents?.bank_passbook) {
     base.push({ key: "bank_passbook", label: "Bank Passbook (Legacy)", icon: "🏦", type: "Legacy Record" });
@@ -37,7 +45,7 @@ export function buildAdminDocumentsList(app?: Application | null): DocumentSuite
 }
 
 interface AdminDocumentLightboxProps {
-  previewDoc: { title: string; url: string; mimeType?: string } | null;
+  previewDoc: { title: string; url: string; mimeType?: string; rawUrl?: string } | null;
   loading: boolean;
   error: string | null;
   onClose: () => void;
@@ -49,24 +57,67 @@ export default function AdminDocumentLightbox({
   error,
   onClose,
 }: AdminDocumentLightboxProps) {
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const handleDownload = async () => {
+    if (!previewDoc?.rawUrl) return;
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      await downloadAuthenticatedDocument(previewDoc.rawUrl);
+    } catch {
+      setDownloadError("Failed to download document. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <Modal
       isOpen={Boolean(previewDoc)}
-      onClose={onClose}
+      onClose={() => {
+        setDownloadError(null);
+        onClose();
+      }}
       size="3xl"
       zIndexClass="z-[70]"
       eyebrow="Secure Document Inspection"
       title={previewDoc?.title || "Document Preview"}
       headerIcon={<FileText className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-      bodyClassName="p-4 sm:p-6"
+      bodyClassName="p-4 sm:p-6 space-y-3"
       footer={
-        <div className="flex justify-end">
-          <Button variant="outline" size="sm" onClick={onClose}>
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+          <div>
+            {previewDoc?.rawUrl && (
+              <Button
+                variant="primary"
+                size="sm"
+                loading={downloading}
+                disabled={loading || Boolean(error)}
+                onClick={handleDownload}
+              >
+                {!downloading && <Download className="w-3.5 h-3.5" aria-hidden="true" />}
+                <span>{downloading ? "Downloading..." : "Download Document"}</span>
+              </Button>
+            )}
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setDownloadError(null);
+              onClose();
+            }}
+          >
             Close Lightbox
           </Button>
         </div>
       }
     >
+      {downloadError && (
+        <Alert variant="error">{downloadError}</Alert>
+      )}
       <div className="h-[55vh] sm:h-[65vh] max-h-[520px] min-h-[260px] bg-[#FAF6EE] rounded-xl overflow-hidden flex items-center justify-center border border-[#D9C5A3]">
         {loading ? (
           <LoadingState message="Decrypting & loading document securely..." />
