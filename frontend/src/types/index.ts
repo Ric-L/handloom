@@ -71,6 +71,9 @@ export interface Application {
   documents?: Record<string, string>;
   status: ApplicationStatus;
   rejection_reason?: string;
+  potential_duplicate?: boolean;
+  duplicate_flag_reason?: string;
+  duplicate_acknowledged?: boolean;
   reviewed_by?: string;
   reviewed_at?: string;
   submitted_at: string;

@@ -1,21 +1,16 @@
 import { Link } from "react-router-dom";
-import { PlayCircle, ArrowRight } from "lucide-react";
+import { PlayCircle, ArrowRight, ExternalLink } from "lucide-react";
 import { Modal, Button } from "./ui";
+import HowToApplyTutorial from "./HowToApplyTutorial";
 
 interface HowToApplyVideoModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const CHAPTERS = [
-  "1. Sign in & Start",
-  "2. Trade, Personal & Address Docs",
-  "3. Education, Govt ID & Bank Details",
-  "4. Review, Submit & Track Status",
-];
-
 /**
- * Modal video player for the beginner-friendly "How to Apply" portal walkthrough.
+ * Modal hosting the sequential 3-step "How to Apply" video tutorial
+ * (1. Sign Up, 2. Login, 3. Apply) with natural scrolling and live step tracking.
  */
 export default function HowToApplyVideoModal({ isOpen, onClose }: HowToApplyVideoModalProps) {
   return (
@@ -24,15 +19,25 @@ export default function HowToApplyVideoModal({ isOpen, onClose }: HowToApplyVide
       onClose={onClose}
       size="4xl"
       eyebrow="STEP-BY-STEP VIDEO GUIDE"
-      title="How to Apply — Candidate Walkthrough"
-      subtitle="Watch the complete step-by-step walkthrough from signing in to submitting your application and tracking status."
+      title="How to Apply — 3-Step Tutorial"
+      subtitle="Scroll through Step 1 (Sign Up), Step 2 (Login), and Step 3 (Apply) — each with its own video and checklist."
       headerIcon={<PlayCircle className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
-      bodyClassName="p-4 sm:p-6 space-y-4"
+      bodyClassName="p-4 sm:p-6 max-h-[75vh] overflow-y-auto"
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Close
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              Close
+            </Button>
+            <Link
+              to="/how-to-apply"
+              onClick={onClose}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8B5E3C] hover:text-[#734C30] transition"
+            >
+              <span>Open Full Page</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
           <Link
             to="/apply"
             onClick={onClose}
@@ -44,35 +49,7 @@ export default function HowToApplyVideoModal({ isOpen, onClose }: HowToApplyVide
         </div>
       }
     >
-      {isOpen && (
-        <div className="rounded-xl overflow-hidden border border-[#D9C5A3] bg-[#3B3028] aspect-video">
-          <video
-            src="/tutorials/how-to-apply.mp4"
-            controls
-            autoPlay
-            playsInline
-            preload="metadata"
-            className="w-full h-full object-contain"
-          >
-            Your browser does not support embedded video playback. You can{" "}
-            <a href="/tutorials/how-to-apply.mp4" className="underline text-[#D9C5A3]">
-              download the tutorial video
-            </a>{" "}
-            directly.
-          </video>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-        {CHAPTERS.map((label) => (
-          <div
-            key={label}
-            className="px-3 py-2 rounded-lg bg-[#FAF6EE] border border-[#D9C5A3] text-xs font-medium text-[#3B3028]"
-          >
-            {label}
-          </div>
-        ))}
-      </div>
+      {isOpen && <HowToApplyTutorial compact onAction={onClose} />}
     </Modal>
   );
 }

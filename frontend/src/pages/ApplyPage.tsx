@@ -3,6 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCategories, submitApplication, getCurrentUser } from "../api";
 import { MANIPUR_DISTRICTS } from "../lib/constants";
+import { getSubDivisionsForDistrict, getVillagesForSubDivision } from "../data/manipurLocations";
 import FileUploadField, { type FileUploadStatus } from "../components/FileUploadField";
 import CandidateWorkspaceShell from "../components/CandidateWorkspaceShell";
 import DateOfBirthPicker from "../components/DateOfBirthPicker";
@@ -1269,34 +1270,105 @@ export default function ApplyPage() {
                     <label htmlFor="sub-division" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
                       Sub-Division <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
                     </label>
-                    <input
-                      id="sub-division"
-                      type="text"
-                      value={subDivision}
-                      onChange={(e) => {
-                        setSubDivision(e.target.value);
-                        clearFieldError("sub_division");
-                      }}
-                      placeholder="e.g. Lamphel"
-                      className={getFieldCls("sub_division")}
-                    />
+                    {(() => {
+                      const subDivOptions = getSubDivisionsForDistrict(district);
+                      const isCustomSubDiv = Boolean(subDivision) && !subDivOptions.includes(subDivision);
+                      return (
+                        <div className="space-y-2">
+                          <select
+                            id="sub-division"
+                            value={isCustomSubDiv ? "__OTHER__" : subDivision}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (val === "__OTHER__") {
+                                setSubDivision("");
+                              } else {
+                                setSubDivision(val);
+                                setVillage("");
+                              }
+                              clearFieldError("sub_division");
+                            }}
+                            disabled={!district}
+                            className={getFieldCls("sub_division")}
+                          >
+                            <option value="">
+                              {district ? "Select Sub-Division" : "Select District first"}
+                            </option>
+                            {subDivOptions.map((sd) => (
+                              <option key={sd} value={sd}>
+                                {sd}
+                              </option>
+                            ))}
+                            {district && <option value="__OTHER__">Other (enter manually)</option>}
+                          </select>
+                          {isCustomSubDiv && (
+                            <input
+                              type="text"
+                              value={subDivision}
+                              onChange={(e) => {
+                                setSubDivision(e.target.value);
+                                clearFieldError("sub_division");
+                              }}
+                              placeholder="Enter Sub-Division name"
+                              className={getFieldCls("sub_division")}
+                            />
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div>
                     <label htmlFor="village" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
                       Village <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
                     </label>
-                    <input
-                      id="village"
-                      type="text"
-                      value={village}
-                      onChange={(e) => {
-                        setVillage(e.target.value);
-                        clearFieldError("village");
-                      }}
-                      placeholder="Village / Locality name"
-                      className={getFieldCls("village")}
-                    />
+                    {(() => {
+                      const villageOptions = getVillagesForSubDivision(district, subDivision);
+                      const isCustomVillage = Boolean(village) && !villageOptions.includes(village);
+                      return (
+                        <div className="space-y-2">
+                          <select
+                            id="village"
+                            value={isCustomVillage ? "__OTHER__" : village}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setVillage(val === "__OTHER__" ? "" : val);
+                              clearFieldError("village");
+                            }}
+                            disabled={!district || !subDivision}
+                            className={getFieldCls("village")}
+                          >
+                            <option value="">
+                              {!district
+                                ? "Select District first"
+                                : !subDivision
+                                ? "Select Sub-Division first"
+                                : "Select Village / Town"}
+                            </option>
+                            {villageOptions.map((v) => (
+                              <option key={v} value={v}>
+                                {v}
+                              </option>
+                            ))}
+                            {district && subDivision && (
+                              <option value="__OTHER__">Other (enter manually)</option>
+                            )}
+                          </select>
+                          {isCustomVillage && (
+                            <input
+                              type="text"
+                              value={village}
+                              onChange={(e) => {
+                                setVillage(e.target.value);
+                                clearFieldError("village");
+                              }}
+                              placeholder="Enter Village / Locality name"
+                              className={getFieldCls("village")}
+                            />
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -1458,25 +1530,7 @@ export default function ApplyPage() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-                    <div>
-                      <label htmlFor="gov-id-type" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                        ID Type <span className="text-[#8B5E3C]">*</span>
-                      </label>
-                      <select
-                        id="gov-id-type"
-                        value={govIdType}
-                        onChange={(e) => {
-                          setGovIdType(e.target.value);
-                          clearFieldError("gov_id_type");
-                        }}
-                        required
-                        className={getFieldCls("gov_id_type")}
-                      >
-                        <option value="Aadhaar">Aadhaar Card</option>
-                      </select>
-                    </div>
-
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                     <div>
                       <label htmlFor="gov-id-last4" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
                         Last 4 Digits of Aadhaar <span className="text-[#8B5E3C]">*</span>

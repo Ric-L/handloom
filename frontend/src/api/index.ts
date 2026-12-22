@@ -96,6 +96,37 @@ export const getCurrentUser = () =>
   client.get<{ user: any; remaining_seconds: number }>("/auth/me").then(r => r.data);
 
 // Applicant Submission (JSON or FormData, persists to PostgreSQL)
+export interface DuplicateMatchItem {
+  reason: string;
+  same_account: boolean;
+  status: string;
+  registration_no?: string;
+  id?: string;
+  full_name?: string;
+  submitted_at?: string;
+}
+
+export interface DuplicateCheckResponse {
+  level: "none" | "soft_warning" | "hard_block";
+  reason?: string;
+  same_account: boolean;
+  existing_status?: string;
+  existing_id?: string;
+  existing_registration_no?: string;
+  matches?: DuplicateMatchItem[];
+}
+
+export const checkDuplicateApplication = (data: {
+  category_id: number;
+  full_name: string;
+  guardian_name?: string;
+  father_name?: string;
+  dob: string;
+  gov_id_last4: string;
+  village?: string;
+  district?: string;
+}) => client.post<DuplicateCheckResponse>("/applications/check-duplicate", data).then(r => r.data);
+
 export const submitApplication = (data: any) =>
   client
     .post<{ message: string; id: string; registration_no: string; status: string; submitted_at: string }>("/applications", data)
@@ -120,6 +151,7 @@ export interface AdminApplicationsFilterParams {
   village?: string;
   social_category?: string;
   preferred_training_district?: string;
+  potential_duplicate?: boolean | string;
   search_query?: string;
 }
 
@@ -139,6 +171,11 @@ export const getAdminApplication = (id: string) =>
 export const approveApplication = (id: string) =>
   client.patch<{ message: string; approved_count: number; approval_limit: number; is_approval_open: boolean }>(
     `/admin/applications/${id}/approve`
+  ).then(r => r.data);
+
+export const clearApplicationDuplicateFlag = (id: string) =>
+  client.patch<{ message: string; id: string; potential_duplicate: boolean }>(
+    `/admin/applications/${id}/clear-duplicate-flag`
   ).then(r => r.data);
 
 export const rejectApplication = (id: string, reason: string) =>

@@ -72,6 +72,7 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 	v1.PUT("/auth/profile", authM, authH.UpdateProfile)
 
 	// 3. Applicant Endpoints (Authenticated Applicant / Reviewer / Super Admin)
+	v1.POST("/applications/check-duplicate", authM, submitRateLimiter.Middleware(), appH.CheckDuplicate)
 	v1.POST("/applications", authM, submitRateLimiter.Middleware(), appH.Submit)
 	v1.GET("/applications/my", authM, appH.MyApplications)
 	v1.GET("/applications/:id/dossier", authM, appH.GetApplicationDossier)
@@ -88,6 +89,7 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 		admin.GET("/applications/:id/documents/zip", adminH.GetApplicationDocumentsZip)
 		admin.PATCH("/applications/:id/approve", adminH.Approve)
 		admin.PATCH("/applications/:id/reject", adminH.Reject)
+		admin.PATCH("/applications/:id/clear-duplicate-flag", adminH.ClearDuplicateFlag)
 		admin.GET("/export/csv", adminH.ExportCSV)
 		admin.GET("/candidates", adminH.ListCandidates)
 		admin.GET("/candidates/export/csv", adminH.ExportCandidatesCSV)

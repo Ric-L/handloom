@@ -8,6 +8,7 @@ import LoginPage from "./pages/LoginPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import RegisterPage from "./pages/RegisterPage";
 import CategoriesPage from "./pages/CategoriesPage";
+import HowToApplyPage from "./pages/HowToApplyPage";
 import ApplyPage from "./pages/ApplyPage";
 import RegistrationUpdatePage from "./pages/RegistrationUpdatePage";
 import TrackStatusDetailPage from "./pages/TrackStatusDetailPage";
@@ -61,6 +62,7 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
+            <Route path="/how-to-apply" element={<HowToApplyPage />} />
             <Route path="/track/details" element={<TrackStatusDetailPage />} />
             <Route
               path="/apply"

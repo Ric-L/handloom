@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"handloom-portal/internal/audit"
 	"handloom-portal/internal/models"
@@ -191,6 +192,10 @@ func buildApplicationFilterWhere(c *gin.Context) (string, []interface{}, int, st
 		argIdx++
 	}
 
+	if strings.EqualFold(c.Query("potential_duplicate"), "true") {
+		baseWhere += " AND a.potential_duplicate = TRUE"
+	}
+
 	return baseWhere, args, argIdx, ""
 }
 
@@ -246,7 +251,9 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 		       COALESCE(a.district, ''), COALESCE(a.sub_division, ''), COALESCE(a.village, ''),
 		       a.district_state_pin, COALESCE(a.preferred_training_district, ''),
 		       a.gov_id_type, a.gov_id_last4, a.highest_qual,
-		       a.training_mode, a.status, a.rejection_reason, a.submitted_at, a.reviewed_at
+		       a.training_mode, a.status, a.rejection_reason,
+		       COALESCE(a.potential_duplicate, FALSE), a.duplicate_flag_reason, COALESCE(a.duplicate_acknowledged, FALSE),
+		       a.submitted_at, a.reviewed_at
 		FROM applications a
 		JOIN job_categories jc ON jc.id = a.category_id
 		%s
@@ -272,6 +279,8 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 			dob                                                                        time.Time
 			submittedAt                                                                time.Time
 			rejectionReason                                                            *string
+			potentialDuplicate, duplicateAcknowledged                                    bool
+			duplicateFlagReason                                                        *string
 			reviewedAt                                                                 *time.Time
 		)
 
@@ -280,7 +289,9 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 			&fullName, &guardian, &dob, &gender, &socialCat,
 			&appDistrict, &appSubDiv, &appVillage, &districtState, &prefDist,
 			&govIDType, &govIDLast4, &highestQual,
-			&trainingMode, &appStatus, &rejectionReason, &submittedAt, &reviewedAt,
+			&trainingMode, &appStatus, &rejectionReason,
+			&potentialDuplicate, &duplicateFlagReason, &duplicateAcknowledged,
+			&submittedAt, &reviewedAt,
 		)
 		if err != nil {
 			continue
@@ -308,6 +319,9 @@ func (h *AdminHandler) ListApplications(c *gin.Context) {
 			"highest_qual":                highestQual,
 			"training_mode":               trainingMode,
 			"status":                      appStatus,
+			"potential_duplicate":         potentialDuplicate,
+			"duplicate_flag_reason":       duplicateFlagReason,
+			"duplicate_acknowledged":      duplicateAcknowledged,
 			"rejection_reason":            rejectionReason,
 			"submitted_at":                submittedAt,
 			"reviewed_at":                 reviewedAt,
@@ -1219,5 +1233,44 @@ func (h *AdminHandler) UpdateCategoryQuota(c *gin.Context) {
 		"approved_count":   approvedCount,
 		"remaining_quota":  req.ApprovalLimit - approvedCount,
 		"is_approval_open": newIsOpen,
+	})
+}
+
+
+// ClearDuplicateFlag allows a reviewer or super admin to mark a flagged potential duplicate as distinct.
+func (h *AdminHandler) ClearDuplicateFlag(c *gin.Context) {
+	if !checkAdminPermission(c.Request.Context(), h.DB, c.GetString("user_id"), c.GetString("role"), "can_review") {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Your administrator account does not have permission to review applications."})
+		return
+	}
+	appID := c.Param("id")
+	if _, err := uuid.Parse(appID); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid application ID"})
+		return
+	}
+
+	tag, err := h.DB.Exec(c.Request.Context(), `
+		UPDATE applications
+		SET potential_duplicate = FALSE,
+		    duplicate_flag_reason = NULL
+		WHERE id = $1`, appID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to clear duplicate flag"})
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Application not found"})
+		return
+	}
+
+	adminID := c.GetString("user_id")
+	audit.Log(c.Request.Context(), h.DB, &adminID, c.GetString("role"), "APPLICATION_DUPLICATE_FLAG_CLEARED", &appID, c.ClientIP(), nil, nil, map[string]any{
+		"application_id": appID,
+	}, "SUCCESS")
+
+	c.JSON(http.StatusOK, gin.H{
+		"message":             "Potential duplicate flag cleared",
+		"id":                  appID,
+		"potential_duplicate": false,
 	})
 }

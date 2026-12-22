@@ -67,11 +67,15 @@ type Application struct {
 	AccountNumber    *string     `json:"account_number,omitempty"`
 	IFSCCode         *string     `json:"ifsc_code,omitempty"`
 	Documents        interface{} `json:"documents"`
-	Status           string      `json:"status"`
-	RejectionReason  *string     `json:"rejection_reason,omitempty"`
-	ReviewedBy       *string     `json:"reviewed_by,omitempty"`
-	ReviewedAt       *time.Time  `json:"reviewed_at,omitempty"`
-	SubmittedAt      time.Time   `json:"submitted_at"`
+	Status                string      `json:"status"`
+	RejectionReason       *string     `json:"rejection_reason,omitempty"`
+	PotentialDuplicate    bool        `json:"potential_duplicate"`
+	DuplicateFlagReason   *string     `json:"duplicate_flag_reason,omitempty"`
+	DuplicateAcknowledged bool        `json:"duplicate_acknowledged"`
+	DuplicateMatchedIDs   interface{} `json:"duplicate_matched_ids,omitempty"`
+	ReviewedBy            *string     `json:"reviewed_by,omitempty"`
+	ReviewedAt            *time.Time  `json:"reviewed_at,omitempty"`
+	SubmittedAt           time.Time   `json:"submitted_at"`
 }
 
 type Claims struct {

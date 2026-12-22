@@ -39,6 +39,7 @@ export default function AdminApplicationsPage() {
   const [districtQuery, setDistrictQuery] = useState<string>(searchParams.get("district") || "");
   const [subDivisionQuery, setSubDivisionQuery] = useState<string>(searchParams.get("sub_division") || "");
   const [villageQuery, setVillageQuery] = useState<string>(searchParams.get("village") || "");
+  const [onlyDuplicates, setOnlyDuplicates] = useState<boolean>(searchParams.get("potential_duplicate") === "true");
   const [page, setPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(20);
   const [exportMode, setExportMode] = useState<"filtered" | "all" | null>(null);
@@ -98,6 +99,7 @@ export default function AdminApplicationsPage() {
       districtQuery,
       subDivisionQuery,
       villageQuery,
+      onlyDuplicates,
       searchQuery,
     ],
     queryFn: () =>
@@ -110,6 +112,7 @@ export default function AdminApplicationsPage() {
         district: districtQuery || undefined,
         sub_division: subDivisionQuery.trim() || undefined,
         village: villageQuery.trim() || undefined,
+        potential_duplicate: onlyDuplicates ? "true" : undefined,
         search_query: searchQuery || undefined,
       }),
     placeholderData: keepPreviousData,
