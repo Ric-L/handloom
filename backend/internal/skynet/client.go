@@ -30,11 +30,20 @@ type Client struct {
 	HTTP      *http.Client
 }
 
+func newRestrictedHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout: 30 * time.Second,
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
 func New(uploadURL, token string) *Client {
 	if strings.TrimSpace(uploadURL) == "" {
 		uploadURL = DefaultUploadURL
 	}
-	return &Client{UploadURL: uploadURL, Token: strings.TrimSpace(token), HTTP: &http.Client{Timeout: 30 * time.Second}}
+	return &Client{UploadURL: uploadURL, Token: strings.TrimSpace(token), HTTP: newRestrictedHTTPClient()}
 }
 
 func (c *Client) Upload(ctx context.Context, filename string, source io.Reader) (string, error) {
@@ -137,5 +146,5 @@ func (c *Client) httpClient() *http.Client {
 	if c.HTTP != nil {
 		return c.HTTP
 	}
-	return &http.Client{Timeout: 30 * time.Second}
+	return newRestrictedHTTPClient()
 }

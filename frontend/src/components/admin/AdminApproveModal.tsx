@@ -42,7 +42,7 @@ export default function AdminApproveModal({
             Cancel
           </Button>
           <Button variant="accent" size="md" loading={isPending} onClick={onConfirm} className="max-w-full">
-            {isPending ? "Executing Atomic Quota Guard..." : "Confirm & Approve"}
+            {isPending ? "Approving Application..." : "Confirm & Approve"}
           </Button>
         </div>
       }

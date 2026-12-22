@@ -126,6 +126,7 @@ export default function AdminApplicationsPage() {
     setDistrictQuery("");
     setSubDivisionQuery("");
     setVillageQuery("");
+    setOnlyDuplicates(false);
     setSearchParams({});
     setPage(1);
   };
@@ -160,6 +161,7 @@ export default function AdminApplicationsPage() {
         district: districtQuery || undefined,
         sub_division: subDivisionQuery.trim() || undefined,
         village: villageQuery.trim() || undefined,
+        potential_duplicate: onlyDuplicates ? "true" : undefined,
         search_query: searchQuery.trim() || undefined,
       });
     } catch (err: any) {
@@ -451,6 +453,19 @@ export default function AdminApplicationsPage() {
               className="w-full min-w-0 py-2 px-3 text-xs border border-[#D9C5A3] rounded-lg bg-[#FAF6EE] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#8B5E3C]/25 focus:border-[#8B5E3C] transition text-[#3B3028] placeholder-[#8D7B6D] font-medium"
             />
 
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[#D9C5A3] bg-[#FAF6EE] text-xs font-semibold text-[#3B3028] cursor-pointer select-none hover:border-[#8B5E3C] transition">
+              <input
+                type="checkbox"
+                checked={onlyDuplicates}
+                onChange={(e) => {
+                  setOnlyDuplicates(e.target.checked);
+                  setPage(1);
+                }}
+                className="h-3.5 w-3.5 rounded border-[#C9AF89] text-[#8B5E3C] focus:ring-[#8B5E3C]"
+              />
+              <span>Potential Duplicates Only</span>
+            </label>
+
             <Button variant="ghost" size="sm" onClick={handleResetFilters} className="w-full min-w-0">
               <RotateCcw className="w-3.5 h-3.5 text-[#8B5E3C] shrink-0" aria-hidden="true" />
               <span>Reset Filters</span>
@@ -476,7 +491,14 @@ export default function AdminApplicationsPage() {
               <div key={app.id} className="p-4 space-y-3 bg-white hover:bg-[#FAF6EE]/60 transition min-w-0">
                 <div className="flex items-start justify-between gap-2 min-w-0">
                   <div className="min-w-0">
-                    <div className="font-bold text-sm text-[#3B3028] break-words">{app.full_name}</div>
+                    <div className="font-bold text-sm text-[#3B3028] break-words flex flex-wrap items-center gap-1.5">
+                      <span>{app.full_name}</span>
+                      {app.potential_duplicate && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                          Potential Duplicate
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[11px] text-[#6E5D50] break-words">c/o {app.guardian_name}</div>
                   </div>
                   <span className={`px-2.5 py-0.5 rounded-full text-[11px] shrink-0 ${statusBadgeColor(app.status)}`}>
@@ -591,8 +613,16 @@ export default function AdminApplicationsPage() {
                             {initials}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-bold text-[#3B3028] text-sm leading-tight group-hover:text-[#8B5E3C] transition-colors break-words">
-                              {app.full_name}
+                            <div className="font-bold text-[#3B3028] text-sm leading-tight group-hover:text-[#8B5E3C] transition-colors break-words flex flex-wrap items-center gap-1.5">
+                              <span>{app.full_name}</span>
+                              {app.potential_duplicate && (
+                                <span
+                                  title={app.duplicate_flag_reason || "Flagged as potential duplicate"}
+                                  className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300"
+                                >
+                                  Potential Duplicate
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-[#6E5D50] font-medium break-words">
                               c/o {app.guardian_name}

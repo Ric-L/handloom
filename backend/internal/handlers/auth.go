@@ -304,9 +304,11 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	ip := c.ClientIP()
 	ctx := c.Request.Context()
 
-	// 1. Check rate limiter lockout
+	// 1. Check rate limiter lockout scoped to (mobile, IP) so an attacker cannot lock out a victim from another IP.
+	// The login middleware also enforces a per-IP brute-force cap.
+	loginKey := cleanMobile + "|" + ip
 	if h.RateLimiter != nil {
-		if blocked, waitTime := h.RateLimiter.IsBlocked(cleanMobile); blocked {
+		if blocked, waitTime := h.RateLimiter.IsBlocked(loginKey); blocked {
 			waitSecs := int(waitTime.Seconds())
 			c.JSON(http.StatusTooManyRequests, gin.H{
 				"error":       "Too many failed login attempts for this account. For security, access is temporarily locked. Please try again later.",
@@ -345,18 +347,6 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	if isDisabled {
-		audit.Log(ctx, h.DB, &user.ID, user.Role, "LOGIN_BLOCKED_DISABLED", &user.ID, ip, nil, nil, map[string]any{
-			"mobile": cleanMobile,
-			"reason": "Account is disabled by Super Administrator",
-		}, "BLOCKED")
-		c.JSON(http.StatusForbidden, gin.H{
-			"error": "This administrator account has been disabled by a Super Administrator. Please contact system support.",
-			"code":  "ACCOUNT_DISABLED",
-		})
-		return
-	}
-
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
 		if h.RateLimiter != nil {
 			h.RateLimiter.RecordAttempt(ctx, cleanMobile, ip, false)
@@ -367,6 +357,18 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		}, "FAILED")
 
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid mobile number or password"})
+		return
+	}
+
+	if isDisabled {
+		audit.Log(ctx, h.DB, &user.ID, user.Role, "LOGIN_BLOCKED_DISABLED", &user.ID, ip, nil, nil, map[string]any{
+			"mobile": cleanMobile,
+			"reason": "Account is disabled by Super Administrator",
+		}, "BLOCKED")
+		c.JSON(http.StatusForbidden, gin.H{
+			"error": "This account has been disabled by a Super Administrator. Please contact system support.",
+			"code":  "ACCOUNT_DISABLED",
+		})
 		return
 	}
 
@@ -417,9 +419,10 @@ func (h *AuthHandler) AdminLogin(c *gin.Context) {
 	ip := c.ClientIP()
 	ctx := c.Request.Context()
 
-	// Rate limiter check
+	// Rate limiter check scoped to (mobile, IP) to prevent remote account-lockout DoS.
+	adminLoginKey := cleanMobile + "|" + ip
 	if h.RateLimiter != nil {
-		if blocked, waitTime := h.RateLimiter.IsBlocked(cleanMobile); blocked {
+		if blocked, waitTime := h.RateLimiter.IsBlocked(adminLoginKey); blocked {
 			waitSecs := int(waitTime.Seconds())
 			c.JSON(http.StatusTooManyRequests, gin.H{
 				"error":       "Too many failed administrator login attempts. Account access is temporarily locked.",
@@ -459,19 +462,6 @@ func (h *AuthHandler) AdminLogin(c *gin.Context) {
 		return
 	}
 
-	if isDisabled {
-		audit.Log(ctx, h.DB, &user.ID, user.Role, "LOGIN_BLOCKED_DISABLED", &user.ID, ip, nil, nil, map[string]any{
-			"portal": "ADMIN",
-			"mobile": cleanMobile,
-			"reason": "Account is disabled by Super Administrator",
-		}, "BLOCKED")
-		c.JSON(http.StatusForbidden, gin.H{
-			"error": "This administrator account has been disabled by a Super Administrator.",
-			"code":  "ACCOUNT_DISABLED",
-		})
-		return
-	}
-
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)); err != nil {
 		if h.RateLimiter != nil {
 			h.RateLimiter.RecordAttempt(ctx, cleanMobile, ip, false)
@@ -483,6 +473,19 @@ func (h *AuthHandler) AdminLogin(c *gin.Context) {
 		}, "FAILED")
 
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid administrator credentials"})
+		return
+	}
+
+	if isDisabled {
+		audit.Log(ctx, h.DB, &user.ID, user.Role, "LOGIN_BLOCKED_DISABLED", &user.ID, ip, nil, nil, map[string]any{
+			"portal": "ADMIN",
+			"mobile": cleanMobile,
+			"reason": "Account is disabled by Super Administrator",
+		}, "BLOCKED")
+		c.JSON(http.StatusForbidden, gin.H{
+			"error": "This administrator account has been disabled by a Super Administrator.",
+			"code":  "ACCOUNT_DISABLED",
+		})
 		return
 	}
 
@@ -775,8 +778,8 @@ func (h *AuthHandler) ResetPasswordOnsite(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Please enter your father's name."})
 		return
 	}
-	if len(req.NewPassword) < 8 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "New password must be at least 8 characters long."})
+	if len(req.NewPassword) < 8 || len(req.NewPassword) > 72 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "New password must be between 8 and 72 characters long."})
 		return
 	}
 
@@ -796,7 +799,7 @@ func (h *AuthHandler) ResetPasswordOnsite(c *gin.Context) {
 	if err != nil {
 		audit.Log(ctx, h.DB, nil, "ANONYMOUS", "PASSWORD_RESET_FAILED", nil, ip, nil, nil, map[string]any{
 			"mobile": cleanMobile,
-		}, "FAILURE")
+		}, "FAILED")
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "Unable to verify your details. Please check your phone number, date of birth, and father's name.",
 		})

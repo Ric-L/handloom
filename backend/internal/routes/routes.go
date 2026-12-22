@@ -28,6 +28,7 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 	resetRateLimiter := middleware.NewEndpointRateLimiter(5, 15*time.Minute)
 	uploadRateLimiter := middleware.NewEndpointRateLimiter(30, 5*time.Minute)
 	submitRateLimiter := middleware.NewEndpointRateLimiter(10, 5*time.Minute)
+	checkDupRateLimiter := middleware.NewEndpointRateLimiter(6, 5*time.Minute)
 
 	// Handlers
 	authH := &handlers.AuthHandler{DB: pool, JWTSecret: cfg.JWTSecret, RateLimiter: loginRateLimiter}
@@ -72,7 +73,7 @@ func Register(r *gin.Engine, pool *pgxpool.Pool, cfg *config.Config) {
 	v1.PUT("/auth/profile", authM, authH.UpdateProfile)
 
 	// 3. Applicant Endpoints (Authenticated Applicant / Reviewer / Super Admin)
-	v1.POST("/applications/check-duplicate", authM, submitRateLimiter.Middleware(), appH.CheckDuplicate)
+	v1.POST("/applications/check-duplicate", authM, checkDupRateLimiter.Middleware(), appH.CheckDuplicate)
 	v1.POST("/applications", authM, submitRateLimiter.Middleware(), appH.Submit)
 	v1.GET("/applications/my", authM, appH.MyApplications)
 	v1.GET("/applications/:id/dossier", authM, appH.GetApplicationDossier)

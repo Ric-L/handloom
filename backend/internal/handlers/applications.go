@@ -234,20 +234,20 @@ func (h *ApplicationHandler) Track(c *gin.Context) {
 		"district_state_pin":          districtStatePin,
 		"preferred_training_district": prefTrainingDist,
 		"highest_qual":                highestQual,
-		"institution_name":   institutionName,
-		"occupation":         occupation,
-		"prev_training":      prevTraining,
-		"prior_experience":   priorExp,
-		"preferred_centre":   preferredCentre,
-		"training_mode":      trainingMode,
-		"bank_holder_name":   bankHolderName,
-		"bank_name_branch":   bankNameBranch,
-		"account_number":     maskAccountNumber(accountNumber),
-		"ifsc_code":          ifscCode,
-		"document_status":    docStatus,
-		"status":             status,
-		"rejection_reason":   rejectionReason,
-		"submitted_at":       submittedAt.Format(time.RFC3339),
+		"institution_name":            institutionName,
+		"occupation":                  occupation,
+		"prev_training":               prevTraining,
+		"prior_experience":            priorExp,
+		"preferred_centre":            preferredCentre,
+		"training_mode":               trainingMode,
+		"bank_holder_name":            bankHolderName,
+		"bank_name_branch":            bankNameBranch,
+		"account_number":              maskAccountNumber(accountNumber),
+		"ifsc_code":                   ifscCode,
+		"document_status":             docStatus,
+		"status":                      status,
+		"rejection_reason":            rejectionReason,
+		"submitted_at":                submittedAt.Format(time.RFC3339),
 	}
 	if reviewedAt != nil {
 		res["reviewed_at"] = reviewedAt.Format(time.RFC3339)
@@ -378,7 +378,15 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 	}
 
 	cleanSubDivision := sanitizeInputMax(req.SubDivision, 100)
+	if cleanSubDivision == "" {
+		respondSubmitFieldError(c, "sub_division", "Sub-Division is required.")
+		return
+	}
 	cleanVillage := sanitizeInputMax(req.Village, 120)
+	if cleanVillage == "" {
+		respondSubmitFieldError(c, "village", "Village is required.")
+		return
+	}
 
 	req.AddressFull = sanitizeInputMax(req.AddressFull, 500)
 	if len([]rune(req.AddressFull)) < 2 {
@@ -468,34 +476,37 @@ func (h *ApplicationHandler) Submit(c *gin.Context) {
 	// Tiered global duplicate detection (active PENDING / APPROVED applications across all accounts).
 	// Previously REJECTED applications remain archived and do not block re-application.
 	dupResult, dupErr := h.checkDuplicateCandidate(ctx, userID, req.CategoryID, req.FullName, req.GuardianName, parsedDOB.Format("2006-01-02"), req.GovIDLast4, cleanVillage, resolvedDistrict)
-	if dupErr == nil {
-		if dupResult.Level == "hard_block" {
-			resp := gin.H{
-				"error":           "An active application for this candidate already exists in this category. A new application can only be submitted if the previous application was rejected.",
-				"code":            "DUPLICATE_ACTIVE_APPLICATION",
-				"same_account":    dupResult.SameAccount,
-				"existing_status": dupResult.ExistingStatus,
-			}
-			if dupResult.SameAccount && dupResult.ExistingID != "" {
-				resp["existing_id"] = dupResult.ExistingID
-				resp["existing_registration_no"] = dupResult.ExistingRegNo
-			}
-			c.JSON(http.StatusConflict, resp)
-			return
+	if dupErr != nil {
+		log.Printf("[DUPLICATE CHECK ERROR] user=%s category=%d err=%v", userID, req.CategoryID, dupErr)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Unable to verify duplicate applications right now. Please try again."})
+		return
+	}
+	if dupResult.Level == "hard_block" {
+		resp := gin.H{
+			"error":           "An active application for this candidate already exists in this category. A new application can only be submitted if the previous application was rejected.",
+			"code":            "DUPLICATE_ACTIVE_APPLICATION",
+			"same_account":    dupResult.SameAccount,
+			"existing_status": dupResult.ExistingStatus,
 		}
-		if dupResult.Level == "soft_warning" && !req.DuplicateAcknowledged {
-			c.JSON(http.StatusConflict, gin.H{
-				"error":   "A similar active application may already exist in this category. Please confirm this is a different individual to continue.",
-				"code":    "POTENTIAL_DUPLICATE_WARNING",
-				"level":   "soft_warning",
-				"reason":  dupResult.Reason,
-				"matches": dupResult.Matches,
-			})
-			return
+		if dupResult.SameAccount && dupResult.ExistingID != "" {
+			resp["existing_id"] = dupResult.ExistingID
+			resp["existing_registration_no"] = dupResult.ExistingRegNo
 		}
+		c.JSON(http.StatusConflict, resp)
+		return
+	}
+	if dupResult.Level == "soft_warning" && !req.DuplicateAcknowledged {
+		c.JSON(http.StatusConflict, gin.H{
+			"error":   "A similar active application may already exist in this category. Please confirm this is a different individual to continue.",
+			"code":    "POTENTIAL_DUPLICATE_WARNING",
+			"level":   "soft_warning",
+			"reason":  dupResult.Reason,
+			"matches": dupResult.Matches,
+		})
+		return
 	}
 
-	potentialDuplicate := dupErr == nil && dupResult.Level == "soft_warning" && req.DuplicateAcknowledged
+	potentialDuplicate := dupResult.Level == "soft_warning" && req.DuplicateAcknowledged
 	var duplicateFlagReason *string
 	if potentialDuplicate && dupResult.Reason != "" {
 		r := dupResult.Reason
@@ -604,12 +615,12 @@ func (h *ApplicationHandler) MyApplications(c *gin.Context) {
 	for rows.Next() {
 		var (
 			id, regNo, uid, catCode, catTitle, fullName, guardianName, gender, govIDLast4, socialCat string
-			district, subDivision, village, districtStatePin, prefTrainingDist, status              string
-			catID                                                                                   int
-			dob                                                                                     time.Time
-			submittedAt                                                                             time.Time
-			rejectionReason                                                                         *string
-			reviewedAt                                                                              *time.Time
+			district, subDivision, village, districtStatePin, prefTrainingDist, status               string
+			catID                                                                                    int
+			dob                                                                                      time.Time
+			submittedAt                                                                              time.Time
+			rejectionReason                                                                          *string
+			reviewedAt                                                                               *time.Time
 		)
 
 		if err := rows.Scan(
@@ -752,18 +763,18 @@ func (h *ApplicationHandler) GetApprovedSlip(c *gin.Context) {
 		"district_state_pin":          districtState,
 		"preferred_training_district": prefTrainingDist,
 		"highest_qual":                highestQual,
-		"institution_name":   institutionName,
-		"occupation":         occupation,
-		"prev_training":      prevTraining,
-		"preferred_centre":   preferredCentre,
-		"training_mode":      trainingMode,
-		"bank_holder_name":   bankHolderName,
-		"bank_name_branch":   bankNameBranch,
-		"account_number":     maskAccountNumber(accountNumber),
-		"ifsc_code":          ifscCode,
-		"status":             status,
-		"submitted_at":       submittedAt.Format(time.RFC3339),
-		"reviewed_by":        reviewedBy,
+		"institution_name":            institutionName,
+		"occupation":                  occupation,
+		"prev_training":               prevTraining,
+		"preferred_centre":            preferredCentre,
+		"training_mode":               trainingMode,
+		"bank_holder_name":            bankHolderName,
+		"bank_name_branch":            bankNameBranch,
+		"account_number":              maskAccountNumber(accountNumber),
+		"ifsc_code":                   ifscCode,
+		"status":                      status,
+		"submitted_at":                submittedAt.Format(time.RFC3339),
+		"reviewed_by":                 reviewedBy,
 	}
 	if reviewedAt != nil {
 		res["reviewed_at"] = reviewedAt.Format(time.RFC3339)
@@ -879,6 +890,7 @@ func (h *ApplicationHandler) UploadFile(c *gin.Context) {
 			VALUES ($1, $2, $3, $4)
 			ON CONFLICT (filename) DO NOTHING
 		`, remoteName, userID, detectedType, file.Size); err != nil {
+			log.Printf("[UPLOAD ORPHAN] Failed to persist uploaded_files record for remote=%s user=%s err=%v", remoteName, userID, err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Document uploaded but its association could not be saved. Please contact support."})
 			return
 		}
@@ -1084,21 +1096,21 @@ func (h *ApplicationHandler) GetApplicationDossier(c *gin.Context) {
 		"district_state_pin":          districtState,
 		"preferred_training_district": prefTrainingDist,
 		"highest_qual":                highestQual,
-		"institution_name":   institutionName,
-		"occupation":         occupation,
-		"prev_training":      prevTraining,
-		"prior_experience":   priorExp,
-		"preferred_centre":   preferredCentre,
-		"training_mode":      trainingMode,
-		"bank_holder_name":   bankHolderName,
-		"bank_name_branch":   bankNameBranch,
-		"account_number":     maskAccountNumber(accountNumber),
-		"ifsc_code":          ifscCode,
-		"documents":          docs,
-		"status":             status,
-		"rejection_reason":   rejectionReason,
-		"submitted_at":       submittedAt.Format(time.RFC3339),
-		"registration_no":    regNo,
+		"institution_name":            institutionName,
+		"occupation":                  occupation,
+		"prev_training":               prevTraining,
+		"prior_experience":            priorExp,
+		"preferred_centre":            preferredCentre,
+		"training_mode":               trainingMode,
+		"bank_holder_name":            bankHolderName,
+		"bank_name_branch":            bankNameBranch,
+		"account_number":              maskAccountNumber(accountNumber),
+		"ifsc_code":                   ifscCode,
+		"documents":                   docs,
+		"status":                      status,
+		"rejection_reason":            rejectionReason,
+		"submitted_at":                submittedAt.Format(time.RFC3339),
+		"registration_no":             regNo,
 	}
 
 	c.JSON(http.StatusOK, res)
@@ -1277,7 +1289,6 @@ func (h *ApplicationHandler) UpdateApplication(c *gin.Context) {
 	})
 }
 
-
 // ---------------------------------------------------------------------------
 // Tiered Global Duplicate Candidate Detection
 // ---------------------------------------------------------------------------
@@ -1357,20 +1368,20 @@ func (h *ApplicationHandler) checkDuplicateCandidate(
 			SELECT id, registration_no, user_id, status
 			FROM applications
 			WHERE category_id = $1
-			  AND LOWER(TRIM(full_name)) = LOWER(TRIM($2))
+			  AND REGEXP_REPLACE(LOWER(TRIM(REPLACE(REPLACE(full_name, '.', ' '), ',', ' '))), '\s+', ' ', 'g') = $2
 			  AND dob = $3::date
-			  AND UPPER(TRIM(gov_id_last4)) = UPPER(TRIM($4))
+			  AND REPLACE(REPLACE(UPPER(TRIM(gov_id_last4)), ' ', ''), '-', '') = $4
 			  AND status IN ('PENDING', 'APPROVED')
 			ORDER BY submitted_at DESC
 			LIMIT 1`,
-			categoryID, strings.TrimSpace(fullName), dobISO, normLast4,
+			categoryID, normName, dobISO, normLast4,
 		).Scan(&existingID, &existingRegNo, &existingUserID, &existingStatus)
 		if err == nil {
 			res.Level = "hard_block"
 			res.Reason = "EXACT_IDENTITY_MATCH"
-			res.ExistingStatus = existingStatus
 			res.SameAccount = (existingUserID == userID)
 			if res.SameAccount {
+				res.ExistingStatus = existingStatus
 				res.ExistingID = existingID
 				res.ExistingRegNo = existingRegNo
 			}
@@ -1378,18 +1389,23 @@ func (h *ApplicationHandler) checkDuplicateCandidate(
 		}
 	}
 
-	// 2. Soft warning: global active partial matches in the same category.
+	// 2. Soft warning: filter candidates inside SQL WHERE before LIMIT so common DOBs don't drop matches.
 	rows, err := h.DB.Query(ctx, `
 		SELECT id, registration_no, user_id, full_name, COALESCE(guardian_name, ''),
-		       UPPER(TRIM(COALESCE(gov_id_last4, ''))), COALESCE(village, ''), COALESCE(district, ''),
+		       REPLACE(REPLACE(UPPER(TRIM(COALESCE(gov_id_last4, ''))), ' ', ''), '-', ''),
+		       COALESCE(village, ''), COALESCE(district, ''),
 		       status, submitted_at
 		FROM applications
 		WHERE category_id = $1
 		  AND dob = $2::date
 		  AND status IN ('PENDING', 'APPROVED')
+		  AND (
+		      ($3 <> '' AND REPLACE(REPLACE(UPPER(TRIM(COALESCE(gov_id_last4, ''))), ' ', ''), '-', '') = $3)
+		      OR ($4 <> '' AND REGEXP_REPLACE(LOWER(TRIM(REPLACE(REPLACE(full_name, '.', ' '), ',', ' '))), '\s+', ' ', 'g') = $4)
+		  )
 		ORDER BY submitted_at DESC
 		LIMIT 50`,
-		categoryID, dobISO,
+		categoryID, dobISO, normLast4, normName,
 	)
 	if err != nil {
 		return res, err
@@ -1426,15 +1442,13 @@ func (h *ApplicationHandler) checkDuplicateCandidate(
 		match := duplicateCandidateMatch{
 			Reason:      reason,
 			SameAccount: sameAccount,
-			Status:      mStatus,
-			SubmittedAt: mSubmitted.Format("2006-01-02"),
 		}
 		if sameAccount {
 			match.ID = id
 			match.RegistrationNo = regNo
 			match.FullName = mName
-		} else {
-			match.FullName = maskNameForPrivacy(mName)
+			match.Status = mStatus
+			match.SubmittedAt = mSubmitted.Format("2006-01-02")
 		}
 		res.Matches = append(res.Matches, match)
 	}
@@ -1472,9 +1486,16 @@ func (h *ApplicationHandler) CheckDuplicate(c *gin.Context) {
 		guardian = req.FatherName
 	}
 	dobISO := strings.TrimSpace(req.DOB)
-	if parsed, err := time.Parse("2006-01-02", dobISO); err == nil {
-		dobISO = parsed.Format("2006-01-02")
+	parsedDOB, err := time.Parse("2006-01-02", dobISO)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "A valid date of birth (YYYY-MM-DD) is required for duplicate check."})
+		return
 	}
+	if req.CategoryID <= 0 || strings.TrimSpace(req.FullName) == "" || len(normalizeGovIDLast4(req.GovIDLast4)) != 4 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "category_id, full_name, dob, and 4-character gov_id_last4 are required."})
+		return
+	}
+	dobISO = parsedDOB.Format("2006-01-02")
 
 	res, err := h.checkDuplicateCandidate(
 		c.Request.Context(),

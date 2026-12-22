@@ -5,6 +5,7 @@ import {
   getAdminApplication,
   approveApplication,
   rejectApplication,
+  clearApplicationDuplicateFlag,
   fetchAuthenticatedDocument,
   downloadAuthenticatedDocument,
   downloadApplicationDocumentsZip,
@@ -164,6 +165,17 @@ export default function AdminApplicationDetailPage() {
     },
   });
 
+  const clearDupFlagMutation = useMutation({
+    mutationFn: (appId: string) => clearApplicationDuplicateFlag(appId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["adminApps"] });
+      qc.invalidateQueries({ queryKey: ["adminAppDetail", id] });
+    },
+    onError: (err: any) => {
+      setActionError(err.response?.data?.error || "Failed to clear duplicate flag.");
+    },
+  });
+
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedRegNo(true);
@@ -281,6 +293,19 @@ export default function AdminApplicationDetailPage() {
 
           {/* Header Action Buttons */}
           <div className="flex flex-wrap items-center gap-2.5 min-w-0 max-w-full lg:shrink-0">
+            {app.potential_duplicate && (
+              <Button
+                variant="outline"
+                size="md"
+                loading={clearDupFlagMutation.isPending}
+                onClick={() => id && clearDupFlagMutation.mutate(id)}
+                title={app.duplicate_flag_reason || "Mark this flagged application as distinct"}
+                className="border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100"
+              >
+                <CheckCircle className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                <span>Mark as Distinct</span>
+              </Button>
+            )}
             {app.status === "PENDING" ? (
               <>
                 <Button

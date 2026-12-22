@@ -2,6 +2,7 @@
 backend/.env
 backend/uploads/
 backend/handloom-portal.exe
+backend/server.exe
 backend/tmp/
 
 # Frontend

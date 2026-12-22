@@ -109,7 +109,7 @@ export function generateApprovedApplicationPDF(app: ApprovedSlipData) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.5);
   doc.setTextColor(100, 116, 139);
-  doc.text(`Applied: ${formatDate(app.submitted_at)}  •  Verified & Sanctioned via ACID Quota Guard`, 17, y + 14);
+  doc.text(`Applied: ${formatDate(app.submitted_at)}  •  Verified & Approved — MHHDCL Admissions`, 17, y + 14);
 
   // Box Right: Status & Sanction Seal
   doc.setFillColor(239, 246, 255);
@@ -344,7 +344,7 @@ export function generateApprovedApplicationPDF(app: ApprovedSlipData) {
       [
         {
           content:
-            "Scrutiny Clearance:\n• Identity & Social Category proofs vetted\n• Category Quota seat reserved & row-level locked\n• Banking details validated for DBT stipend disbursement\n• Candidate inducted for batch session 2026-2027",
+            "Scrutiny Clearance:\n• Identity & Social Category proofs vetted\n• Category seat officially reserved and confirmed\n• Banking details validated for DBT stipend disbursement\n• Candidate inducted for batch session 2026-2027",
           styles: { cellWidth: 105, fontSize: 7, textColor: [51, 65, 85] },
         },
         {

@@ -263,7 +263,7 @@ export default function AdminUserManagementModal({
     {
       key: "can_approve",
       title: "Can Approve Applications",
-      description: "Authorize candidate admissions subject to ACID quota limits and seat thresholds.",
+      description: "Approve candidate applications within available seat limits.",
     },
     {
       key: "can_reject",

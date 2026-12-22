@@ -116,11 +116,11 @@ export const PROJECT_UPDATES: ProjectUpdate[] = [
   },
   {
     id: "upd-04",
-    title: "Atomic Row-Level Quota Allocation Guard Deployed for Transparent Seat Management",
+    title: "Automated Seat Quota Enforcement for Transparent Admissions",
     date: "28 Oct 2026",
     tag: "Admissions Integrity",
     content:
-      "The MHHDC admission portal enforces strict row-level locking in PostgreSQL. When category seat capacity is reached, further approvals lock automatically to prevent over-allocation.",
+      "The MHHDCL admission portal automatically enforces category seat limits. Once a category's capacity is reached, further approvals pause automatically to ensure fair and transparent seat allocation.",
     author: "MHHDC Systems Administration",
   },
   {

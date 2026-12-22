@@ -212,7 +212,7 @@ export default function AdminAuditLogsPage() {
               <span className="min-w-0 break-words">Administrative Audit Ledger &amp; Security Trail</span>
             </h1>
             <p className="text-[#D9C5A3]/90 text-xs sm:text-sm max-w-3xl leading-relaxed break-words">
-              Every administrative operation across Reviewer and Super Administrator roles is immutably recorded in date-partitioned server disk logs (<code className="text-[#F5EFE3] font-mono text-xs">audit-YYYY-MM-DD.log</code>) and append-only PostgreSQL audit tables.
+              Every administrative action across Reviewer and Super Administrator roles is securely recorded in tamper-resistant audit logs for compliance and review.
             </p>
           </div>
 

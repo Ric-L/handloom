@@ -20,6 +20,8 @@ type LoginRateLimiter struct {
 	window       time.Duration
 	lockDuration time.Duration
 	db           *pgxpool.Pool
+	stopOnce     sync.Once
+	stopCh       chan struct{}
 }
 
 func NewLoginRateLimiter(db *pgxpool.Pool, maxAttempts int, window, lockDuration time.Duration) *LoginRateLimiter {
@@ -29,16 +31,31 @@ func NewLoginRateLimiter(db *pgxpool.Pool, maxAttempts int, window, lockDuration
 		window:       window,
 		lockDuration: lockDuration,
 		db:           db,
+		stopCh:       make(chan struct{}),
 	}
 
 	go func() {
 		ticker := time.NewTicker(5 * time.Minute)
-		for range ticker.C {
-			limiter.cleanup()
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ticker.C:
+				limiter.cleanup()
+			case <-limiter.stopCh:
+				return
+			}
 		}
 	}()
 
 	return limiter
+}
+
+// Stop terminates the background cleanup goroutine cleanly.
+func (rl *LoginRateLimiter) Stop() {
+	if rl == nil {
+		return
+	}
+	rl.stopOnce.Do(func() { close(rl.stopCh) })
 }
 
 func (rl *LoginRateLimiter) cleanup() {
@@ -98,11 +115,15 @@ func (rl *LoginRateLimiter) RecordAttempt(ctx context.Context, identifier, ip st
 	if success {
 		delete(rl.attempts, ip)
 		delete(rl.attempts, identifier)
+		if identifier != "" {
+			delete(rl.attempts, identifier+"|"+ip)
+		}
 	} else {
 		now := time.Now()
 		rl.attempts[ip] = append(rl.attempts[ip], now)
 		if identifier != "" {
 			rl.attempts[identifier] = append(rl.attempts[identifier], now)
+			rl.attempts[identifier+"|"+ip] = append(rl.attempts[identifier+"|"+ip], now)
 		}
 	}
 	rl.mu.Unlock()

@@ -5,6 +5,8 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -48,12 +50,25 @@ func SecurityHeaders() gin.HandlerFunc {
 	}
 }
 
+var safeHostRegex = regexp.MustCompile(`^[A-Za-z0-9.\-:\[\]]+$`)
+
 // EnforceHTTPS redirects plain HTTP requests to HTTPS when enabled behind a proxy in production.
+// Rejects malformed/spoofed Host headers to prevent open permanent redirects.
 func EnforceHTTPS(enabled bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if enabled && !IsHTTPSRequest(c) {
-			target := "https://" + c.Request.Host + c.Request.URL.RequestURI()
-			c.Redirect(http.StatusPermanentRedirect, target)
+			host := strings.TrimSpace(c.Request.Host)
+			if host == "" || !safeHostRegex.MatchString(host) {
+				c.AbortWithStatusJSON(http.StatusBadRequest, gin.H{"error": "Invalid Host header."})
+				return
+			}
+			target := url.URL{
+				Scheme:   "https",
+				Host:     host,
+				Path:     c.Request.URL.Path,
+				RawQuery: c.Request.URL.RawQuery,
+			}
+			c.Redirect(http.StatusPermanentRedirect, target.String())
 			c.Abort()
 			return
 		}

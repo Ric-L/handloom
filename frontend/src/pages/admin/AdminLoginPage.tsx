@@ -33,7 +33,6 @@ export default function AdminLoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<AdminLoginFormValues>({
     resolver: zodResolver(adminLoginSchema),
@@ -62,12 +61,6 @@ export default function AdminLoginPage() {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleFillDemo = (mobile: string, password: string) => {
-    setValue("mobile_number", mobile);
-    setValue("password", password);
-    setServerError(null);
   };
 
   return (
@@ -182,29 +175,6 @@ export default function AdminLoginPage() {
               <span>{isSubmitting ? "Authenticating Session..." : "Secure Admin Sign In"}</span>
             </Button>
           </form>
-
-          {/* Quick Demo Credentials Bar */}
-          <div className="pt-5 border-t border-[#D9C5A3]">
-            <p className="text-xs text-[#6E5D50] text-center mb-3">Pre-seeded Test Credentials:</p>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => handleFillDemo("9999999999", "Admin@12345")}
-                className="bg-white hover:bg-[#EDE3D2] border border-[#D9C5A3] rounded-lg p-2.5 text-left transition cursor-pointer min-w-0"
-              >
-                <div className="font-semibold text-[#8B5E3C] break-words">Super Admin</div>
-                <div className="font-mono text-[11px] text-[#6E5D50] truncate">9999999999</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleFillDemo("8888888888", "Reviewer@12345")}
-                className="bg-white hover:bg-[#EDE3D2] border border-[#D9C5A3] rounded-lg p-2.5 text-left transition cursor-pointer min-w-0"
-              >
-                <div className="font-semibold text-[#5C6B45] break-words">Reviewer Admin</div>
-                <div className="font-mono text-[11px] text-[#6E5D50] truncate">8888888888</div>
-              </button>
-            </div>
-          </div>
         </div>
 
         <div className="mt-6 text-center text-xs">

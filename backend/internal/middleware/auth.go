@@ -43,13 +43,13 @@ func Auth(secret string, db *pgxpool.Pool, roles ...string) gin.HandlerFunc {
 			return
 		}
 
-		// 3. Verify JWT signature and claims
+		// 3. Verify JWT signature (strictly pinned to HS256) and claims
 		token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (interface{}, error) {
 			if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 				return nil, jwt.ErrSignatureInvalid
 			}
 			return []byte(secret), nil
-		})
+		}, jwt.WithValidMethods([]string{"HS256"}))
 
 		if err != nil || !token.Valid {
 			// Clear stale auth cookie if invalid
@@ -85,8 +85,16 @@ func Auth(secret string, db *pgxpool.Pool, roles ...string) gin.HandlerFunc {
 		}
 
 		// 4. Server-Side Session Validation & 30-Minute Idle Timeout Enforcement
-		// If session_token is present in claims, strictly validate against PostgreSQL user_sessions table
-		if sessionToken != "" && db != nil {
+		// Fail closed when DB is attached: every JWT must carry a valid server-side session_token.
+		if db != nil {
+			if sessionToken == "" {
+				clearAuthCookie(c)
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+					"error": "Session is no longer valid. Please sign in again.",
+					"code":  "SESSION_INVALID",
+				})
+				return
+			}
 			sess, err := session.ValidateAndTouch(c.Request.Context(), db, sessionToken)
 			if err != nil {
 				clearAuthCookie(c)
@@ -127,13 +135,21 @@ func Auth(secret string, db *pgxpool.Pool, roles ...string) gin.HandlerFunc {
 			c.Set("last_activity", sess.LastActivity)
 		}
 
-		// 4b. Verify user account is not disabled
+		// 4b. Verify user account is not disabled (fail closed on DB errors)
 		if db != nil {
 			var isDisabled bool
-			if err := db.QueryRow(c.Request.Context(), `SELECT COALESCE(is_disabled, FALSE) FROM users WHERE id = $1`, userID).Scan(&isDisabled); err == nil && isDisabled {
+			err := db.QueryRow(c.Request.Context(), `SELECT COALESCE(is_disabled, FALSE) FROM users WHERE id = $1`, userID).Scan(&isDisabled)
+			if err != nil {
+				c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{
+					"error": "Unable to verify account status right now. Please try again.",
+					"code":  "ACCOUNT_CHECK_UNAVAILABLE",
+				})
+				return
+			}
+			if isDisabled {
 				clearAuthCookie(c)
 				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-					"error": "This administrator account has been disabled by a Super Administrator.",
+					"error": "This account has been disabled. Please contact system support.",
 					"code":  "ACCOUNT_DISABLED",
 				})
 				return

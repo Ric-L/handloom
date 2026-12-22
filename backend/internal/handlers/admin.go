@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"handloom-portal/internal/audit"
 	"handloom-portal/internal/models"
@@ -402,7 +401,9 @@ func (h *AdminHandler) GetApplication(c *gin.Context) {
 		       a.occupation, a.prev_training, a.prior_experience, a.disability_req,
 		       a.preferred_centre, a.training_mode, a.bank_holder_name, a.bank_name_branch,
 		       a.account_number, a.ifsc_code, a.documents, a.status,
-		       a.rejection_reason, a.reviewed_by, a.reviewed_at, a.submitted_at
+		       a.rejection_reason,
+		       COALESCE(a.potential_duplicate, FALSE), a.duplicate_flag_reason, COALESCE(a.duplicate_acknowledged, FALSE),
+		       a.reviewed_by, a.reviewed_at, a.submitted_at
 		FROM applications a
 		JOIN job_categories jc ON jc.id = a.category_id
 		WHERE a.id = $1
@@ -418,6 +419,8 @@ func (h *AdminHandler) GetApplication(c *gin.Context) {
 		altMobile, institutionName, prevTraining, preferredCentre                               *string
 		bankHolderName, bankNameBranch, accountNumber, ifscCode                                 *string
 		rejectionReason, reviewedBy                                                             *string
+		potentialDuplicate, duplicateAcknowledged                                               bool
+		duplicateFlagReason                                                                     *string
 		reviewedAt                                                                              *time.Time
 		emergencyContactRaw, priorExpRaw, disabilityReqRaw, documentsRaw                        []byte
 	)
@@ -432,7 +435,9 @@ func (h *AdminHandler) GetApplication(c *gin.Context) {
 		&occupation, &prevTraining, &priorExpRaw, &disabilityReqRaw,
 		&preferredCentre, &trainingMode, &bankHolderName, &bankNameBranch,
 		&accountNumber, &ifscCode, &documentsRaw, &status,
-		&rejectionReason, &reviewedBy, &reviewedAt, &submittedAt,
+		&rejectionReason,
+		&potentialDuplicate, &duplicateFlagReason, &duplicateAcknowledged,
+		&reviewedBy, &reviewedAt, &submittedAt,
 	)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Application record not found"})
@@ -505,9 +510,12 @@ func (h *AdminHandler) GetApplication(c *gin.Context) {
 		"training_mode":      trainingMode,
 		"bank_holder_name":   bankHolderName,
 		"bank_name_branch":   bankNameBranch,
-		"account_number":     maskAccountNumber(accountNumber),
-		"ifsc_code":          ifscCode,
-		"documents":          documents,
+		"account_number":         maskAccountNumber(accountNumber),
+		"ifsc_code":              ifscCode,
+		"documents":              documents,
+		"potential_duplicate":    potentialDuplicate,
+		"duplicate_flag_reason":  duplicateFlagReason,
+		"duplicate_acknowledged": duplicateAcknowledged,
 		"status":             status,
 		"rejection_reason":   rejectionReason,
 		"reviewed_by":        reviewedBy,
@@ -538,11 +546,11 @@ func (h *AdminHandler) Approve(c *gin.Context) {
 	}
 	defer tx.Rollback(ctx)
 
-	// Step 1: Verify application existence and current status
+	// Step 1: Verify and row-lock application existence and current status
 	var categoryID int
 	var currentStatus string
 	err = tx.QueryRow(ctx,
-		`SELECT category_id, status FROM applications WHERE id = $1`, appID,
+		`SELECT category_id, status FROM applications WHERE id = $1 FOR UPDATE`, appID,
 	).Scan(&categoryID, &currentStatus)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Application not found"})
@@ -586,8 +594,8 @@ func (h *AdminHandler) Approve(c *gin.Context) {
 	newApprovedCount := approvedCount + 1
 	newIsOpen := newApprovedCount < approvalLimit
 
-	// Update applications
-	_, err = tx.Exec(ctx,
+	// Update applications atomically and verify row transition before incrementing quota
+	tag, err := tx.Exec(ctx,
 		`UPDATE applications
 		 SET status = 'APPROVED', reviewed_by = $1, reviewed_at = $2, rejection_reason = NULL
 		 WHERE id = $3 AND status = 'PENDING'`,
@@ -595,6 +603,13 @@ func (h *AdminHandler) Approve(c *gin.Context) {
 	)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update candidate approval status"})
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		c.JSON(http.StatusConflict, gin.H{
+			"error": "Application has already been reviewed and cannot be approved again.",
+			"code":  "ALREADY_REVIEWED",
+		})
 		return
 	}
 
@@ -700,7 +715,7 @@ func (h *AdminHandler) Reject(c *gin.Context) {
 	defer tx.Rollback(ctx)
 
 	var currentStatus string
-	err = tx.QueryRow(ctx, `SELECT status FROM applications WHERE id = $1`, appID).Scan(&currentStatus)
+	err = tx.QueryRow(ctx, `SELECT status FROM applications WHERE id = $1 FOR UPDATE`, appID).Scan(&currentStatus)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Application not found"})
 		return
@@ -714,7 +729,7 @@ func (h *AdminHandler) Reject(c *gin.Context) {
 	}
 
 	now := time.Now()
-	_, err = tx.Exec(ctx,
+	tag, err := tx.Exec(ctx,
 		`UPDATE applications
 		 SET status = 'REJECTED', rejection_reason = $1, reviewed_by = $2, reviewed_at = $3
 		 WHERE id = $4 AND status = 'PENDING'`,
@@ -722,6 +737,13 @@ func (h *AdminHandler) Reject(c *gin.Context) {
 	)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to reject application"})
+		return
+	}
+	if tag.RowsAffected() == 0 {
+		c.JSON(http.StatusConflict, gin.H{
+			"error": "Application has already been reviewed and cannot be rejected.",
+			"code":  "ALREADY_REVIEWED",
+		})
 		return
 	}
 
@@ -972,7 +994,9 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 		       COALESCE(a.village, ''), a.district_state_pin, COALESCE(a.preferred_training_district, ''),
 		       a.gov_id_type, a.gov_id_last4, a.highest_qual, a.training_mode, COALESCE(a.bank_holder_name, ''),
 		       COALESCE(a.bank_name_branch, ''), COALESCE(a.account_number, ''),
-		       COALESCE(a.ifsc_code, ''), a.status, a.submitted_at, a.reviewed_at
+		       COALESCE(a.ifsc_code, ''), a.status,
+		       COALESCE(a.potential_duplicate, FALSE), COALESCE(a.duplicate_flag_reason, ''),
+		       a.submitted_at, a.reviewed_at
 		FROM applications a
 		JOIN job_categories jc ON jc.id = a.category_id
 		%s
@@ -1010,6 +1034,7 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 			"sub_division":                c.Query("sub_division"),
 			"village":                     c.Query("village"),
 			"preferred_training_district": c.Query("preferred_training_district"),
+			"potential_duplicate":         c.Query("potential_duplicate"),
 		},
 		"SUCCESS",
 	)
@@ -1017,7 +1042,6 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 	fileName := fmt.Sprintf("handloom_trainees_%s_%s.csv", strings.ToLower(status), time.Now().Format("20060102_150405"))
 	c.Header("Content-Type", "text/csv; charset=utf-8")
 	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", fileName))
-	c.Header("Transfer-Encoding", "chunked")
 
 	// UTF-8 BOM for Microsoft Excel compatibility
 	c.Writer.Write([]byte{0xEF, 0xBB, 0xBF})
@@ -1048,6 +1072,8 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 		"Bank Account Number",
 		"IFSC Code",
 		"Application Status",
+		"Potential Duplicate",
+		"Duplicate Flag Reason",
 		"Submission Timestamp",
 		"Approval / Review Timestamp",
 	}
@@ -1061,6 +1087,8 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 			appDistrict, appSubDiv, appVillage, districtState, prefDist     string
 			govIDType, govIDLast4, highestQual, trainingMode                string
 			bankHolder, bankBranch, accountNum, ifsc, appStatus             string
+			dupFlagReason                                                   string
+			isPotentialDup                                                  bool
 			dob, submittedAt                                                time.Time
 			reviewedAt                                                      *time.Time
 		)
@@ -1071,6 +1099,7 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 			&appVillage, &districtState, &prefDist, &govIDType,
 			&govIDLast4, &highestQual, &trainingMode, &bankHolder,
 			&bankBranch, &accountNum, &ifsc, &appStatus,
+			&isPotentialDup, &dupFlagReason,
 			&submittedAt, &reviewedAt,
 		)
 		if err != nil {
@@ -1110,6 +1139,8 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 			sanitizeCSVCell(maskedAcct),
 			sanitizeCSVCell(ifsc),
 			sanitizeCSVCell(appStatus),
+			map[bool]string{true: "YES", false: "NO"}[isPotentialDup],
+			sanitizeCSVCell(dupFlagReason),
 			submittedAt.Format("2006-01-02 15:04:05"),
 			reviewedAtStr,
 		}
@@ -1119,7 +1150,7 @@ func (h *AdminHandler) ExportCSV(c *gin.Context) {
 
 // UpdateCategoryQuota allows Super Admins to modify category capacity limits within an ACID transaction
 func (h *AdminHandler) UpdateCategoryQuota(c *gin.Context) {
-	ctx := context.Background()
+	ctx := c.Request.Context()
 	userRole := c.GetString("role")
 	if userRole != "SUPER_ADMIN" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Only Super Administrators can modify category quota allocations."})
@@ -1244,7 +1275,7 @@ func (h *AdminHandler) ClearDuplicateFlag(c *gin.Context) {
 		return
 	}
 	appID := c.Param("id")
-	if _, err := uuid.Parse(appID); err != nil {
+	if !isValidUUID(appID) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid application ID"})
 		return
 	}

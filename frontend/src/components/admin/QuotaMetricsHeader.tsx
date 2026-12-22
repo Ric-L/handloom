@@ -188,11 +188,11 @@ export default function QuotaMetricsHeader({
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-[#8B5E3C] shrink-0" aria-hidden="true" />
               <h3 className="text-xs font-bold text-[#3B3028] uppercase tracking-[0.14em] break-words">
-                Category Approval Quotas &amp; Atomic Guard
+                Category Approval Quotas
               </h3>
             </div>
             <p className="text-xs text-[#6E5D50] mt-0.5 break-words">
-              Row-level locked (<code className="font-mono">SELECT FOR UPDATE</code>). Approvals pause automatically when capacity is reached.
+              Approvals pause automatically when a category reaches its sanctioned seat capacity.
             </p>
           </div>
 

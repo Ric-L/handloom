@@ -209,8 +209,8 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-4 text-[#D9C5A3]/90 shrink-0">
-            <span className="hidden lg:flex items-center gap-1 text-[11px] font-mono whitespace-nowrap">
-              <Database className="w-3 h-3 shrink-0" aria-hidden="true" /> ACID Row-Level Locked Quota Guard
+            <span className="hidden lg:flex items-center gap-1 text-[11px] font-medium whitespace-nowrap">
+              <Database className="w-3 h-3 shrink-0" aria-hidden="true" /> Seat Quota Enforcement Active
             </span>
             <span className="text-[#6E5D50] hidden lg:inline">|</span>
             <Link

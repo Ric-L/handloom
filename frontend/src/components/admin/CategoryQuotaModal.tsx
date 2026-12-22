@@ -92,7 +92,7 @@ export default function CategoryQuotaModal({
       size="3xl"
       eyebrow="Super Admin Exclusive"
       title="Category Quota Management"
-      subtitle="Set and enforce sanctioned candidate capacity per trade with atomic row-level locks."
+      subtitle="Set and enforce sanctioned candidate capacity per trade."
       headerIcon={<Sliders className="w-5 h-5 text-[#D9C5A3]" aria-hidden="true" />}
       bodyClassName="p-4 sm:p-6 space-y-4"
       footer={

@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"bytes"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -26,7 +25,6 @@ const candidateSummaryCTE = `
 			u.created_at,
 			COALESCE(NULLIF(u.full_name, ''), NULLIF(latest_app.full_name, ''), '') AS full_name,
 			COALESCE(u.father_name, '') AS father_name,
-			COALESCE(u.mother_name, '') AS mother_name,
 			COALESCE(u.dob, '') AS dob,
 			COALESCE(u.country, 'India') AS country,
 			COALESCE(u.state, 'Manipur') AS state,
@@ -54,7 +52,7 @@ const candidateSummaryCTE = `
 			ORDER BY user_id, submitted_at DESC
 		) latest_app ON latest_app.user_id = u.id
 		WHERE u.role = 'APPLICANT'
-		GROUP BY u.id, u.mobile_number, u.email, u.created_at, u.full_name, u.father_name, u.mother_name,
+		GROUP BY u.id, u.mobile_number, u.email, u.created_at, u.full_name, u.father_name,
 			u.dob, u.country, u.state, u.district, u.sub_division, u.village,
 			u.address_line1, u.address_line2, u.address_line3,
 			latest_app.full_name, latest_app.status, latest_app.social_category,
@@ -1441,9 +1439,13 @@ func (h *AdminHandler) ExportCandidatesCSV(c *gin.Context) {
 	}
 	defer rows.Close()
 
-	var buf bytes.Buffer
-	buf.Write([]byte{0xEF, 0xBB, 0xBF}) // UTF-8 BOM for Excel compatibility
-	w := csv.NewWriter(&buf)
+	fileName := fmt.Sprintf("handloom_candidates_%s.csv", time.Now().Format("2006-01-02"))
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", fileName))
+	c.Header("Content-Type", "text/csv; charset=utf-8")
+
+	// UTF-8 BOM for Excel compatibility; stream directly to response writer
+	_, _ = c.Writer.Write([]byte{0xEF, 0xBB, 0xBF})
+	w := csv.NewWriter(c.Writer)
 
 	_ = w.Write([]string{
 		"Candidate ID",
@@ -1514,9 +1516,4 @@ func (h *AdminHandler) ExportCandidatesCSV(c *gin.Context) {
 		"action":         "CANDIDATES_CSV_EXPORTED",
 		"exported_count": count,
 	}, "SUCCESS")
-
-	fileName := fmt.Sprintf("handloom_candidates_%s.csv", time.Now().Format("2006-01-02"))
-	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%s", fileName))
-	c.Header("Content-Type", "text/csv; charset=utf-8")
-	c.Data(http.StatusOK, "text/csv; charset=utf-8", buf.Bytes())
 }

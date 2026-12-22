@@ -172,7 +172,15 @@ ALTER TABLE applications DROP CONSTRAINT IF EXISTS uq_user_category_active;
 DROP INDEX IF EXISTS uq_user_category;
 DROP INDEX IF EXISTS uq_user_category_active;
 DROP INDEX IF EXISTS uq_user_candidate_category_active;
-CREATE UNIQUE INDEX IF NOT EXISTS uq_candidate_category_active ON applications(category_id, LOWER(TRIM(full_name)), dob, UPPER(TRIM(gov_id_last4))) WHERE status IN ('PENDING', 'APPROVED');
+DROP INDEX IF EXISTS uq_candidate_category_active;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_candidate_category_active
+  ON applications(
+    category_id,
+    REGEXP_REPLACE(LOWER(TRIM(REPLACE(REPLACE(full_name, '.', ' '), ',', ' '))), '\s+', ' ', 'g'),
+    dob,
+    REPLACE(REPLACE(UPPER(TRIM(gov_id_last4)), ' ', ''), '-', '')
+  )
+  WHERE status IN ('PENDING', 'APPROVED');
 
 ALTER TABLE applications ADD COLUMN IF NOT EXISTS potential_duplicate BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE applications ADD COLUMN IF NOT EXISTS duplicate_flag_reason TEXT;

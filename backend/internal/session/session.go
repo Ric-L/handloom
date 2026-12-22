@@ -156,6 +156,11 @@ func TouchSession(ctx context.Context, db *pgxpool.Pool, sessionToken string) er
 		return ErrSessionIdleTimeout
 	}
 
+	if now.After(sess.ExpiresAt) {
+		_ = RevokeSession(ctx, db, sessionToken, "ABSOLUTE_EXPIRATION")
+		return ErrSessionExpired
+	}
+
 	_, err = db.Exec(ctx, `UPDATE user_sessions SET last_activity = $1 WHERE id = $2`, now, sess.ID)
 	return err
 }

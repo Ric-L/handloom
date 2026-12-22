@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test tests/acceptance_requirements.test.mjs tests/new_features.test.mjs",
+    "test:e2e": "node tests/e2e_smoke.mjs"
   },
   "devDependencies": {
     "@types/react": "19.0.8",

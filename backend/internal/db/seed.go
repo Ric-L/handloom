@@ -49,12 +49,21 @@ func SeedDefaultAdmins(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 
 	superPass := os.Getenv("DEFAULT_SUPER_ADMIN_PASSWORD")
-	if superPass == "" {
-		superPass = "Admin@12345"
-	}
 	reviewerPass := os.Getenv("DEFAULT_REVIEWER_ADMIN_PASSWORD")
-	if reviewerPass == "" {
-		reviewerPass = "Reviewer@12345"
+
+	isRelease := os.Getenv("GIN_MODE") == "release"
+	if isRelease {
+		if superPass == "" || reviewerPass == "" {
+			log.Println("[SECURITY WARNING] Skipping default admin seeding in release mode because DEFAULT_SUPER_ADMIN_PASSWORD / DEFAULT_REVIEWER_ADMIN_PASSWORD are not set.")
+			return nil
+		}
+	} else {
+		if superPass == "" {
+			superPass = "Admin@12345"
+		}
+		if reviewerPass == "" {
+			reviewerPass = "Reviewer@12345"
+		}
 	}
 
 	defaultAdmins := []struct {

@@ -166,14 +166,22 @@ export default function ApplyPage() {
   const [email, setEmail] = useState("");
   const [district, setDistrict] = useState("");
   const [subDivision, setSubDivision] = useState("");
+  const [useCustomSubDivision, setUseCustomSubDivision] = useState(false);
   const [village, setVillage] = useState("");
+  const [useCustomVillage, setUseCustomVillage] = useState(false);
   const [permanentAddress, setPermanentAddress] = useState("");
 
   // Step 2: Education, Mandatory Aadhaar & Bank
   const [highestQual, setHighestQual] = useState("CLASS_X");
   const [experience, setExperience] = useState("None");
-  const [govIdType, setGovIdType] = useState("Aadhaar");
+  const govIdType = "Aadhaar";
   const [govIdLast4, setGovIdLast4] = useState("");
+  const [dupWarning, setDupWarning] = useState<{
+    message: string;
+    reason?: string;
+    matches: Array<{ reason: string; same_account: boolean; registration_no?: string; full_name?: string; status?: string; submitted_at?: string }>;
+  } | null>(null);
+  const [dupAckChecked, setDupAckChecked] = useState(false);
   const [bankHolderName, setBankHolderName] = useState("");
   const [selectedBank, setSelectedBank] = useState("");
   const [selectedBranchIfsc, setSelectedBranchIfsc] = useState("");
@@ -284,7 +292,9 @@ export default function ApplyPage() {
     setMobileNumber(userToUse.mobile_number || "");
     setDistrict(userToUse.district || "");
     setSubDivision(userToUse.sub_division || "");
+    setUseCustomSubDivision(false);
     setVillage(userToUse.village || "");
+    setUseCustomVillage(false);
     setPermanentAddress(composedAddr);
     clearFieldError(
       "full_name",
@@ -308,7 +318,9 @@ export default function ApplyPage() {
     setMobileNumber("");
     setDistrict("");
     setSubDivision("");
+    setUseCustomSubDivision(false);
     setVillage("");
+    setUseCustomVillage(false);
     setPermanentAddress("");
     clearFieldError(
       "full_name",
@@ -472,6 +484,12 @@ export default function ApplyPage() {
     if (!district) {
       errs.district = "Please select the candidate's Manipur district.";
     }
+    if (!subDivision.trim()) {
+      errs.sub_division = "Please select or enter the candidate's Sub-Division.";
+    }
+    if (!village.trim()) {
+      errs.village = "Please select or enter the candidate's Village.";
+    }
     if (mobileNumber.trim() && !/^\d{10}$/.test(mobileNumber.trim())) {
       errs.alt_mobile = "Mobile number must be exactly 10 digits.";
     }
@@ -600,7 +618,7 @@ export default function ApplyPage() {
     setConfirmSubmitOpen(true);
   };
 
-  const handleFinalSubmit = async () => {
+  const handleFinalSubmit = async (duplicateAcknowledged = false) => {
     if (submittingRef.current) return;
     setError(null);
     if (hasUploadingFiles) {
@@ -668,6 +686,7 @@ export default function ApplyPage() {
         account_number: accountNumber.replace(/\s+/g, "").trim(),
         ifsc_code: ifscCode.trim().toUpperCase(),
         documents: mergedDocs,
+        duplicate_acknowledged: duplicateAcknowledged,
       };
 
       const res = await submitApplication(payload);
@@ -681,6 +700,8 @@ export default function ApplyPage() {
         registrationNo: res.registration_no,
       });
       setConfirmSubmitOpen(false);
+      setDupWarning(null);
+      setDupAckChecked(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err: any) {
       setConfirmSubmitOpen(false);
@@ -717,6 +738,17 @@ export default function ApplyPage() {
       }
 
       if (status === 409) {
+        if (serverData?.code === "POTENTIAL_DUPLICATE_WARNING") {
+          setDupAckChecked(false);
+          setDupWarning({
+            message:
+              serverData?.error ||
+              "A similar active application may already exist in this category. Please confirm this is a different individual to continue.",
+            reason: serverData?.reason,
+            matches: Array.isArray(serverData?.matches) ? serverData.matches : [],
+          });
+          return;
+        }
         triggerError(
           serverData?.error ||
             "This candidate already has a pending or approved application for this category. A new submission for the same candidate is only allowed if their previous application was rejected.",
@@ -753,11 +785,12 @@ export default function ApplyPage() {
     setEmail("");
     setDistrict("");
     setSubDivision("");
+    setUseCustomSubDivision(false);
     setVillage("");
+    setUseCustomVillage(false);
     setPermanentAddress("");
     setHighestQual("CLASS_X");
     setExperience("None");
-    setGovIdType("Aadhaar");
     setGovIdLast4("");
     setBankHolderName("");
     setSelectedBank("");
@@ -1249,6 +1282,10 @@ export default function ApplyPage() {
                       value={district}
                       onChange={(e) => {
                         setDistrict(e.target.value);
+                        setSubDivision("");
+                        setUseCustomSubDivision(false);
+                        setVillage("");
+                        setUseCustomVillage(false);
                         clearFieldError("district");
                       }}
                       aria-invalid={Boolean(fieldErrors.district)}
@@ -1268,11 +1305,12 @@ export default function ApplyPage() {
 
                   <div>
                     <label htmlFor="sub-division" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                      Sub-Division <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
+                      Sub-Division <span className="text-[#8B5E3C]">*</span>
                     </label>
                     {(() => {
                       const subDivOptions = getSubDivisionsForDistrict(district);
-                      const isCustomSubDiv = Boolean(subDivision) && !subDivOptions.includes(subDivision);
+                      const isCustomSubDiv =
+                        useCustomSubDivision || (Boolean(subDivision) && !subDivOptions.includes(subDivision));
                       return (
                         <div className="space-y-2">
                           <select
@@ -1281,14 +1319,20 @@ export default function ApplyPage() {
                             onChange={(e) => {
                               const val = e.target.value;
                               if (val === "__OTHER__") {
+                                setUseCustomSubDivision(true);
                                 setSubDivision("");
+                                setVillage("");
+                                setUseCustomVillage(false);
                               } else {
+                                setUseCustomSubDivision(false);
                                 setSubDivision(val);
                                 setVillage("");
+                                setUseCustomVillage(false);
                               }
                               clearFieldError("sub_division");
                             }}
                             disabled={!district}
+                            aria-invalid={Boolean(fieldErrors.sub_division)}
                             className={getFieldCls("sub_division")}
                           >
                             <option value="">
@@ -1310,8 +1354,12 @@ export default function ApplyPage() {
                                 clearFieldError("sub_division");
                               }}
                               placeholder="Enter Sub-Division name"
+                              aria-invalid={Boolean(fieldErrors.sub_division)}
                               className={getFieldCls("sub_division")}
                             />
+                          )}
+                          {fieldErrors.sub_division && (
+                            <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.sub_division}</p>
                           )}
                         </div>
                       );
@@ -1320,42 +1368,55 @@ export default function ApplyPage() {
 
                   <div>
                     <label htmlFor="village" className="block text-sm font-semibold text-[#3B3028] mb-1.5">
-                      Village <span className="text-xs font-normal text-[#6E5D50]">(Optional)</span>
+                      Village <span className="text-[#8B5E3C]">*</span>
                     </label>
                     {(() => {
                       const villageOptions = getVillagesForSubDivision(district, subDivision);
-                      const isCustomVillage = Boolean(village) && !villageOptions.includes(village);
+                      const isCustomVillage =
+                        useCustomVillage ||
+                        useCustomSubDivision ||
+                        (Boolean(village) && !villageOptions.includes(village));
                       return (
                         <div className="space-y-2">
-                          <select
-                            id="village"
-                            value={isCustomVillage ? "__OTHER__" : village}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setVillage(val === "__OTHER__" ? "" : val);
-                              clearFieldError("village");
-                            }}
-                            disabled={!district || !subDivision}
-                            className={getFieldCls("village")}
-                          >
-                            <option value="">
-                              {!district
-                                ? "Select District first"
-                                : !subDivision
-                                ? "Select Sub-Division first"
-                                : "Select Village / Town"}
-                            </option>
-                            {villageOptions.map((v) => (
-                              <option key={v} value={v}>
-                                {v}
+                          {!useCustomSubDivision && (
+                            <select
+                              id="village"
+                              value={isCustomVillage ? "__OTHER__" : village}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                if (val === "__OTHER__") {
+                                  setUseCustomVillage(true);
+                                  setVillage("");
+                                } else {
+                                  setUseCustomVillage(false);
+                                  setVillage(val);
+                                }
+                                clearFieldError("village");
+                              }}
+                              disabled={!district || !subDivision}
+                              aria-invalid={Boolean(fieldErrors.village)}
+                              className={getFieldCls("village")}
+                            >
+                              <option value="">
+                                {!district
+                                  ? "Select District first"
+                                  : !subDivision
+                                  ? "Select Sub-Division first"
+                                  : "Select Village / Town"}
                               </option>
-                            ))}
-                            {district && subDivision && (
-                              <option value="__OTHER__">Other (enter manually)</option>
-                            )}
-                          </select>
+                              {villageOptions.map((v) => (
+                                <option key={v} value={v}>
+                                  {v}
+                                </option>
+                              ))}
+                              {district && subDivision && (
+                                <option value="__OTHER__">Other (enter manually)</option>
+                              )}
+                            </select>
+                          )}
                           {isCustomVillage && (
                             <input
+                              id={useCustomSubDivision ? "village" : undefined}
                               type="text"
                               value={village}
                               onChange={(e) => {
@@ -1363,8 +1424,12 @@ export default function ApplyPage() {
                                 clearFieldError("village");
                               }}
                               placeholder="Enter Village / Locality name"
+                              aria-invalid={Boolean(fieldErrors.village)}
                               className={getFieldCls("village")}
                             />
+                          )}
+                          {fieldErrors.village && (
+                            <p className="text-xs font-medium text-[#A9442A] mt-1">{fieldErrors.village}</p>
                           )}
                         </div>
                       );
@@ -2005,7 +2070,7 @@ export default function ApplyPage() {
                 size="md"
                 loading={loading}
                 disabled={loading || hasUploadingFiles || hasFailedUploads || !allMandatoryDocsUploaded}
-                onClick={handleFinalSubmit}
+                onClick={() => handleFinalSubmit(false)}
               >
                 {loading ? "Submitting Application..." : "Confirm & Submit"}
               </Button>
@@ -2024,6 +2089,81 @@ export default function ApplyPage() {
               <div><span className="text-[#6E5D50]">Bank IFSC:</span> <strong className="font-mono">{ifscCode}</strong></div>
               <div className="text-[#3E492D] font-semibold">Mandatory Aadhaar Card verified and uploaded</div>
             </div>
+          </div>
+        </Modal>
+
+        <Modal
+          isOpen={Boolean(dupWarning)}
+          onClose={() => {
+            if (!loading) {
+              setDupWarning(null);
+              setDupAckChecked(false);
+            }
+          }}
+          size="md"
+          eyebrow="Duplicate Check"
+          title="Similar Application Found"
+          subtitle="Please review carefully before continuing."
+          footer={
+            <div className="flex items-center justify-end gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setDupWarning(null);
+                  setDupAckChecked(false);
+                }}
+                disabled={loading}
+              >
+                Go Back &amp; Check
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                loading={loading}
+                disabled={loading || !dupAckChecked}
+                onClick={() => handleFinalSubmit(true)}
+              >
+                {loading ? "Submitting..." : "Confirm & Submit Anyway"}
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-4 text-sm text-[#3B3028]">
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
+              {dupWarning?.message}
+            </div>
+            {dupWarning?.matches && dupWarning.matches.length > 0 && (
+              <div className="space-y-2">
+                {dupWarning.matches.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-lg bg-[#FAF6EE] border border-[#D9C5A3] text-xs space-y-0.5"
+                  >
+                    <div className="font-semibold text-[#3B3028]">
+                      {m.same_account
+                        ? `${m.full_name || "Your candidate"} (${m.registration_no || "Active"})`
+                        : "Another account has a similar active record"}
+                    </div>
+                    <div className="text-[#6E5D50]">
+                      Match type: <span className="font-mono">{m.reason}</span>
+                      {m.same_account && m.status ? ` • Status: ${m.status}` : ""}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#3B3028]">
+              <input
+                type="checkbox"
+                checked={dupAckChecked}
+                onChange={(e) => setDupAckChecked(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-[#C9AF89] text-[#8B5E3C] focus:ring-[#8B5E3C]"
+              />
+              <span>
+                I confirm this application is for a <strong>different individual</strong> and understand reviewers will verify the flagged record.
+              </span>
+            </label>
           </div>
         </Modal>
 
